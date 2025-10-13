@@ -1,9 +1,20 @@
 package main
 
+import (
+	"github.com/al0fayz/epp-pandi-client/examples"
+)
+
 func main() {
-	// split := strings.Split("domain.my.id", ".")
-	// fmt.Println(split)
+	// Test EPP connection with current configuration
+	examples.TestConnection()
+
+	// Uncomment below to run other examples after successful connection:
+	// examples.ExampleSecureLogin()
 	// examples.ExampleLogin()
+
+	// Uncomment below for insecure testing (only with self-signed certs)
+	// examples.ExampleInsecureLogin()
+
 	/**
 	-> Contact
 	*/

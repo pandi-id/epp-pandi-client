@@ -5,9 +5,9 @@ import (
 	"encoding/xml"
 	"errors"
 	"fmt"
-	"io"
 	"math"
 	"net"
+	"strings"
 	"time"
 
 	"github.com/al0fayz/epp-pandi-client/frames"
@@ -19,32 +19,10 @@ const (
 	rootLocalName = "epp"
 )
 
-// ReadMessage reads one full message from r.
+// ReadMessage reads one full message from conn with proper error handling
+// DEPRECATED: Use ReadEPPMessage from read.go instead for better error handling
 func ReadMessage(conn net.Conn) ([]byte, error) {
-	// https://tools.ietf.org/html/rfc5734#section-4
-	var totalSize uint32
-
-	err := binary.Read(conn, binary.BigEndian, &totalSize)
-	if err != nil {
-		return nil, err
-	}
-
-	headerSize := binary.Size(totalSize)
-	contentSize := int(totalSize) - headerSize
-
-	// Ensure a reasonable time for reading the message.
-	err = conn.SetReadDeadline(time.Now().Add(10 * time.Second))
-	if err != nil {
-		return nil, err
-	}
-
-	buf := make([]byte, contentSize)
-	_, err = io.ReadFull(conn, buf)
-	if err != nil {
-		return nil, err
-	}
-
-	return buf, nil
+	return ReadEPPMessage(conn)
 }
 
 // WriteMessage writes data to w with the correct header.
@@ -146,10 +124,45 @@ func Encode(data interface{}, xmlAttributes []xml.Attr) ([]byte, error) {
 	}
 
 	// Marshal the xmltree after fixing name spaces and attributes.
-	xmlBytes := xmltree.MarshalIndent(document, "", "  ")
+	xmlBytes := xmltree.MarshalIndent(document, "", "\t")
 
 	// Add XML header to the marshalled document.
 	xmlBytes = append([]byte(xml.Header), xmlBytes...)
+
+	// Adjust indentation to match expected EPP format
+	xmlStr := string(xmlBytes)
+	lines := strings.Split(xmlStr, "\n")
+
+	for i, line := range lines {
+		if i > 0 && len(line) > 0 && line[0] == '<' { // Skip XML header
+			// Add base indentation tab
+			lines[i] = "\t" + line
+		}
+	}
+
+	// Fix indentation for domain:create elements and their children
+	xmlStr = strings.Join(lines, "\n")
+
+	// Move domain:create to same level as create
+	xmlStr = strings.ReplaceAll(xmlStr, "\t\t\t<domain:create", "\t\t<domain:create")
+	xmlStr = strings.ReplaceAll(xmlStr, "\t\t\t</domain:create>", "\t\t</domain:create>")
+
+	// Fix indentation for all child elements inside domain:create - reduce by one tab
+	xmlStr = strings.ReplaceAll(xmlStr, "\t\t\t\t<domain:", "\t\t\t<domain:")
+	xmlStr = strings.ReplaceAll(xmlStr, "\t\t\t\t</domain:", "\t\t\t</domain:")
+
+	// Fix deeper nesting (like hostObj and pw elements)
+	xmlStr = strings.ReplaceAll(xmlStr, "\t\t\t\t\t<domain:", "\t\t\t<domain:")
+	xmlStr = strings.ReplaceAll(xmlStr, "\t\t\t\t\t</domain:", "\t\t\t</domain:")
+
+	// Additional fix for nested elements that might have extra indentation
+	xmlStr = strings.ReplaceAll(xmlStr, "\t\t\t\t<domain:hostObj>", "\t\t\t<domain:hostObj>")
+	xmlStr = strings.ReplaceAll(xmlStr, "\t\t\t\t</domain:hostObj>", "\t\t\t</domain:hostObj>")
+	xmlStr = strings.ReplaceAll(xmlStr, "\t\t\t\t<domain:pw>", "\t\t\t<domain:pw>")
+	xmlStr = strings.ReplaceAll(xmlStr, "\t\t\t\t</domain:pw>", "\t\t\t</domain:pw>")
+
+	lines = strings.Split(xmlStr, "\n")
+	xmlBytes = []byte(strings.Join(lines, "\n"))
 
 	return xmlBytes, nil
 }

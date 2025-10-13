@@ -1,3 +1,1 @@
-certificate.pem
-cert.pem
-key.pem
+*.pem

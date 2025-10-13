@@ -1,8 +1,11 @@
 package examples
 
-const HOST string = "epp-sandbox.pandi.id"
+const HOST string = "localhost"
 const PORT string = "700"
-const USERNAME string = ""
-const PASSWORD string = ""
-const CERTPATH string = "cert.pem"
-const KEYPATH string = "key.pem"
+const USERNAME string = "test"
+const PASSWORD string = "password"
+const CERTPATH string = "test/cert.pem"
+const KEYPATH string = "test/key.pem"
+
+// Set to true to skip server certificate verification (for development/testing with self-signed certs)
+const INSECURE_SKIP_VERIFY bool = true
