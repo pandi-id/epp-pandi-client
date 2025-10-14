@@ -22,6 +22,7 @@
 package examples
 
 import (
+	"crypto/sha256"
 	"crypto/tls"
 	"crypto/x509"
 	"fmt"
@@ -206,6 +207,7 @@ func createSecureClient() (*epp.Client, error) {
 		TLSConfig: &tls.Config{
 			Certificates:             []tls.Certificate{cert},
 			RootCAs:                  rootCAs,
+			ServerName:               "localhost", // Adjust as needed
 			MinVersion:               tls.VersionTLS12,
 			PreferServerCipherSuites: true,
 		},
@@ -239,8 +241,19 @@ func createInsecureClient() (*epp.Client, error) {
 		TLSConfig: &tls.Config{
 			Certificates: []tls.Certificate{cert},
 			MinVersion:   tls.VersionTLS12,
+			VerifyPeerCertificate: func(rawCerts [][]byte, verifiedChains [][]*x509.Certificate) error {
+				cert, _ := x509.ParseCertificate(rawCerts[0])
+				sum := sha256.Sum256(cert.Raw) // pin SHA-256 whole cert
+				fmt.Println(sum)
+				// expected := "ABCD...hex..." // isi fingerprint yang kamu pin
+				// if strings.EqualFold(hex.EncodeToString(sum[:]), expected) {
+				// 	return nil
+				// }
+				// return errors.New("server cert fingerprint mismatch")
+				return nil
+			},
 		},
-		InsecureSkipVerify: true, // WARNING: Only for testing
+		InsecureSkipVerify: true, // WARNING: Only for testing,
 	}
 
 	return client, nil

@@ -5,6 +5,7 @@ import (
 	"crypto/tls"
 	"crypto/x509"
 	"fmt"
+	"log"
 	"net"
 	"time"
 
@@ -52,6 +53,7 @@ func (client *Client) Connect(addr string) ([]byte, error) {
 	if client.TLSConfig == nil {
 		client.TLSConfig = &tls.Config{}
 	}
+
 	client.TLSConfig.ServerName = host // important for SNI
 	client.TLSConfig.RootCAs = rootCAs // verify server
 	client.TLSConfig.MinVersion = tls.VersionTLS12
@@ -68,6 +70,7 @@ func (client *Client) Connect(addr string) ([]byte, error) {
 	d := tls.Dialer{Config: client.TLSConfig}
 	conn, err := d.DialContext(ctx, "tcp", addr)
 	if err != nil {
+		log.Println(err.Error())
 		return nil, fmt.Errorf("tls dial failed: %w", err)
 	}
 
@@ -81,7 +84,34 @@ func (client *Client) Connect(addr string) ([]byte, error) {
 		// st.PeerCertificates= server chain; client cannot see "if client cert was sent",
 		// but if server requests client-auth and CA matches, Go will send automatically.
 		// If CA doesn't match → Go DOES NOT send client cert → server considers "no client cert".
-		_ = st
+		/**
+		Add log client certificate
+		"""
+		--SSL Information--
+		Client Certificate Hash: %s
+		SSL Protocol: %s
+		Cipher Suite: %s
+		Not Before: %s
+		Not After: %s
+		Client Certificate Type: %s
+		Client Certificate Length: %s
+		"""
+		*/
+		// Log SSL information
+		if len(st.PeerCertificates) > 0 {
+			cert := st.PeerCertificates[0] // Assuming the first is the client cert if sent
+			log.Printf(`--SSL Information--
+	Client Certificate Hash: %x
+	SSL Protocol: %v
+	Cipher Suite: %v
+	Not Before: %s
+	Not After: %s
+	Client Certificate Type: %s
+	Client Certificate Length: %d
+	`, cert.SerialNumber, st.Version, st.CipherSuite, cert.NotBefore, cert.NotAfter, cert.PublicKeyAlgorithm, len(cert.Raw))
+		} else {
+			log.Println("--SSL Information-- No client certificate sent")
+		}
 	}
 
 	// Read EPP greeting (using 4-byte length framing)
