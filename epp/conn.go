@@ -12,6 +12,22 @@ import (
 	"github.com/al0fayz/epp-pandi-client/frames"
 )
 
+// getTLSVersionString converts TLS version number to readable string
+func getTLSVersionString(version uint16) string {
+	switch version {
+	case tls.VersionTLS10:
+		return "1.0"
+	case tls.VersionTLS11:
+		return "1.1"
+	case tls.VersionTLS12:
+		return "1.2"
+	case tls.VersionTLS13:
+		return "1.3"
+	default:
+		return fmt.Sprintf("unknown (%d)", version)
+	}
+}
+
 type Client struct {
 	// this is connection from epp
 	Conn               net.Conn
@@ -54,6 +70,10 @@ func (client *Client) Connect(addr string) ([]byte, error) {
 		client.TLSConfig = &tls.Config{}
 	}
 
+	if len(client.TLSConfig.Certificates) == 0 {
+		return nil, fmt.Errorf("client TLS certificate not set in TLSConfig.Certificates")
+	}
+
 	client.TLSConfig.ServerName = host // important for SNI
 	client.TLSConfig.RootCAs = rootCAs // verify server
 	client.TLSConfig.MinVersion = tls.VersionTLS12
@@ -74,55 +94,87 @@ func (client *Client) Connect(addr string) ([]byte, error) {
 		return nil, fmt.Errorf("tls dial failed: %w", err)
 	}
 
+	log.Println("TLS connection established")
+
 	// Optional: check TLS status for debugging
 	if tlsConn, ok := conn.(*tls.Conn); ok {
 		if err := tlsConn.HandshakeContext(ctx); err != nil {
 			conn.Close()
 			return nil, fmt.Errorf("handshake failed: %w", err)
 		}
+
+		log.Println("TLS handshake completed successfully")
+
+		// Log connection state
 		st := tlsConn.ConnectionState()
-		// st.PeerCertificates= server chain; client cannot see "if client cert was sent",
-		// but if server requests client-auth and CA matches, Go will send automatically.
-		// If CA doesn't match → Go DOES NOT send client cert → server considers "no client cert".
-		/**
-		Add log client certificate
-		"""
-		--SSL Information--
-		Client Certificate Hash: %s
-		SSL Protocol: %s
-		Cipher Suite: %s
-		Not Before: %s
-		Not After: %s
-		Client Certificate Type: %s
-		Client Certificate Length: %s
-		"""
-		*/
-		// Log SSL information
-		if len(st.PeerCertificates) > 0 {
-			cert := st.PeerCertificates[0] // Assuming the first is the client cert if sent
-			log.Printf(`--SSL Information--
-	Client Certificate Hash: %x
-	SSL Protocol: %v
-	Cipher Suite: %v
-	Not Before: %s
-	Not After: %s
-	Client Certificate Type: %s
-	Client Certificate Length: %d
-	`, cert.SerialNumber, st.Version, st.CipherSuite, cert.NotBefore, cert.NotAfter, cert.PublicKeyAlgorithm, len(cert.Raw))
-		} else {
-			log.Println("--SSL Information-- No client certificate sent")
-		}
+		log.Printf("TLS Version: %s", getTLSVersionString(st.Version))
+		log.Printf("Cipher Suite: %s", tls.CipherSuiteName(st.CipherSuite))
+		log.Printf("Server certificates received: %d", len(st.PeerCertificates))
+		log.Printf("Client certificates configured: %d", len(client.TLSConfig.Certificates))
+
+		// Check if client cert was actually sent
+		log.Printf("Handshake complete: %t", st.HandshakeComplete)
+		// Log SSL information in a non-blocking way
+		go func() {
+			st := tlsConn.ConnectionState()
+			if len(st.PeerCertificates) > 0 {
+				cert := st.PeerCertificates[0]
+				log.Printf("--SSL Information--\nServer Certificate Hash: %x\nSSL Protocol: TLS %s\nCipher Suite: %s\nNot Before: %s\nNot After: %s\nPublic Key Algorithm: %s\nCertificate Length: %d\n",
+					cert.SerialNumber,
+					getTLSVersionString(st.Version),
+					tls.CipherSuiteName(st.CipherSuite),
+					cert.NotBefore.Format(time.RFC3339),
+					cert.NotAfter.Format(time.RFC3339),
+					cert.PublicKeyAlgorithm.String(),
+					len(cert.Raw))
+			} else {
+				log.Println("--SSL Information-- No server certificates received")
+			}
+
+			// Log client certificate info if available
+			if len(client.TLSConfig.Certificates) > 0 {
+				log.Println("Client certificate configured and likely sent during handshake")
+			}
+		}()
 	}
 
-	// Read EPP greeting (using 4-byte length framing)
-	greeting, err := ReadEPPMessage(conn)
+	// Set read timeout sebelum membaca greeting
+	err = conn.SetReadDeadline(time.Now().Add(30 * time.Second))
 	if err != nil {
 		conn.Close()
-		return nil, fmt.Errorf("read greeting failed: %w", err)
+		return nil, fmt.Errorf("failed to set read deadline: %w", err)
 	}
 
-	client.Conn = conn
-	return greeting, nil
+	log.Println("Reading EPP greeting...")
+
+	// Use channel untuk non-blocking read dengan timeout
+	type result struct {
+		data []byte
+		err  error
+	}
+
+	ch := make(chan result, 1)
+	go func() {
+		greeting, err := ReadEPPMessage(conn)
+		ch <- result{data: greeting, err: err}
+	}()
+
+	// Wait for result or timeout
+	select {
+	case res := <-ch:
+		if res.err != nil {
+			conn.Close()
+			return nil, fmt.Errorf("read greeting failed: %w", res.err)
+		}
+		log.Printf("EPP greeting received: %d bytes", len(res.data))
+		client.Conn = conn
+		log.Println("Connected to", addr)
+		return res.data, nil
+
+	case <-time.After(30 * time.Second):
+		conn.Close()
+		return nil, fmt.Errorf("timeout reading EPP greeting")
+	}
 }
 
 // Send will send data to the server.

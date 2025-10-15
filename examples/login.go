@@ -307,11 +307,13 @@ func Login() (*epp.Client, error) {
 	port := PORT
 	url := net.JoinHostPort(host, port)
 
-	_, err = client.Connect(url)
+	greeting, err := client.Connect(url)
 	if err != nil {
 		client.Close()
 		return nil, fmt.Errorf("failed to connect to %s: %w", url, err)
 	}
+
+	fmt.Println("Server greeting:", string(greeting))
 
 	// Login with credentials
 	username := USERNAME
@@ -321,12 +323,13 @@ func Login() (*epp.Client, error) {
 		return nil, fmt.Errorf("USERNAME and PASSWORD must be set in config.go")
 	}
 
-	_, err = client.Login(username, password)
+	resLogin, err := client.Login(username, password)
 	if err != nil {
 		client.Close()
 		return nil, fmt.Errorf("failed to login: %w", err)
 	}
 
+	fmt.Println("Login response:", string(resLogin))
 	return client, nil
 }
 
@@ -439,6 +442,8 @@ func TestConnectionOnly() {
 	defer client.Close()
 
 	fmt.Println("✅ Connection and login successful!")
+
+	//other test
 
 	// Test logout
 	_, err = client.Logout()
