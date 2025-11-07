@@ -4,7 +4,7 @@ import (
 	"github.com/al0fayz/epp-pandi-client/frames"
 )
 
-//check
+// check
 func (c *Client) CheckContact(contact *frames.ContactCheckType) ([]byte, error) {
 	encoded, err := Encode(contact, ClientXMLAttributes())
 	if err != nil {
@@ -13,7 +13,7 @@ func (c *Client) CheckContact(contact *frames.ContactCheckType) ([]byte, error) 
 	return c.Send(encoded)
 }
 
-//info
+// info
 func (c *Client) InfoContact(contact *frames.ContactInfoType) ([]byte, error) {
 	encoded, err := Encode(contact, ClientXMLAttributes())
 	if err != nil {
@@ -22,7 +22,7 @@ func (c *Client) InfoContact(contact *frames.ContactInfoType) ([]byte, error) {
 	return c.Send(encoded)
 }
 
-//create
+// create
 func (c *Client) CreateContact(contact *frames.ContactCreateType) ([]byte, error) {
 	encode, err := Encode(contact, ClientXMLAttributes())
 	if err != nil {
@@ -31,7 +31,7 @@ func (c *Client) CreateContact(contact *frames.ContactCreateType) ([]byte, error
 	return c.Send(encode)
 }
 
-//update
+// update
 func (c *Client) UpdateContact(contact *frames.ContactUpdateType) ([]byte, error) {
 	encode, err := Encode(contact, ClientXMLAttributes())
 	if err != nil {
@@ -40,7 +40,7 @@ func (c *Client) UpdateContact(contact *frames.ContactUpdateType) ([]byte, error
 	return c.Send(encode)
 }
 
-///delete
+// /delete
 func (c *Client) DeleteContact(contact *frames.ContactDeleteType) ([]byte, error) {
 	encode, err := Encode(contact, ClientXMLAttributes())
 	if err != nil {
@@ -49,7 +49,7 @@ func (c *Client) DeleteContact(contact *frames.ContactDeleteType) ([]byte, error
 	return c.Send(encode)
 }
 
-//transfer
+// transfer
 func (c *Client) TransferContact(contact *frames.ContactTransferType) ([]byte, error) {
 	encode, err := Encode(contact, ClientXMLAttributes())
 	if err != nil {

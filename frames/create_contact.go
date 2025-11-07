@@ -17,7 +17,7 @@ type ContactCreate struct {
 	Fax        E164Type     `xml:"fax,omitempty"`
 	Email      string       `xml:"email"`
 	AuthInfo   AuthInfo     `xml:"authInfo"`
-	Disclose   Disclose     `xml:"disclose,omitempty"`
+	Disclose   *Disclose    `xml:"disclose,omitempty"`
 }
 
 // PostalInfo represents potal information for a contact.
@@ -65,13 +65,13 @@ type Address struct {
 }
 
 // E164Type represents the E.164 numeric plan.
-//see https://datatracker.ietf.org/doc/html/rfc5733#section-3.2.1
+// see https://datatracker.ietf.org/doc/html/rfc5733#section-3.2.1
 type E164Type struct {
 	Value string `xml:",chardata"`
 	X     string `xml:"x,attr"`
 }
 
-//create
+// create
 func (c *ContactCreateType) SetContactId(id string) {
 	c.Create.ID = id
 }
@@ -89,12 +89,12 @@ func (c *ContactCreateType) AddFax(fax E164Type) {
 	c.Create.Fax = fax
 }
 
-//add postal info
+// add postal info
 func (c *ContactCreateType) AddPostalInfo(postal PostalInfo) {
 	c.Create.PostalInfo = append(c.Create.PostalInfo, postal)
 }
 
-//add disclose
+// add disclose
 func (c *ContactCreateType) AddDisclose(disclose Disclose) {
-	c.Create.Disclose = disclose
+	c.Create.Disclose = &disclose
 }

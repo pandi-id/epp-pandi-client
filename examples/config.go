@@ -1,6 +1,6 @@
 package examples
 
-const HOST string = "epp-sandbox.pandi.id"
+const HOST string = "localhost"
 const PORT string = "700"
 const USERNAME string = "test"
 const PASSWORD string = "password"
