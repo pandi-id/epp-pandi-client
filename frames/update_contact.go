@@ -33,7 +33,7 @@ type ContactUpdate struct {
 	Name   string            `xml:"id"`
 	Add    *ContactAddRemove `xml:"add,omitempty"`
 	Remove *ContactAddRemove `xml:"rem,omitempty"`
-	Change *ContactChange    `xml:"chg>name,omitempty"`
+	Change *ContactChange    `xml:"chg,omitempty"`
 }
 
 // ContactAddRemove represents the fields that holds data to add or remove for a

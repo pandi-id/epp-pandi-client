@@ -1,7 +1,6 @@
 package examples
 
 import (
-	"encoding/xml"
 	"fmt"
 
 	"github.com/al0fayz/epp-pandi-client/frames"
@@ -49,11 +48,11 @@ func UpdateContact() {
 
 	//OPTIONAL
 	//add disclose (optional)
-	disclose := frames.Disclose{
-		Email: false,
-		Voice: true,
-	}
-	contactFrame.ChangeDisclose(disclose)
+	// disclose := frames.Disclose{
+	// 	Email: false,
+	// 	Voice: true,
+	// }
+	// contactFrame.ChangeDisclose(disclose)
 	//end change data
 
 	//add status
@@ -77,29 +76,29 @@ func UpdateContact() {
 	fmt.Println(string(encoded))
 
 	//login
-	client, err := Login()
-	if err != nil {
-		fmt.Println(err)
-	}
-	//update contact
-	resUpdate, err := client.UpdateContact(&contactFrame)
-	if err != nil {
-		fmt.Println(err)
-	}
-	//response update
-	//print xml
-	fmt.Println(string(resUpdate))
+	// client, err := Login()
+	// if err != nil {
+	// 	fmt.Println(err)
+	// }
+	// //update contact
+	// resUpdate, err := client.UpdateContact(&contactFrame)
+	// if err != nil {
+	// 	fmt.Println(err)
+	// }
+	// //response update
+	// //print xml
+	// fmt.Println(string(resUpdate))
 
-	response := frames.Response{}
+	// response := frames.Response{}
 
-	if err := xml.Unmarshal(resUpdate, &response); err != nil {
-		fmt.Println(err)
-	}
+	// if err := xml.Unmarshal(resUpdate, &response); err != nil {
+	// 	fmt.Println(err)
+	// }
 
-	//print
-	fmt.Println("code is", response.Result[0].Code)
-	fmt.Println("Message ", response.Result[0].Message)
+	// //print
+	// fmt.Println("code is", response.Result[0].Code)
+	// fmt.Println("Message ", response.Result[0].Message)
 
-	//close connection
-	client.Conn.Close()
+	// //close connection
+	// client.Conn.Close()
 }

@@ -18,8 +18,8 @@ func main() {
 	*/
 	// examples.CheckContact()
 	// examples.InfoContact()
-	examples.CreateContact()
-	// examples.UpdateContact()
+	// examples.CreateContact()
+	examples.UpdateContact()
 	// examples.DeleteContact()
 	// examples.TransferContact()
 	/**
