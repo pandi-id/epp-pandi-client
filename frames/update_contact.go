@@ -57,15 +57,15 @@ type ContactChange struct {
 	Fax        E164Type     `xml:"fax,omitempty"`
 	Email      string       `xml:"email,omitempty"`
 	AuthInfo   AuthInfo     `xml:"authInfo,omitempty"`
-	Disclose   Disclose     `xml:"disclose,omitempty"`
+	Disclose   *Disclose    `xml:"disclose,omitempty"`
 }
 
-//update
+// update
 func (c *ContactUpdateType) SetContactId(id string) {
 	c.Update.Name = id
 }
 
-//change data
+// change data
 var ChangeData ContactChange
 
 func (c *ContactUpdateType) ChangeAuthInfo(password string) {
@@ -89,23 +89,23 @@ func (c *ContactUpdateType) ChangeFax(fax E164Type) {
 	c.Update.Change = Change
 }
 
-//update postal info
+// update postal info
 func (c *ContactUpdateType) ChangePostalInfo(postal PostalInfo) {
 	var Change *ContactChange = &ChangeData
 	Change.PostalInfo = append(c.Update.Change.PostalInfo, postal)
 	c.Update.Change = Change
 }
 
-//add disclose
+// add disclose
 func (c *ContactUpdateType) ChangeDisclose(disclose Disclose) {
 	var Change *ContactChange = &ChangeData
-	Change.Disclose = disclose
+	Change.Disclose = &disclose
 	c.Update.Change = Change
 }
 
 //end change data
 
-//add or remove status contact
+// add or remove status contact
 var AddStatusContact ContactAddRemove
 var RemoveStatusContact ContactAddRemove
 
