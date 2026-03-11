@@ -1,6 +1,7 @@
 package examples
 
 import (
+	"context"
 	"encoding/xml"
 	"fmt"
 
@@ -19,7 +20,7 @@ func CheckHost() {
 		fmt.Println(err)
 	}
 	//check host
-	resCheck, err := client.CheckHost(&hostFrame)
+	resCheck, err := client.CheckHost(context.Background(), &hostFrame)
 	if err != nil {
 		fmt.Println(err)
 	}

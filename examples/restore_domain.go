@@ -1,6 +1,7 @@
 package examples
 
 import (
+	"context"
 	"encoding/xml"
 	"fmt"
 
@@ -31,7 +32,7 @@ func RestoreDomain() {
 		fmt.Println(err)
 	}
 	//restore domain
-	resTransfer, err := client.RestoreDomain(&domainFrame)
+	resTransfer, err := client.RestoreDomain(context.Background(), &domainFrame)
 	if err != nil {
 		fmt.Println(err)
 	}

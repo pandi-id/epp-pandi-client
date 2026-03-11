@@ -1,6 +1,7 @@
 package examples
 
 import (
+	"context"
 	"encoding/xml"
 	"fmt"
 
@@ -42,7 +43,7 @@ func UpdateHost() {
 		fmt.Println(err)
 	}
 	//update
-	resUpdate, err := client.UpdateHost(&hostFrame)
+	resUpdate, err := client.UpdateHost(context.Background(), &hostFrame)
 	if err != nil {
 		fmt.Println(err)
 	}

@@ -1,50 +1,63 @@
 package epp
 
 import (
+	"context"
+	"fmt"
+
 	"github.com/al0fayz/epp-pandi-client/frames"
 )
 
-//check
-func (c *Client) CheckHost(host *frames.HostCheckType) ([]byte, error) {
+func (c *Client) CheckHost(ctx context.Context, host *frames.HostCheckType) ([]byte, error) {
+	if host == nil {
+		return nil, fmt.Errorf("host cannot be nil")
+	}
 	encoded, err := Encode(host, ClientXMLAttributes())
 	if err != nil {
 		return nil, err
 	}
-	return c.Send(encoded)
+	return c.Send(ctx, encoded)
 }
 
-//info
-func (c *Client) InfoHost(host *frames.HostInfoType) ([]byte, error) {
+func (c *Client) InfoHost(ctx context.Context, host *frames.HostInfoType) ([]byte, error) {
+	if host == nil {
+		return nil, fmt.Errorf("host cannot be nil")
+	}
 	encode, err := Encode(host, ClientXMLAttributes())
 	if err != nil {
 		return nil, err
 	}
-	return c.Send(encode)
+	return c.Send(ctx, encode)
 }
 
-//create
-func (c *Client) CreateHost(host *frames.HostCreateType) ([]byte, error) {
+func (c *Client) CreateHost(ctx context.Context, host *frames.HostCreateType) ([]byte, error) {
+	if host == nil {
+		return nil, fmt.Errorf("host cannot be nil")
+	}
 	encode, err := Encode(host, ClientXMLAttributes())
 	if err != nil {
 		return nil, err
 	}
-	return c.Send(encode)
+	return c.Send(ctx, encode)
 }
 
-//update
-func (c *Client) UpdateHost(host *frames.HostUpdateType) ([]byte, error) {
+func (c *Client) UpdateHost(ctx context.Context, host *frames.HostUpdateType) ([]byte, error) {
+	if host == nil {
+		return nil, fmt.Errorf("host cannot be nil")
+	}
 	encode, err := Encode(host, ClientXMLAttributes())
 	if err != nil {
 		return nil, err
 	}
-	return c.Send(encode)
+	return c.Send(ctx, encode)
 }
 
-//delete
-func (c *Client) DeleteHost(host *frames.HostDeleteType) ([]byte, error) {
+func (c *Client) DeleteHost(ctx context.Context, host *frames.HostDeleteType) ([]byte, error) {
+	if host == nil {
+		return nil, fmt.Errorf("host cannot be nil")
+	}
 	encode, err := Encode(host, ClientXMLAttributes())
 	if err != nil {
 		return nil, err
 	}
-	return c.Send(encode)
+	return c.Send(ctx, encode)
 }

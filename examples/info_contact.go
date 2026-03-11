@@ -1,6 +1,7 @@
 package examples
 
 import (
+	"context"
 	"encoding/xml"
 	"fmt"
 
@@ -17,7 +18,7 @@ func InfoContact() {
 		fmt.Println(err)
 	}
 	//check contact
-	resInfo, err := client.InfoContact(&contact)
+	resInfo, err := client.InfoContact(context.Background(), &contact)
 	if err != nil {
 		fmt.Println(err)
 	}

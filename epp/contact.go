@@ -1,59 +1,74 @@
 package epp
 
 import (
+	"context"
+	"fmt"
+
 	"github.com/al0fayz/epp-pandi-client/frames"
 )
 
-// check
-func (c *Client) CheckContact(contact *frames.ContactCheckType) ([]byte, error) {
+func (c *Client) CheckContact(ctx context.Context, contact *frames.ContactCheckType) ([]byte, error) {
+	if contact == nil {
+		return nil, fmt.Errorf("contact cannot be nil")
+	}
 	encoded, err := Encode(contact, ClientXMLAttributes())
 	if err != nil {
 		return nil, err
 	}
-	return c.Send(encoded)
+	return c.Send(ctx, encoded)
 }
 
-// info
-func (c *Client) InfoContact(contact *frames.ContactInfoType) ([]byte, error) {
+func (c *Client) InfoContact(ctx context.Context, contact *frames.ContactInfoType) ([]byte, error) {
+	if contact == nil {
+		return nil, fmt.Errorf("contact cannot be nil")
+	}
 	encoded, err := Encode(contact, ClientXMLAttributes())
 	if err != nil {
 		return nil, err
 	}
-	return c.Send(encoded)
+	return c.Send(ctx, encoded)
 }
 
-// create
-func (c *Client) CreateContact(contact *frames.ContactCreateType) ([]byte, error) {
+func (c *Client) CreateContact(ctx context.Context, contact *frames.ContactCreateType) ([]byte, error) {
+	if contact == nil {
+		return nil, fmt.Errorf("contact cannot be nil")
+	}
 	encode, err := Encode(contact, ClientXMLAttributes())
 	if err != nil {
 		return nil, err
 	}
-	return c.Send(encode)
+	return c.Send(ctx, encode)
 }
 
-// update
-func (c *Client) UpdateContact(contact *frames.ContactUpdateType) ([]byte, error) {
+func (c *Client) UpdateContact(ctx context.Context, contact *frames.ContactUpdateType) ([]byte, error) {
+	if contact == nil {
+		return nil, fmt.Errorf("contact cannot be nil")
+	}
 	encode, err := Encode(contact, ClientXMLAttributes())
 	if err != nil {
 		return nil, err
 	}
-	return c.Send(encode)
+	return c.Send(ctx, encode)
 }
 
-// /delete
-func (c *Client) DeleteContact(contact *frames.ContactDeleteType) ([]byte, error) {
+func (c *Client) DeleteContact(ctx context.Context, contact *frames.ContactDeleteType) ([]byte, error) {
+	if contact == nil {
+		return nil, fmt.Errorf("contact cannot be nil")
+	}
 	encode, err := Encode(contact, ClientXMLAttributes())
 	if err != nil {
 		return nil, err
 	}
-	return c.Send(encode)
+	return c.Send(ctx, encode)
 }
 
-// transfer
-func (c *Client) TransferContact(contact *frames.ContactTransferType) ([]byte, error) {
+func (c *Client) TransferContact(ctx context.Context, contact *frames.ContactTransferType) ([]byte, error) {
+	if contact == nil {
+		return nil, fmt.Errorf("contact cannot be nil")
+	}
 	encode, err := Encode(contact, ClientXMLAttributes())
 	if err != nil {
 		return nil, err
 	}
-	return c.Send(encode)
+	return c.Send(ctx, encode)
 }

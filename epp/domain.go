@@ -1,83 +1,96 @@
 package epp
 
 import (
+	"context"
+	"fmt"
+
 	"github.com/al0fayz/epp-pandi-client/frames"
 )
 
-/**
-Created by ahmad ropai <akhmadrofai@gmail.com>
-*/
-//check
-func (c *Client) CheckDomain(domain *frames.DomainCheckType) ([]byte, error) {
+func (c *Client) CheckDomain(ctx context.Context, domain *frames.DomainCheckType) ([]byte, error) {
+	if domain == nil {
+		return nil, fmt.Errorf("domain cannot be nil")
+	}
 	encoded, err := Encode(domain, ClientXMLAttributes())
 	if err != nil {
 		return nil, err
 	}
-	return c.Send(encoded)
+	return c.Send(ctx, encoded)
 }
 
-// info
-func (c *Client) InfoDomain(domain *frames.DomainInfoType) ([]byte, error) {
+func (c *Client) InfoDomain(ctx context.Context, domain *frames.DomainInfoType) ([]byte, error) {
+	if domain == nil {
+		return nil, fmt.Errorf("domain cannot be nil")
+	}
 	encode, err := Encode(domain, ClientXMLAttributes())
 	if err != nil {
 		return nil, err
 	}
-	return c.Send(encode)
+	return c.Send(ctx, encode)
 }
 
-// create
-func (c *Client) CreateDomain(domain *frames.DomainCreateType) ([]byte, error) {
+func (c *Client) CreateDomain(ctx context.Context, domain *frames.DomainCreateType) ([]byte, error) {
+	if domain == nil {
+		return nil, fmt.Errorf("domain cannot be nil")
+	}
 	encode, err := Encode(domain, ClientXMLAttributes())
 	if err != nil {
 		return nil, err
 	}
-	return c.Send(encode)
+	return c.Send(ctx, encode)
 }
 
-// update
-func (c *Client) UpdateDomain(domain *frames.DomainUpdateType) ([]byte, error) {
+func (c *Client) UpdateDomain(ctx context.Context, domain *frames.DomainUpdateType) ([]byte, error) {
+	if domain == nil {
+		return nil, fmt.Errorf("domain cannot be nil")
+	}
 	encode, err := Encode(domain, ClientXMLAttributes())
 	if err != nil {
 		return nil, err
 	}
-	return c.Send(encode)
+	return c.Send(ctx, encode)
 }
 
-// renew
-func (c *Client) RenewDomain(domain *frames.DomainRenewType) ([]byte, error) {
+func (c *Client) RenewDomain(ctx context.Context, domain *frames.DomainRenewType) ([]byte, error) {
+	if domain == nil {
+		return nil, fmt.Errorf("domain cannot be nil")
+	}
 	encode, err := Encode(domain, ClientXMLAttributes())
 	if err != nil {
 		return nil, err
 	}
-	return c.Send(encode)
+	return c.Send(ctx, encode)
 }
 
-// delete
-func (c *Client) DeleteDomain(domain *frames.DomainDeleteType) ([]byte, error) {
+func (c *Client) DeleteDomain(ctx context.Context, domain *frames.DomainDeleteType) ([]byte, error) {
+	if domain == nil {
+		return nil, fmt.Errorf("domain cannot be nil")
+	}
 	encode, err := Encode(domain, ClientXMLAttributes())
 	if err != nil {
 		return nil, err
 	}
-	// fmt.Println(string(encode))
-	return c.Send(encode)
+	return c.Send(ctx, encode)
 }
 
-// transfer
-func (c *Client) TransferDomain(domain *frames.DomainTransferTypeCommand) ([]byte, error) {
+func (c *Client) TransferDomain(ctx context.Context, domain *frames.DomainTransferTypeCommand) ([]byte, error) {
+	if domain == nil {
+		return nil, fmt.Errorf("domain cannot be nil")
+	}
 	encode, err := Encode(domain, ClientXMLAttributes())
 	if err != nil {
 		return nil, err
 	}
-	// fmt.Println(string(encode))
-	return c.Send(encode)
+	return c.Send(ctx, encode)
 }
 
-// restore
-func (c *Client) RestoreDomain(domain *frames.DomainRestoreType) ([]byte, error) {
+func (c *Client) RestoreDomain(ctx context.Context, domain *frames.DomainRestoreType) ([]byte, error) {
+	if domain == nil {
+		return nil, fmt.Errorf("domain cannot be nil")
+	}
 	encode, err := Encode(domain, ClientXMLAttributes())
 	if err != nil {
 		return nil, err
 	}
-	// fmt.Println(string(encode))
-	return c.Send(encode)
+	return c.Send(ctx, encode)
 }

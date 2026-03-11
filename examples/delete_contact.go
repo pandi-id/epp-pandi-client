@@ -1,6 +1,7 @@
 package examples
 
 import (
+	"context"
 	"encoding/xml"
 	"fmt"
 
@@ -16,7 +17,7 @@ func DeleteContact() {
 		fmt.Println(err)
 	}
 	//delete
-	resDelete, err := client.DeleteContact(&contactFrame)
+	resDelete, err := client.DeleteContact(context.Background(), &contactFrame)
 	if err != nil {
 		fmt.Println(err)
 	}

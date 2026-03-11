@@ -1,6 +1,7 @@
 package examples
 
 import (
+	"context"
 	"encoding/xml"
 	"fmt"
 
@@ -16,7 +17,7 @@ func InfoDomain() {
 		fmt.Println(err)
 	}
 	//info domain
-	resInfo, err := client.InfoDomain(&domainFrame)
+	resInfo, err := client.InfoDomain(context.Background(), &domainFrame)
 	if err != nil {
 		fmt.Println(err)
 	}

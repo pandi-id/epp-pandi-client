@@ -1,6 +1,7 @@
 package examples
 
 import (
+	"context"
 	"encoding/xml"
 	"fmt"
 
@@ -19,7 +20,7 @@ func CheckDomain() {
 		fmt.Println(err)
 	}
 	//check domain
-	resCheck, err := client.CheckDomain(&domainFrame)
+	resCheck, err := client.CheckDomain(context.Background(), &domainFrame)
 	if err != nil {
 		fmt.Println(err)
 	}

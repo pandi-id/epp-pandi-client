@@ -3,9 +3,9 @@ package examples
 const HOST string = "localhost"
 const PORT string = "700"
 const USERNAME string = "test"
-const PASSWORD string = "password"
+const PASSWORD string = "test"
 const CERTPATH string = "ssl-certs/localhost.crt"
 const KEYPATH string = "ssl-certs/localhost.key"
 
 // Set to true to skip server certificate verification (for development/testing with self-signed certs)
-const INSECURE_SKIP_VERIFY bool = true
+const INSECURE_SKIP_VERIFY bool = false

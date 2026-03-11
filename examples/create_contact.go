@@ -1,6 +1,7 @@
 package examples
 
 import (
+	"context"
 	"encoding/xml"
 	"fmt"
 
@@ -55,7 +56,7 @@ func CreateContact() {
 		fmt.Println(err)
 	}
 	//create contact
-	resCreate, err := client.CreateContact(&contactFrame)
+	resCreate, err := client.CreateContact(context.Background(), &contactFrame)
 	if err != nil {
 		fmt.Println(err)
 	}

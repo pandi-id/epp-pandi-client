@@ -22,7 +22,7 @@
 package examples
 
 import (
-	"crypto/sha256"
+	"context"
 	"crypto/tls"
 	"crypto/x509"
 	"fmt"
@@ -37,37 +37,39 @@ import (
 func ExampleLogin() {
 	client, err := createSecureClient()
 	if err != nil {
-		log.Fatalf("Failed to create secure client: %v", err)
+		log.Printf("Failed to create secure client: %v", err)
+		return
 	}
 	defer client.Close()
 
-	// Connect to EPP server
 	host := HOST
 	port := PORT
 	url := net.JoinHostPort(host, port)
 
 	_, err = client.Connect(url)
 	if err != nil {
-		log.Fatalf("Failed to connect: %v", err)
+		log.Printf("Failed to connect: %v", err)
+		return
 	}
 
-	// Login
 	username := USERNAME
 	password := PASSWORD
 	if username == "" || password == "" {
-		log.Fatal("USERNAME and PASSWORD must be set in config.go")
+		log.Println("USERNAME and PASSWORD must be set in config.go")
+		return
 	}
 
-	login, err := client.Login(username, password)
+	login, err := client.Login(context.Background(), username, password)
 	if err != nil {
-		log.Fatalf("Failed to login: %v", err)
+		log.Printf("Failed to login: %v", err)
+		return
 	}
 	fmt.Println("Login response:", string(login))
 
-	// Logout
-	logout, err := client.Logout()
+	logout, err := client.Logout(context.Background())
 	if err != nil {
-		log.Fatalf("Failed to logout: %v", err)
+		log.Printf("Failed to logout: %v", err)
+		return
 	}
 	fmt.Println("Logout response:", string(logout))
 }
@@ -107,7 +109,7 @@ func ExampleSecureLogin() {
 	}
 
 	fmt.Printf("Logging in as %s...\n", username)
-	login, err := client.Login(username, password)
+	login, err := client.Login(context.Background(), username, password)
 	if err != nil {
 		log.Printf("Failed to login: %v", err)
 		return
@@ -117,7 +119,7 @@ func ExampleSecureLogin() {
 
 	// Logout
 	fmt.Println("Logging out...")
-	logout, err := client.Logout()
+	logout, err := client.Logout(context.Background())
 	if err != nil {
 		log.Printf("Failed to logout: %v", err)
 		return
@@ -161,7 +163,7 @@ func ExampleInsecureLogin() {
 	}
 
 	fmt.Printf("Logging in as %s...\n", username)
-	_, err = client.Login(username, password)
+	_, err = client.Login(context.Background(), username, password)
 	if err != nil {
 		log.Printf("Failed to login: %v", err)
 		return
@@ -170,7 +172,7 @@ func ExampleInsecureLogin() {
 
 	// Logout
 	fmt.Println("Logging out...")
-	_, err = client.Logout()
+	_, err = client.Logout(context.Background())
 	if err != nil {
 		log.Printf("Failed to logout: %v", err)
 		return
@@ -207,11 +209,11 @@ func createSecureClient() (*epp.Client, error) {
 		TLSConfig: &tls.Config{
 			Certificates:             []tls.Certificate{cert},
 			RootCAs:                  rootCAs,
-			ServerName:               "localhost", // Adjust as needed
-			MinVersion:               tls.VersionTLS12,
+			ServerName:               "localhost",
+			MinVersion:               tls.VersionTLS13,
 			PreferServerCipherSuites: true,
 		},
-		InsecureSkipVerify: INSECURE_SKIP_VERIFY, // Use config setting
+		InsecureSkipVerify: INSECURE_SKIP_VERIFY,
 	}
 
 	return client, nil
@@ -220,11 +222,9 @@ func createSecureClient() (*epp.Client, error) {
 // createInsecureClient creates a client with InsecureSkipVerify for testing
 // WARNING: Only use this for testing with self-signed certificates
 func createInsecureClient() (*epp.Client, error) {
-	// Load client certificate
 	certPath := CERTPATH
 	keyPath := KEYPATH
 
-	// Check if certificate files exist
 	if _, err := os.Stat(certPath); os.IsNotExist(err) {
 		return nil, fmt.Errorf("certificate file not found: %s", certPath)
 	}
@@ -240,20 +240,9 @@ func createInsecureClient() (*epp.Client, error) {
 	client := &epp.Client{
 		TLSConfig: &tls.Config{
 			Certificates: []tls.Certificate{cert},
-			MinVersion:   tls.VersionTLS12,
-			VerifyPeerCertificate: func(rawCerts [][]byte, verifiedChains [][]*x509.Certificate) error {
-				cert, _ := x509.ParseCertificate(rawCerts[0])
-				sum := sha256.Sum256(cert.Raw) // pin SHA-256 whole cert
-				fmt.Println(sum)
-				// expected := "ABCD...hex..." // isi fingerprint yang kamu pin
-				// if strings.EqualFold(hex.EncodeToString(sum[:]), expected) {
-				// 	return nil
-				// }
-				// return errors.New("server cert fingerprint mismatch")
-				return nil
-			},
+			MinVersion:   tls.VersionTLS13,
 		},
-		InsecureSkipVerify: true, // WARNING: Only for testing,
+		InsecureSkipVerify: true,
 	}
 
 	return client, nil
@@ -286,7 +275,7 @@ func LoginInsecure() (*epp.Client, error) {
 		return nil, fmt.Errorf("USERNAME and PASSWORD must be set in config.go")
 	}
 
-	_, err = client.Login(username, password)
+	_, err = client.Login(context.Background(), username, password)
 	if err != nil {
 		client.Close()
 		return nil, fmt.Errorf("failed to login: %w", err)
@@ -323,7 +312,7 @@ func Login() (*epp.Client, error) {
 		return nil, fmt.Errorf("USERNAME and PASSWORD must be set in config.go")
 	}
 
-	resLogin, err := client.Login(username, password)
+	resLogin, err := client.Login(context.Background(), username, password)
 	if err != nil {
 		client.Close()
 		return nil, fmt.Errorf("failed to login: %w", err)
@@ -446,7 +435,7 @@ func TestConnectionOnly() {
 	//other test
 
 	// Test logout
-	_, err = client.Logout()
+	_, err = client.Logout(context.Background())
 	if err != nil {
 		fmt.Printf("❌ Logout failed: %v\n", err)
 	} else {

@@ -62,24 +62,24 @@ func (d *DomainCreateType) SetAuthInfo(password string) {
 	d.Create.AuthInfo = &AuthInfo
 }
 
-//make new struct
+// make new struct
 var NewNameServer NameServer
 
-//add ns without ip address
+// add ns without ip address
 func (d *DomainCreateType) AddAddr(host string) {
 	var NameServer *NameServer = &NewNameServer
 	NameServer.HostObject = append(NameServer.HostObject, host)
 	d.Create.NameServer = *NameServer
 }
 
-//add ns with ip
+// add ns with ip
 func (d *DomainCreateType) AddHostObject(host HostAttribute) {
 	var NameServer *NameServer = &NewNameServer
 	NameServer.HostAttribute = append(NameServer.HostAttribute, host)
 	d.Create.NameServer = *NameServer
 }
 
-//add dnsecc
+// add dnsecc
 func (d *DomainCreateType) AddDnssec(dnssec interface{}) {
 	// var dnSEC DNSSECExtensionCreateType
 	d.Extension = &dnssec

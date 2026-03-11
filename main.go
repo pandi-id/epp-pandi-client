@@ -4,7 +4,7 @@ import "github.com/al0fayz/epp-pandi-client/examples"
 
 func main() {
 	// Test EPP connection with current configuration
-	// examples.TestConnection()
+	examples.TestConnection()
 
 	// Uncomment below to run other examples after successful connection:
 	// examples.ExampleSecureLogin()
@@ -19,7 +19,7 @@ func main() {
 	// examples.CheckContact()
 	// examples.InfoContact()
 	// examples.CreateContact()
-	examples.UpdateContact()
+	// examples.UpdateContact()
 	// examples.DeleteContact()
 	// examples.TransferContact()
 	/**

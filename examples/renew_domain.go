@@ -1,6 +1,7 @@
 package examples
 
 import (
+	"context"
 	"encoding/xml"
 	"fmt"
 	"time"
@@ -28,7 +29,7 @@ func RenewDomain() {
 		fmt.Println(err)
 	}
 	//renew domain
-	resRenew, err := client.RenewDomain(&domainFrame)
+	resRenew, err := client.RenewDomain(context.Background(), &domainFrame)
 	if err != nil {
 		fmt.Println(err)
 	}

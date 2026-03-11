@@ -1,6 +1,7 @@
 package examples
 
 import (
+	"context"
 	"encoding/xml"
 	"fmt"
 
@@ -31,7 +32,7 @@ func TransferContact() {
 		fmt.Println(err)
 	}
 	//update contact
-	resUpdate, err := client.TransferContact(&contactFrame)
+	resUpdate, err := client.TransferContact(context.Background(), &contactFrame)
 	if err != nil {
 		fmt.Println(err)
 	}

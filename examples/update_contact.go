@@ -81,7 +81,7 @@ func UpdateContact() {
 	// 	fmt.Println(err)
 	// }
 	// //update contact
-	// resUpdate, err := client.UpdateContact(&contactFrame)
+	// resUpdate, err := client.UpdateContact(context.Background(), &contactFrame)
 	// if err != nil {
 	// 	fmt.Println(err)
 	// }

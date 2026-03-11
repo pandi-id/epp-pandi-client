@@ -1,6 +1,7 @@
 package examples
 
 import (
+	"context"
 	"encoding/xml"
 	"fmt"
 
@@ -30,7 +31,7 @@ func PollAck() {
 		fmt.Println(err)
 	}
 	//poll
-	poll, err := client.Poll(&frame)
+	poll, err := client.Poll(context.Background(), &frame)
 	if err != nil {
 		fmt.Println(err)
 	}

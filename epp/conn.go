@@ -7,6 +7,7 @@ import (
 	"fmt"
 	"log"
 	"net"
+	"os"
 	"time"
 
 	"github.com/al0fayz/epp-pandi-client/frames"
@@ -49,10 +50,17 @@ func (c *Client) IsConnected() bool {
 }
 
 func (client *Client) Connect(addr string) ([]byte, error) {
-	// addr format: "epp.example.id:700" (host:port)
+	if addr == "" {
+		return nil, fmt.Errorf("addr cannot be empty")
+	}
+
 	host, _, err := net.SplitHostPort(addr)
 	if err != nil {
 		return nil, fmt.Errorf("addr must be host:port: %w", err)
+	}
+
+	if host == "" {
+		return nil, fmt.Errorf("host cannot be empty")
 	}
 
 	// === Secure TLS configuration ===
@@ -62,8 +70,8 @@ func (client *Client) Connect(addr string) ([]byte, error) {
 		rootCAs = x509.NewCertPool()
 	}
 	// If registry uses private CA, add to rootCAs:
-	// caPEM, _ := os.ReadFile("registry-root-or-intermediate.pem")
-	// rootCAs.AppendCertsFromPEM(caPEM)
+	caPEM, _ := os.ReadFile("/ssl-certs/pandi.crt")
+	rootCAs.AppendCertsFromPEM(caPEM)
 
 	// 2) Ensure client.TLSConfig is properly configured
 	if client.TLSConfig == nil {
@@ -74,9 +82,9 @@ func (client *Client) Connect(addr string) ([]byte, error) {
 		return nil, fmt.Errorf("client TLS certificate not set in TLSConfig.Certificates")
 	}
 
-	client.TLSConfig.ServerName = host // important for SNI
-	client.TLSConfig.RootCAs = rootCAs // verify server
-	client.TLSConfig.MinVersion = tls.VersionTLS12
+	client.TLSConfig.ServerName = host
+	client.TLSConfig.RootCAs = rootCAs
+	client.TLSConfig.MinVersion = tls.VersionTLS13
 
 	// Use InsecureSkipVerify flag - common for EPP development environments
 	client.TLSConfig.InsecureSkipVerify = client.InsecureSkipVerify
@@ -105,37 +113,12 @@ func (client *Client) Connect(addr string) ([]byte, error) {
 
 		log.Println("TLS handshake completed successfully")
 
-		// Log connection state
 		st := tlsConn.ConnectionState()
 		log.Printf("TLS Version: %s", getTLSVersionString(st.Version))
 		log.Printf("Cipher Suite: %s", tls.CipherSuiteName(st.CipherSuite))
 		log.Printf("Server certificates received: %d", len(st.PeerCertificates))
 		log.Printf("Client certificates configured: %d", len(client.TLSConfig.Certificates))
-
-		// Check if client cert was actually sent
 		log.Printf("Handshake complete: %t", st.HandshakeComplete)
-		// Log SSL information in a non-blocking way
-		go func() {
-			st := tlsConn.ConnectionState()
-			if len(st.PeerCertificates) > 0 {
-				cert := st.PeerCertificates[0]
-				log.Printf("--SSL Information--\nServer Certificate Hash: %x\nSSL Protocol: TLS %s\nCipher Suite: %s\nNot Before: %s\nNot After: %s\nPublic Key Algorithm: %s\nCertificate Length: %d\n",
-					cert.SerialNumber,
-					getTLSVersionString(st.Version),
-					tls.CipherSuiteName(st.CipherSuite),
-					cert.NotBefore.Format(time.RFC3339),
-					cert.NotAfter.Format(time.RFC3339),
-					cert.PublicKeyAlgorithm.String(),
-					len(cert.Raw))
-			} else {
-				log.Println("--SSL Information-- No server certificates received")
-			}
-
-			// Log client certificate info if available
-			if len(client.TLSConfig.Certificates) > 0 {
-				log.Println("Client certificate configured and likely sent during handshake")
-			}
-		}()
 	}
 
 	// Set read timeout sebelum membaca greeting
@@ -177,30 +160,74 @@ func (client *Client) Connect(addr string) ([]byte, error) {
 	}
 }
 
-// Send will send data to the server.
-func (c *Client) Send(data []byte) ([]byte, error) {
+func (c *Client) Send(ctx context.Context, data []byte) ([]byte, error) {
 	if c.Conn == nil {
 		return nil, fmt.Errorf("connection is nil")
 	}
-
-	err := WriteMessage(c.Conn, data)
-	if err != nil {
-		_ = c.Conn.Close()
-		return nil, fmt.Errorf("write message failed: %w", err)
+	if len(data) == 0 {
+		return nil, fmt.Errorf("data cannot be empty")
 	}
 
-	_ = c.Conn.SetReadDeadline(time.Now().Add(10 * time.Second))
-	msg, err := ReadEPPMessage(c.Conn)
-	if err != nil {
-		_ = c.Conn.Close()
-		return nil, fmt.Errorf("read message failed: %w", err)
+	select {
+	case <-ctx.Done():
+		return nil, ctx.Err()
+	default:
 	}
 
-	return msg, nil
+	errCh := make(chan error, 1)
+	go func() {
+		errCh <- WriteMessage(c.Conn, data)
+	}()
+
+	select {
+	case <-ctx.Done():
+		_ = c.Conn.Close()
+		return nil, ctx.Err()
+	case err := <-errCh:
+		if err != nil {
+			_ = c.Conn.Close()
+			return nil, fmt.Errorf("write message failed: %w", err)
+		}
+	}
+
+	if deadline, ok := ctx.Deadline(); ok {
+		_ = c.Conn.SetReadDeadline(deadline)
+	} else {
+		_ = c.Conn.SetReadDeadline(time.Now().Add(10 * time.Second))
+	}
+
+	type result struct {
+		msg []byte
+		err error
+	}
+	resultCh := make(chan result, 1)
+	go func() {
+		msg, err := ReadEPPMessage(c.Conn)
+		resultCh <- result{msg: msg, err: err}
+	}()
+
+	select {
+	case <-ctx.Done():
+		_ = c.Conn.Close()
+		return nil, ctx.Err()
+	case res := <-resultCh:
+		if res.err != nil {
+			_ = c.Conn.Close()
+			return nil, fmt.Errorf("read message failed: %w", res.err)
+		}
+		return res.msg, nil
+	}
 }
 
 // Login will perform a login to an EPP server.
-func (c *Client) Login(username, password string) ([]byte, error) {
+func (c *Client) Login(ctx context.Context, username, password string) ([]byte, error) {
+	if username == "" {
+		return nil, fmt.Errorf("username cannot be empty")
+	}
+	if password == "" {
+		return nil, fmt.Errorf("password cannot be empty")
+	}
+
 	login := frames.Login{
 		ClientID: username,
 		Password: password,
@@ -227,14 +254,14 @@ func (c *Client) Login(username, password string) ([]byte, error) {
 	if err != nil {
 		return nil, err
 	}
-	return c.Send(encoded)
+	return c.Send(ctx, encoded)
 }
 
-func (c *Client) Logout() ([]byte, error) {
+func (c *Client) Logout(ctx context.Context) ([]byte, error) {
 	logout := frames.Logout{}
 	encoded, err := Encode(logout, ClientXMLAttributes())
 	if err != nil {
 		return nil, err
 	}
-	return c.Send(encoded)
+	return c.Send(ctx, encoded)
 }

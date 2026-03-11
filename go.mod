@@ -2,8 +2,6 @@ module github.com/al0fayz/epp-pandi-client
 
 go 1.24.0
 
-toolchain go1.24.3
-
 require (
 	aqwari.net/xml v0.0.0-20210331023308-d9421b293817
 	github.com/stretchr/testify v1.7.0

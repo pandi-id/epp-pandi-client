@@ -1,6 +1,7 @@
 package examples
 
 import (
+	"context"
 	"bufio"
 	"encoding/xml"
 	"fmt"
@@ -33,7 +34,7 @@ func DeleteDomainByFile() {
 			fmt.Println(err)
 		}
 		//delete domain
-		resDelete, err := client.DeleteDomain(&domainFrame)
+		resDelete, err := client.DeleteDomain(context.Background(), &domainFrame)
 		if err != nil {
 			fmt.Println(err)
 		}

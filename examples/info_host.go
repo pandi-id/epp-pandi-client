@@ -1,6 +1,7 @@
 package examples
 
 import (
+	"context"
 	"encoding/xml"
 	"fmt"
 
@@ -16,7 +17,7 @@ func InfoHost() {
 		fmt.Println(err)
 	}
 	//info host
-	resInfo, err := client.InfoHost(&hostFrame)
+	resInfo, err := client.InfoHost(context.Background(), &hostFrame)
 	if err != nil {
 		fmt.Println(err)
 	}

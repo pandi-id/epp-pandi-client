@@ -1,6 +1,7 @@
 package examples
 
 import (
+	"context"
 	"encoding/xml"
 	"fmt"
 
@@ -14,7 +15,7 @@ func DeleteHost() {
 	if err != nil {
 		fmt.Println(err)
 	}
-	resDelete, err := client.DeleteHost(&hostFrame)
+	resDelete, err := client.DeleteHost(context.Background(), &hostFrame)
 	if err != nil {
 		fmt.Println(err)
 	}

@@ -1,6 +1,7 @@
 package examples
 
 import (
+	"context"
 	"encoding/xml"
 	"fmt"
 
@@ -26,7 +27,7 @@ func CreateHost() {
 		fmt.Println(err)
 	}
 	//create
-	resCreate, err := client.CreateHost(&hostFrame)
+	resCreate, err := client.CreateHost(context.Background(), &hostFrame)
 	if err != nil {
 		fmt.Println(err)
 	}
