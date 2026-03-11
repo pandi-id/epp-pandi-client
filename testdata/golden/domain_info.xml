@@ -1,0 +1,35 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<epp xmlns="urn:ietf:params:xml:ns:epp-1.0">
+  <response>
+    <result code="1000">
+      <msg>Command completed successfully</msg>
+    </result>
+    <resData>
+      <domain:infData xmlns:domain="urn:ietf:params:xml:ns:domain-1.0">
+        <domain:name>example.id</domain:name>
+        <domain:roid>EXAMPLE1-REP</domain:roid>
+        <domain:status s="ok"/>
+        <domain:registrant>CONTACT-123</domain:registrant>
+        <domain:contact type="admin">CONTACT-456</domain:contact>
+        <domain:contact type="tech">CONTACT-789</domain:contact>
+        <domain:ns>
+          <domain:hostObj>ns1.example.id</domain:hostObj>
+          <domain:hostObj>ns2.example.id</domain:hostObj>
+        </domain:ns>
+        <domain:clID>REGISTRAR-001</domain:clID>
+        <domain:crID>REGISTRAR-001</domain:crID>
+        <domain:crDate>2023-01-15T10:00:00.0Z</domain:crDate>
+        <domain:upID>REGISTRAR-001</domain:upID>
+        <domain:upDate>2023-06-20T14:30:00.0Z</domain:upDate>
+        <domain:exDate>2025-01-15T10:00:00.0Z</domain:exDate>
+        <domain:authInfo>
+          <domain:pw>SecretAuthCode123</domain:pw>
+        </domain:authInfo>
+      </domain:infData>
+    </resData>
+    <trID>
+      <clTRID>EPP-1704891234567-3-c5f9e4g3</clTRID>
+      <svTRID>SRV-20240115-123458-DEF</svTRID>
+    </trID>
+  </response>
+</epp>

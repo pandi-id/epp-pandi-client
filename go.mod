@@ -1,10 +1,11 @@
 module github.com/al0fayz/epp-pandi-client
 
-go 1.24.0
+go 1.26
 
 require (
 	aqwari.net/xml v0.0.0-20210331023308-d9421b293817
 	github.com/stretchr/testify v1.7.0
+	golang.org/x/time v0.15.0
 )
 
 require (

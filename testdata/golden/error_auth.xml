@@ -1,0 +1,12 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<epp xmlns="urn:ietf:params:xml:ns:epp-1.0">
+  <response>
+    <result code="2002">
+      <msg>Invalid authorization information</msg>
+    </result>
+    <trID>
+      <clTRID>EPP-1704891234567-5-e7h1g6i5</clTRID>
+      <svTRID>SRV-20240115-123500-JKL</svTRID>
+    </trID>
+  </response>
+</epp>

@@ -1,0 +1,19 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<epp xmlns="urn:ietf:params:xml:ns:epp-1.0">
+  <response>
+    <result code="1001">
+      <msg>Command completed successfully; action pending</msg>
+    </result>
+    <resData>
+      <domain:creData xmlns:domain="urn:ietf:params:xml:ns:domain-1.0">
+        <domain:name>newdomain.id</domain:name>
+        <domain:crDate>2024-01-15T12:00:00.0Z</domain:crDate>
+        <domain:exDate>2026-01-15T12:00:00.0Z</domain:exDate>
+      </domain:creData>
+    </resData>
+    <trID>
+      <clTRID>EPP-1704891234567-4-d6g0f5h4</clTRID>
+      <svTRID>SRV-20240115-123459-GHI</svTRID>
+    </trID>
+  </response>
+</epp>

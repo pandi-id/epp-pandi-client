@@ -97,16 +97,19 @@ func ClientXMLAttributes() []xml.Attr {
 	}
 }
 
-// Encode will take a type that can be marshalled to XML, add the EPP staring
-// tag for all registered namespaces and return the XML as a byte slice.
+// Encode will take a type that can be marshalled to XML, add the EPP starting
+// tag for all registered namespaces, inject clTRID if generator is provided, and return the XML as a byte slice.
 func Encode(data interface{}, xmlAttributes []xml.Attr) ([]byte, error) {
-	// Marshal input data to XML, assume types implement required marshaling
-	// tags and features.
+	return EncodeWithTxnID(data, xmlAttributes, "")
+}
+
+// EncodeWithTxnID encodes EPP command with optional transaction ID injection.
+func EncodeWithTxnID(data interface{}, xmlAttributes []xml.Attr, txnID string) ([]byte, error) {
 	b, err := xml.Marshal(data)
 	if err != nil {
 		return nil, err
 	}
-	// fmt.Println(string(b))
+
 	document, err := xmltree.Parse(b)
 	if err != nil {
 		return nil, err
@@ -114,7 +117,10 @@ func Encode(data interface{}, xmlAttributes []xml.Attr) ([]byte, error) {
 
 	addNameSpaceAlias(document, false)
 
-	// Replace the document root element with a proper EPP tag.
+	if txnID != "" {
+		injectClientTransactionID(document, txnID)
+	}
+
 	document.StartElement = xml.StartElement{
 		Name: xml.Name{
 			Space: "",
@@ -123,48 +129,63 @@ func Encode(data interface{}, xmlAttributes []xml.Attr) ([]byte, error) {
 		Attr: xmlAttributes,
 	}
 
-	// Marshal the xmltree after fixing name spaces and attributes.
 	xmlBytes := xmltree.MarshalIndent(document, "", "\t")
-
-	// Add XML header to the marshalled document.
 	xmlBytes = append([]byte(xml.Header), xmlBytes...)
 
-	// Adjust indentation to match expected EPP format
 	xmlStr := string(xmlBytes)
 	lines := strings.Split(xmlStr, "\n")
 
 	for i, line := range lines {
-		if i > 0 && len(line) > 0 && line[0] == '<' { // Skip XML header
-			// Add base indentation tab
+		if i > 0 && len(line) > 0 && line[0] == '<' {
 			lines[i] = "\t" + line
 		}
 	}
 
-	// Fix indentation for domain:create elements and their children
 	xmlStr = strings.Join(lines, "\n")
 
-	// Move domain:create to same level as create
-	xmlStr = strings.ReplaceAll(xmlStr, "\t\t\t<domain:create", "\t\t<domain:create")
-	xmlStr = strings.ReplaceAll(xmlStr, "\t\t\t</domain:create>", "\t\t</domain:create>")
+	replacer := strings.NewReplacer(
+		"\t\t\t<domain:create", "\t\t<domain:create",
+		"\t\t\t</domain:create>", "\t\t</domain:create>",
+		"\t\t\t\t<domain:", "\t\t\t<domain:",
+		"\t\t\t\t</domain:", "\t\t\t</domain:",
+		"\t\t\t\t\t<domain:", "\t\t\t<domain:",
+		"\t\t\t\t\t</domain:", "\t\t\t</domain:",
+		"\t\t\t\t<domain:hostObj>", "\t\t\t<domain:hostObj>",
+		"\t\t\t\t</domain:hostObj>", "\t\t\t</domain:hostObj>",
+		"\t\t\t\t<domain:pw>", "\t\t\t<domain:pw>",
+		"\t\t\t\t</domain:pw>", "\t\t\t</domain:pw>",
+	)
+	xmlStr = replacer.Replace(xmlStr)
 
-	// Fix indentation for all child elements inside domain:create - reduce by one tab
-	xmlStr = strings.ReplaceAll(xmlStr, "\t\t\t\t<domain:", "\t\t\t<domain:")
-	xmlStr = strings.ReplaceAll(xmlStr, "\t\t\t\t</domain:", "\t\t\t</domain:")
+	return []byte(xmlStr), nil
+}
 
-	// Fix deeper nesting (like hostObj and pw elements)
-	xmlStr = strings.ReplaceAll(xmlStr, "\t\t\t\t\t<domain:", "\t\t\t<domain:")
-	xmlStr = strings.ReplaceAll(xmlStr, "\t\t\t\t\t</domain:", "\t\t\t</domain:")
+func injectClientTransactionID(document *xmltree.Element, txnID string) {
+	commandElem := findElementByName(document, "command")
+	if commandElem == nil {
+		return
+	}
 
-	// Additional fix for nested elements that might have extra indentation
-	xmlStr = strings.ReplaceAll(xmlStr, "\t\t\t\t<domain:hostObj>", "\t\t\t<domain:hostObj>")
-	xmlStr = strings.ReplaceAll(xmlStr, "\t\t\t\t</domain:hostObj>", "\t\t\t</domain:hostObj>")
-	xmlStr = strings.ReplaceAll(xmlStr, "\t\t\t\t<domain:pw>", "\t\t\t<domain:pw>")
-	xmlStr = strings.ReplaceAll(xmlStr, "\t\t\t\t</domain:pw>", "\t\t\t</domain:pw>")
+	clTRIDElem := &xmltree.Element{
+		StartElement: xml.StartElement{
+			Name: xml.Name{Local: "clTRID"},
+		},
+		Content: []byte(txnID),
+	}
 
-	lines = strings.Split(xmlStr, "\n")
-	xmlBytes = []byte(strings.Join(lines, "\n"))
+	commandElem.Children = append(commandElem.Children, *clTRIDElem)
+}
 
-	return xmlBytes, nil
+func findElementByName(elem *xmltree.Element, name string) *xmltree.Element {
+	if elem.Name.Local == name {
+		return elem
+	}
+	for i := range elem.Children {
+		if found := findElementByName(&elem.Children[i], name); found != nil {
+			return found
+		}
+	}
+	return nil
 }
 
 // addNameSpaceAlias will check each node/element in the XML tree and if the

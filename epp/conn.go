@@ -4,14 +4,29 @@ import (
 	"context"
 	"crypto/tls"
 	"crypto/x509"
+	"errors"
 	"fmt"
 	"log"
+	"math"
 	"net"
 	"os"
+	"regexp"
 	"time"
 
 	"github.com/al0fayz/epp-pandi-client/frames"
+	"golang.org/x/time/rate"
 )
+
+var (
+	passwordRegex = regexp.MustCompile(`<pw>.*?</pw>`)
+	newPwRegex    = regexp.MustCompile(`<newPW>.*?</newPW>`)
+)
+
+func redactCredentials(data string) string {
+	data = passwordRegex.ReplaceAllString(data, "<pw>***REDACTED***</pw>")
+	data = newPwRegex.ReplaceAllString(data, "<newPW>***REDACTED***</newPW>")
+	return data
+}
 
 // getTLSVersionString converts TLS version number to readable string
 func getTLSVersionString(version uint16) string {
@@ -29,14 +44,38 @@ func getTLSVersionString(version uint16) string {
 	}
 }
 
+// Client represents an EPP client connection with TLS configuration, retry logic, and rate limiting.
 type Client struct {
-	// this is connection from epp
 	Conn               net.Conn
 	TLSConfig          *tls.Config
-	InsecureSkipVerify bool // Skip server certificate verification (for development/testing)
+	InsecureSkipVerify bool
+	MaxRetries         int
+	RetryDelay         time.Duration
+	RateLimiter        *rate.Limiter
+	TxnIDGenerator     *TransactionIDGenerator
 }
 
-// Close closes the EPP connection
+func isRetryableError(err error) bool {
+	if err == nil {
+		return false
+	}
+	var netErr net.Error
+	if errors.As(err, &netErr) {
+		return netErr.Temporary() || netErr.Timeout()
+	}
+	return false
+}
+
+func calculateBackoff(attempt int, baseDelay time.Duration) time.Duration {
+	backoff := float64(baseDelay) * math.Pow(2, float64(attempt))
+	maxBackoff := float64(30 * time.Second)
+	if backoff > maxBackoff {
+		backoff = maxBackoff
+	}
+	return time.Duration(backoff)
+}
+
+// Close closes the EPP connection and releases associated resources.
 func (c *Client) Close() error {
 	if c.Conn != nil {
 		return c.Conn.Close()
@@ -44,11 +83,13 @@ func (c *Client) Close() error {
 	return nil
 }
 
-// IsConnected checks if the client has an active connection
+// IsConnected returns true if the client has an active network connection.
 func (c *Client) IsConnected() bool {
 	return c.Conn != nil
 }
 
+// Connect establishes a TLS connection to the EPP server and reads the greeting message.
+// Returns the greeting message bytes on success.
 func (client *Client) Connect(addr string) ([]byte, error) {
 	if addr == "" {
 		return nil, fmt.Errorf("addr cannot be empty")
@@ -160,12 +201,20 @@ func (client *Client) Connect(addr string) ([]byte, error) {
 	}
 }
 
+// Send transmits an EPP command and waits for the response.
+// Enforces rate limiting if configured. Respects context deadlines and cancellation.
 func (c *Client) Send(ctx context.Context, data []byte) ([]byte, error) {
 	if c.Conn == nil {
 		return nil, fmt.Errorf("connection is nil")
 	}
 	if len(data) == 0 {
 		return nil, fmt.Errorf("data cannot be empty")
+	}
+
+	if c.RateLimiter != nil {
+		if err := c.RateLimiter.Wait(ctx); err != nil {
+			return nil, fmt.Errorf("rate limit wait failed: %w", err)
+		}
 	}
 
 	select {
@@ -219,7 +268,52 @@ func (c *Client) Send(ctx context.Context, data []byte) ([]byte, error) {
 	}
 }
 
-// Login will perform a login to an EPP server.
+// SendWithRetry attempts to send an EPP command with exponential backoff retry logic.
+// Only retries on temporary network errors. Non-retryable errors return immediately.
+func (c *Client) SendWithRetry(ctx context.Context, data []byte) ([]byte, error) {
+	maxRetries := c.MaxRetries
+	if maxRetries <= 0 {
+		maxRetries = 3
+	}
+
+	baseDelay := c.RetryDelay
+	if baseDelay <= 0 {
+		baseDelay = 1 * time.Second
+	}
+
+	var lastErr error
+	for attempt := 0; attempt <= maxRetries; attempt++ {
+		if attempt > 0 {
+			backoff := calculateBackoff(attempt-1, baseDelay)
+			log.Printf("Retry attempt %d/%d after %v", attempt, maxRetries, backoff)
+
+			select {
+			case <-ctx.Done():
+				return nil, ctx.Err()
+			case <-time.After(backoff):
+			}
+		}
+
+		resp, err := c.Send(ctx, data)
+		if err == nil {
+			return resp, nil
+		}
+
+		lastErr = err
+		if !isRetryableError(err) {
+			return nil, fmt.Errorf("non-retryable error: %w", err)
+		}
+
+		if attempt == maxRetries {
+			return nil, fmt.Errorf("max retries (%d) exceeded: %w", maxRetries, lastErr)
+		}
+	}
+
+	return nil, fmt.Errorf("unexpected retry loop exit: %w", lastErr)
+}
+
+// Login authenticates to the EPP server with the specified credentials.
+// Configures standard EPP object namespaces (domain, contact, host) and secDNS extensions.
 func (c *Client) Login(ctx context.Context, username, password string) ([]byte, error) {
 	if username == "" {
 		return nil, fmt.Errorf("username cannot be empty")
@@ -250,18 +344,42 @@ func (c *Client) Login(ctx context.Context, username, password string) ([]byte, 
 		},
 	}
 
-	encoded, err := Encode(login, ClientXMLAttributes())
+	txnID := ""
+	if c.TxnIDGenerator != nil {
+		txnID = c.TxnIDGenerator.Generate()
+	}
+
+	encoded, err := EncodeWithTxnID(login, ClientXMLAttributes(), txnID)
 	if err != nil {
 		return nil, err
 	}
 	return c.Send(ctx, encoded)
 }
 
+// Logout terminates the EPP session gracefully by sending a logout command.
 func (c *Client) Logout(ctx context.Context) ([]byte, error) {
 	logout := frames.Logout{}
-	encoded, err := Encode(logout, ClientXMLAttributes())
+
+	txnID := ""
+	if c.TxnIDGenerator != nil {
+		txnID = c.TxnIDGenerator.Generate()
+	}
+
+	encoded, err := EncodeWithTxnID(logout, ClientXMLAttributes(), txnID)
 	if err != nil {
 		return nil, err
 	}
 	return c.Send(ctx, encoded)
 }
+
+// Hello sends an EPP hello command to request the server greeting.
+// Typically used for keep-alive purposes or to retrieve server capabilities.
+func (c *Client) Hello(ctx context.Context) ([]byte, error) {
+	helloXML := []byte(`<?xml version="1.0" encoding="UTF-8"?>
+<epp xmlns="urn:ietf:params:xml:ns:epp-1.0">
+  <hello/>
+</epp>`)
+	return c.Send(ctx, helloXML)
+}
+
+var _ FullEPPClient = (*Client)(nil)

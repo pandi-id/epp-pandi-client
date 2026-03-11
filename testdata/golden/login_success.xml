@@ -1,0 +1,12 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<epp xmlns="urn:ietf:params:xml:ns:epp-1.0">
+  <response>
+    <result code="1000">
+      <msg>Command completed successfully</msg>
+    </result>
+    <trID>
+      <clTRID>EPP-1704891234567-1-a3f9c2d1</clTRID>
+      <svTRID>SRV-20240115-123456-XYZ</svTRID>
+    </trID>
+  </response>
+</epp>

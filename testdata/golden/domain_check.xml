@@ -1,0 +1,23 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<epp xmlns="urn:ietf:params:xml:ns:epp-1.0">
+  <response>
+    <result code="1000">
+      <msg>Command completed successfully</msg>
+    </result>
+    <resData>
+      <domain:chkData xmlns:domain="urn:ietf:params:xml:ns:domain-1.0">
+        <domain:cd>
+          <domain:name avail="1">example.id</domain:name>
+        </domain:cd>
+        <domain:cd>
+          <domain:name avail="0">registered.id</domain:name>
+          <domain:reason>Domain already registered</domain:reason>
+        </domain:cd>
+      </domain:chkData>
+    </resData>
+    <trID>
+      <clTRID>EPP-1704891234567-2-b4e8d3f2</clTRID>
+      <svTRID>SRV-20240115-123457-ABC</svTRID>
+    </trID>
+  </response>
+</epp>

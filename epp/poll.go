@@ -2,18 +2,12 @@ package epp
 
 import (
 	"context"
-	"fmt"
 
 	"github.com/al0fayz/epp-pandi-client/frames"
 )
 
+// Poll retrieves or acknowledges pending messages from the registry message queue.
+// Use Op="req" to request messages, Op="ack" with msgID to acknowledge messages.
 func (c *Client) Poll(ctx context.Context, data *frames.Poll) ([]byte, error) {
-	if data == nil {
-		return nil, fmt.Errorf("data cannot be nil")
-	}
-	encode, err := Encode(data, ClientXMLAttributes())
-	if err != nil {
-		return nil, err
-	}
-	return c.Send(ctx, encode)
+	return c.sendCommand(ctx, data, "data")
 }
