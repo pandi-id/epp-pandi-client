@@ -119,9 +119,16 @@ github.com/joho/godotenv v1.5.1
 
 ### Modified Files
 - `examples/config.go` - Now uses environment variables
-- `README.md` - Updated documentation
+- `README.md` - Updated documentation with Load Testing section
+- `cmd/epp-client/main.go` - Added benchmark function examples
 - `go.mod` - Added godotenv dependency
 - `go.sum` - Updated checksums
+
+### New Files (Phase 12 - Load Testing)
+- `examples/benchmark_load.go` - Basic concurrent load testing (259 lines)
+- `examples/benchmark_pool.go` - Session pool load testing (253 lines)
+- `examples/benchmark_ratelimit.go` - Rate limiting comparison (244 lines)
+- `AGENTS.md` - RFC documentation standards (260 lines)
 
 ### Deleted Files
 - `main.go` (root) - Moved to `cmd/epp-client/main.go`
@@ -132,6 +139,8 @@ github.com/joho/godotenv v1.5.1
    ```bash
    ls -la cmd/epp-client/main.go    # Should exist
    ls -la .env.example               # Should exist
+   ls -la AGENTS.md                  # Should exist
+   ls -la examples/benchmark_*.go   # Should have 3 files
    ```
 
 2. **Test configuration loading:**
@@ -146,6 +155,121 @@ github.com/joho/godotenv v1.5.1
    ./epp-client
    ```
 
+4. **Test load testing tools:**
+   ```bash
+   # Edit cmd/epp-client/main.go and uncomment:
+   # examples.BenchmarkCheckDomainLight()
+   go run cmd/epp-client/main.go
+   ```
+
+5. **Verify benchmark compilation:**
+   ```bash
+   go build ./examples/benchmark_load.go ./examples/config.go
+   go build ./examples/benchmark_pool.go ./examples/config.go
+   go build ./examples/benchmark_ratelimit.go ./examples/config.go
+   ```
+
+### 5. Load Testing Tools (Phase 12)
+
+**Before:**
+- No load testing capabilities
+- Only basic unit tests and benchmarks in `epp/benchmark_test.go`
+- No way to test EPP server capacity under realistic load
+
+**After:**
+- Comprehensive load testing framework with 3 strategies
+- 15 configurable benchmark functions
+- 756 lines of production-ready benchmark code
+
+**Files Added:**
+- `examples/benchmark_load.go` (259 lines) - Basic concurrent client load testing
+- `examples/benchmark_pool.go` (253 lines) - Session pool efficiency testing
+- `examples/benchmark_ratelimit.go` (244 lines) - Rate limiting comparison
+
+**Features:**
+
+**1. Basic Load Testing (`benchmark_load.go`)**
+- Test EPP server with concurrent clients (no pooling)
+- Configurable: client count, requests per client, rate limiting
+- Operations supported: check, info, hello
+- Metrics: success rate, latency (min/max/avg), throughput
+- Presets: Light (5×10), Medium (10×20), Heavy (20×50)
+
+**2. Session Pool Testing (`benchmark_pool.go`)**
+- Test connection reuse efficiency
+- Demonstrates session pooling benefits under load
+- Configurable: pool size (min/max), workers, rate limiting
+- Tracks pool statistics: active, idle, exhausted sessions
+- Shows connection reuse effectiveness
+
+**3. Rate Limiting Comparison (`benchmark_ratelimit.go`)**
+- Compare different rate limit configurations side-by-side
+- Identical workload across: 10, 50, 100, 200 req/sec + unlimited
+- Shows impact on throughput, latency, and throttling
+- Helps determine optimal rate limit for production
+- Throttle detection algorithm
+
+**Benefits:**
+- **Capacity Planning**: Determine EPP server limits before production
+- **Optimization**: Find optimal rate limits and pool sizes
+- **Validation**: Verify SLA compliance under realistic load
+- **Debugging**: Test error handling and retry logic under stress
+- **Documentation**: Production-ready examples for load testing
+
+**Example Usage:**
+```go
+// Basic load test
+examples.BenchmarkCheckDomainMedium()  // 10 clients × 20 requests
+
+// Session pool test
+examples.BenchmarkPoolCheckDomainHeavy()  // Pool: 5-20 sessions, 50 workers
+
+// Rate limit comparison
+examples.CompareRateLimits()  // Compare 10, 50, 100, 200 req/sec
+```
+
+**Performance Recommendations Added:**
+- Rate Limits: 10-20 (dev) → 50 (light prod) → 100+ (heavy prod)
+- Pool Sizing: Min 2-5, Max 2-4× workers
+- Testing: Start light → medium → heavy, off-peak hours
+
+### 6. RFC Documentation Standards (AGENTS.md)
+
+**Before:**
+- Inconsistent code comments
+- No RFC references in protocol code
+- Unclear protocol compliance
+
+**After:**
+- Mandatory RFC documentation for all EPP protocol code
+- Standardized comment format with RFC section links
+- Clear distinction between standard EPP and PANDI extensions
+
+**Created:**
+- `AGENTS.md` (260 lines) - Comprehensive RFC commenting guidelines
+
+**Standards Defined:**
+```go
+// MethodName implements [operation] according to RFC XXXX Section Y.Z
+// RFC Reference: https://www.rfc-editor.org/rfc/rfcXXXX.html#section-Y.Z
+//
+// Brief description of what this does and why.
+// Note any deviations or extensions from the RFC.
+func MethodName() {}
+```
+
+**Required For:**
+- EPP command implementations (Check, Info, Create, Update, Delete, etc.)
+- EPP frame structures in `frames/` package
+- Protocol-specific logic (XML encoding, transaction IDs)
+- Connection and transport layer code
+
+**Benefits:**
+- Traceability to authoritative specifications
+- Easier protocol compliance verification
+- Clear documentation of PANDI-specific extensions
+- Future maintainer understanding
+
 ## Benefits
 
 1. **Security**: Credentials in `.env` (gitignored), not in code
@@ -153,3 +277,6 @@ github.com/joho/godotenv v1.5.1
 3. **Standards**: Follows Go project layout best practices
 4. **Maintainability**: Clear module boundaries
 5. **Usability**: Simpler configuration management
+6. **Performance Testing**: Production-ready load testing tools for capacity planning
+7. **Protocol Compliance**: RFC-based documentation for EPP implementation traceability
+8. **Scalability**: Session pooling and rate limiting for high-load scenarios
