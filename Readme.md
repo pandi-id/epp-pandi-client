@@ -38,15 +38,66 @@ test/
 
 ### 4. Configure Connection
 
-Update `examples/config.go` with your EPP server details:
+Create a `.env` file in the project root directory:
+
+```bash
+# Copy the example file
+cp .env.example .env
+
+# Edit the .env file with your configuration
+```
+
+`.env` file format:
+
+```bash
+# EPP Server Configuration
+EPP_HOST=epp-sandbox.pandi.id
+EPP_PORT=700
+
+# EPP Credentials
+EPP_USERNAME=your-username
+EPP_PASSWORD=your-password
+
+# TLS Certificate Paths
+EPP_CERT_PATH=ssl-certs/localhost.crt
+EPP_KEY_PATH=ssl-certs/localhost.key
+
+# Security Settings (set to true only for development/testing)
+EPP_INSECURE_SKIP_VERIFY=false
+```
+
+**Note**: The `.env` file is automatically loaded by the examples. Never commit your `.env` file to version control.
+
+## Running Examples
+
+### Quick Start
+
+```bash
+# 1. Copy the example environment file
+cp .env.example .env
+
+# 2. Edit .env with your credentials and certificate paths
+nano .env
+
+# 3. Run the example client
+go run cmd/epp-client/main.go
+```
+
+### Running Specific Examples
+
+The main example file (`cmd/epp-client/main.go`) contains commented-out examples. Uncomment the ones you want to run:
 
 ```go
-const HOST string = "epp-sandbox.pandi.id"  // EPP server hostname
-const PORT string = "700"                   // EPP server port
-const USERNAME string = "your-username"     // Your EPP username
-const PASSWORD string = "your-password"     // Your EPP password
-const CERTPATH string = "test/cert.pem"     // Path to certificate file
-const KEYPATH string = "test/key.pem"       // Path to private key file
+func main() {
+    // Test connection (enabled by default)
+    examples.TestConnection()
+
+    // Uncomment to run specific examples:
+    // examples.ExampleSecureLogin()
+    // examples.CheckDomain()
+    // examples.CreateDomain()
+    // etc.
+}
 ```
 
 ## Usage Examples
@@ -172,23 +223,22 @@ If you get errors like:
 tls: failed to verify certificate: x509: "server" certificate is not trusted
 ```
 
-**Solution**: Enable `InsecureSkipVerify` mode in `examples/config.go`:
+**Solution**: Enable `InsecureSkipVerify` mode in your `.env` file:
 
-```go
-// Set to true to skip server certificate verification (for development/testing with self-signed certs)
-const INSECURE_SKIP_VERIFY bool = true
+```bash
+EPP_INSECURE_SKIP_VERIFY=true
 ```
 
 ### Configuration Options
 
 1. **For Development/Testing** (most EPP environments):
-   ```go
-   const INSECURE_SKIP_VERIFY bool = true  // Skip certificate verification
+   ```bash
+   EPP_INSECURE_SKIP_VERIFY=true
    ```
 
 2. **For Production** (if you have the server's CA certificate):
-   ```go
-   const INSECURE_SKIP_VERIFY bool = false  // Verify certificates
+   ```bash
+   EPP_INSECURE_SKIP_VERIFY=false
    ```
    And add the CA certificate to your system trust store or load it in code.
 
@@ -196,7 +246,7 @@ const INSECURE_SKIP_VERIFY bool = true
 
 Run the built-in connection test:
 ```bash
-go run main.go
+go run cmd/epp-client/main.go
 ```
 
 This will:
@@ -242,4 +292,216 @@ files from this repository linked below.
 * [RFC 5733 Extensible Provisioning Protocol (EPP) Contact Mapping](http://www.rfc-editor.org/rfc/rfc5733.txt)
 * [RFC 5734 Extensible Provisioning Protocol (EPP) Transport over TCP](http://www.rfc-editor.org/rfc/rfc5734.txt)
 * [RFC 5910 Domain Name System (DNS) Security Extensions Mapping for the Extensible Provisioning Protocol (EPP)](http://www.rfc-editor.org/rfc/rfc5910.txt)
+
+## Load Testing
+
+This library includes comprehensive load testing tools to benchmark EPP server capacity under various workloads.
+
+### Available Benchmarks
+
+**1. Basic Load Testing** (`examples/benchmark_load.go`)
+- Test EPP server with concurrent clients
+- Configurable: client count, requests per client, rate limiting
+- Measures: success rate, latency (min/max/avg), throughput
+- Operations: check, info, hello
+
+**2. Session Pool Testing** (`examples/benchmark_pool.go`)
+- Test session pooling efficiency under load
+- Demonstrates connection reuse benefits
+- Configurable: pool size (min/max), workers, rate limiting
+- Tracks pool statistics: active, idle, exhausted sessions
+
+**3. Rate Limiting Comparison** (`examples/benchmark_ratelimit.go`)
+- Compare different rate limit configurations
+- Identical workload across different rate limits
+- Shows impact of rate limiting on throughput and latency
+- Helps determine optimal rate limit for your EPP server
+
+### Running Load Tests
+
+#### Quick Start - Presets
+
+```go
+package main
+
+import "github.com/al0fayz/epp-pandi-client/examples"
+
+func main() {
+    // Basic load test presets
+    examples.BenchmarkCheckDomainLight()   // 5 clients × 10 req
+    examples.BenchmarkCheckDomainMedium()  // 10 clients × 20 req
+    examples.BenchmarkCheckDomainHeavy()   // 20 clients × 50 req
+    
+    // Session pool tests
+    examples.BenchmarkPoolCheckDomainLight()   // Pool: 2-5 sessions
+    examples.BenchmarkPoolCheckDomainMedium()  // Pool: 3-10 sessions
+    examples.BenchmarkPoolCheckDomainHeavy()   // Pool: 5-20 sessions
+    
+    // Rate limiting comparison
+    examples.CompareRateLimits()  // Test 10, 50, 100, 200 req/sec
+}
+```
+
+#### Custom Configuration
+
+```go
+// Custom basic load test
+config := examples.BenchmarkConfig{
+    ConcurrentClients: 15,
+    RequestsPerClient: 30,
+    RateLimit:         75.0,  // requests per second
+    Operation:         "check",
+    Domain:            "example.id",
+    Timeout:           30 * time.Second,
+}
+result, err := examples.RunLoadTest(config)
+
+// Custom pool test
+poolConfig := examples.PoolBenchmarkConfig{
+    MinSessions:       3,
+    MaxSessions:       12,
+    MaxIdleTime:       5 * time.Minute,
+    ConcurrentWorkers: 25,
+    RequestsPerWorker: 40,
+    RateLimit:         80.0,
+    Operation:         "check",
+    Domain:            "example.id",
+    Timeout:           30 * time.Second,
+}
+poolResult, err := examples.RunPoolLoadTest(poolConfig)
+```
+
+### Benchmark Operations
+
+**Supported Operations:**
+- `check` - Domain availability check (lightweight, recommended for load testing)
+- `info` - Domain information query (moderate load)
+- `hello` - Server greeting (minimal load, connection testing)
+
+### Understanding Results
+
+```
+=== Load Test Results ===
+Total Requests:      200
+Successful:          198 (99.00%)
+Failed:              2 (1.00%)
+
+Performance Metrics:
+Total Duration:      12.5s
+Requests/sec:        16.0
+Min Latency:         45ms
+Max Latency:         780ms
+Avg Latency:         125ms
+```
+
+**Key Metrics:**
+- **Success Rate**: Should be >95% for healthy server
+- **Throughput (req/sec)**: Effective rate (may be lower than configured rate limit)
+- **Latency**: Average should be <200ms for check operations
+- **Pool Stats**: High idle count = good connection reuse
+
+### Performance Recommendations
+
+**Rate Limiting Guidelines:**
+- **Development/Testing**: 10-20 req/sec
+- **Light Production Load**: 50 req/sec
+- **Medium Production Load**: 100 req/sec with session pooling
+- **Heavy Production Load**: 200+ req/sec with large session pool (10-20 connections)
+
+**Session Pool Guidelines:**
+- **Min Sessions**: 2-5 (always-warm connections)
+- **Max Sessions**: 2-4× concurrent workers
+- **Max Idle Time**: 5-10 minutes (balance between reuse and server resources)
+
+**Important Notes:**
+- Always test during off-peak hours first
+- Start with light load and gradually increase
+- Monitor EPP server resources (CPU, memory, connections)
+- Coordinate with registry operator for large-scale testing
+- Some EPP servers enforce server-side rate limits
+- Connection failures may indicate rate limiting or server overload
+
+### Example Output
+
+```bash
+$ go run cmd/epp-client/main.go
+
+=== EPP Load Test Configuration ===
+Concurrent Clients: 10
+Requests per Client: 20
+Rate Limit: 50.00 req/sec
+Operation: check
+Timeout: 30s
+
+Connecting clients...
+Client 0: Connected and logged in
+Client 1: Connected and logged in
+...
+Running load test...
+
+=== Load Test Results ===
+Total Requests:      200
+Successful:          200 (100.00%)
+Failed:              0 (0.00%)
+
+Performance Metrics:
+Total Duration:      4.2s
+Requests/sec:        47.62
+Min Latency:         38ms
+Max Latency:         245ms
+Avg Latency:         89ms
+
+=== End of Results ===
+```
+
+## Project Structure
+
+```
+epp-pandi-client/
+├── cmd/
+│   └── epp-client/        # Example application entry point
+│       └── main.go        # Main executable
+├── epp/                   # Core EPP client library
+│   ├── conn.go           # Connection management
+│   ├── domain.go         # Domain operations
+│   ├── contact.go        # Contact operations
+│   ├── host.go           # Host operations
+│   ├── poll.go           # Poll operations
+│   ├── options.go        # Functional options pattern
+│   ├── interfaces.go     # Interface definitions
+│   ├── pool.go           # Session pooling
+│   ├── builder.go        # Builder pattern for domain creation
+│   ├── transaction.go    # Transaction ID generator
+│   ├── ratelimit.go      # Rate limiting
+│   ├── certloader.go     # Dynamic certificate loading
+│   └── *_test.go         # Unit tests and benchmarks
+├── frames/               # EPP XML frame structures
+│   ├── domain.go         # Domain frame types
+│   ├── contact.go        # Contact frame types
+│   ├── host.go           # Host frame types
+│   └── response*.go      # Response frame types
+├── examples/             # Usage examples
+│   ├── config.go         # Configuration loader (.env)
+│   ├── login.go          # Login examples
+│   ├── benchmark_load.go      # Basic load testing
+│   ├── benchmark_pool.go      # Session pool load testing
+│   ├── benchmark_ratelimit.go # Rate limiting comparison
+│   ├── *_domain.go       # Domain operation examples
+│   ├── *_contact.go      # Contact operation examples
+│   └── *_host.go         # Host operation examples
+├── testdata/             # Test fixtures
+│   └── golden/           # Golden XML test files
+├── .env.example          # Environment configuration template
+├── .gitignore            # Git ignore rules
+├── go.mod                # Go module definition
+└── README.md             # This file
+```
+
+### Module Organization
+
+- **epp/**: Core library - import this in your projects
+- **frames/**: XML data structures - used by epp package
+- **examples/**: Reference implementations - copy and adapt
+- **cmd/**: Executable programs - for testing and demonstrations
+
 

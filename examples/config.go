@@ -1,11 +1,52 @@
 package examples
 
-const HOST string = "localhost"
-const PORT string = "700"
-const USERNAME string = "test"
-const PASSWORD string = "test"
-const CERTPATH string = "ssl-certs/localhost.crt"
-const KEYPATH string = "ssl-certs/localhost.key"
+import (
+	"log"
+	"os"
+	"strconv"
 
-// Set to true to skip server certificate verification (for development/testing with self-signed certs)
-const INSECURE_SKIP_VERIFY bool = false
+	"github.com/joho/godotenv"
+)
+
+var (
+	HOST                 string
+	PORT                 string
+	USERNAME             string
+	PASSWORD             string
+	CERTPATH             string
+	KEYPATH              string
+	INSECURE_SKIP_VERIFY bool
+)
+
+func init() {
+	if err := godotenv.Load(); err != nil {
+		log.Println("No .env file found, using default values or environment variables")
+	}
+
+	HOST = getEnv("EPP_HOST", "localhost")
+	PORT = getEnv("EPP_PORT", "700")
+	USERNAME = getEnv("EPP_USERNAME", "test")
+	PASSWORD = getEnv("EPP_PASSWORD", "test")
+	CERTPATH = getEnv("EPP_CERT_PATH", "ssl-certs/localhost.crt")
+	KEYPATH = getEnv("EPP_KEY_PATH", "ssl-certs/localhost.key")
+	INSECURE_SKIP_VERIFY = getEnvBool("EPP_INSECURE_SKIP_VERIFY", false)
+}
+
+func getEnv(key, defaultValue string) string {
+	if value := os.Getenv(key); value != "" {
+		return value
+	}
+	return defaultValue
+}
+
+func getEnvBool(key string, defaultValue bool) bool {
+	if value := os.Getenv(key); value != "" {
+		boolValue, err := strconv.ParseBool(value)
+		if err != nil {
+			log.Printf("Warning: Invalid boolean value for %s, using default: %v", key, defaultValue)
+			return defaultValue
+		}
+		return boolValue
+	}
+	return defaultValue
+}

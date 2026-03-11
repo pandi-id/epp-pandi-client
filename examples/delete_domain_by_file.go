@@ -1,8 +1,8 @@
 package examples
 
 import (
-	"context"
 	"bufio"
+	"context"
 	"encoding/xml"
 	"fmt"
 	"os"
