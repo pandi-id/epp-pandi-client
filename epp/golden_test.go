@@ -1,6 +1,7 @@
 package epp
 
 import (
+	"bytes"
 	"encoding/xml"
 	"os"
 	"path/filepath"
@@ -9,7 +10,14 @@ import (
 
 func loadGoldenFile(t *testing.T, filename string) []byte {
 	t.Helper()
-	path := filepath.Join("testdata", "golden", filename)
+	//path get root folder of project and then join with test/testdata/golden/filename
+	rootPath, err := os.Getwd()
+	if err != nil {
+		t.Fatalf("failed to get current working directory: %v", err)
+	}
+	// Navigate up from epp package to project root
+	rootPath = filepath.Dir(rootPath)
+	path := filepath.Join(rootPath, "test", "testdata", "golden", filename)
 	data, err := os.ReadFile(path)
 	if err != nil {
 		t.Fatalf("failed to load golden file %s: %v", filename, err)
@@ -39,9 +47,15 @@ func TestGoldenFiles(t *testing.T) {
 				t.Error("golden file is empty")
 			}
 
-			var result map[string]interface{}
-			if err := xml.Unmarshal(data, &result); err != nil {
-				t.Errorf("golden file is not valid XML: %v", err)
+			decoder := xml.NewDecoder(bytes.NewReader(data))
+			for {
+				if _, err := decoder.Token(); err != nil {
+					if err.Error() == "EOF" {
+						break
+					}
+					t.Errorf("golden file is not valid XML: %v", err)
+					break
+				}
 			}
 		})
 	}
