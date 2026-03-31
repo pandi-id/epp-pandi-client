@@ -43,7 +43,14 @@ func (c *Client) TransferDomain(ctx context.Context, domain *frames.DomainTransf
 	return c.sendCommand(ctx, domain, "domain")
 }
 
-// RestoreDomain recovers a domain from redemption period back to active status.
+// RestoreDomain recovers a domain from redemption period back to active status (RGP step 1 — restore request).
+// RFC 3915 Section 3.1: https://www.rfc-editor.org/rfc/rfc3915.html#section-3.1
 func (c *Client) RestoreDomain(ctx context.Context, domain *frames.DomainRestoreType) ([]byte, error) {
+	return c.sendCommand(ctx, domain, "domain")
+}
+
+// RestoreReportDomain submits a restore report after a domain has been restored from redemption (RGP step 2).
+// RFC 3915 Section 3.2: https://www.rfc-editor.org/rfc/rfc3915.html#section-3.2
+func (c *Client) RestoreReportDomain(ctx context.Context, domain *frames.DomainRestoreReportType) ([]byte, error) {
 	return c.sendCommand(ctx, domain, "domain")
 }

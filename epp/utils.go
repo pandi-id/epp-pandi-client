@@ -200,6 +200,7 @@ func addNameSpaceAlias(document *xmltree.Element, nsAdded bool) *xmltree.Element
 		frames.NameSpaceDNSSEC11: "secDNS",
 		frames.NameSpaceIIS12:    "iis",
 		frames.NameSpaceRGP10:    "rgp",
+		frames.NameSpaceLaunch10: "launch",
 	}
 
 	if document.Name.Space != "" {

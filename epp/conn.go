@@ -337,8 +337,9 @@ func (c *Client) Login(ctx context.Context, username, password string) ([]byte, 
 			},
 			ServiceExtension: frames.LoginServiceExtension{
 				ExtensionURI: []string{
-					"urn:ietf:params:xml:ns:secDNS-1.0",
 					"urn:ietf:params:xml:ns:secDNS-1.1",
+					"urn:ietf:params:xml:ns:rgp-1.0",
+					"urn:ietf:params:xml:ns:launch-1.0",
 				},
 			},
 		},

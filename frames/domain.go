@@ -7,8 +7,13 @@ created by ahmad ropai <akhmadrofai@gmail.com>
 see https://datatracker.ietf.org/doc/html/rfc5731 for more detail
 */
 // DomainCheckType implements extension for check from domain-1.0.
+// RFC 5731 Section 3.1.1: https://www.rfc-editor.org/rfc/rfc5731.html#section-3.1.1
+//
+// The optional Extension field carries a launch check extension when performing
+// a claims check during launch phases. Use LaunchCheckExtensionType as the value.
 type DomainCheckType struct {
-	Check DomainCheck `xml:"urn:ietf:params:xml:ns:domain-1.0 command>check>check"`
+	Check     DomainCheck     `xml:"urn:ietf:params:xml:ns:domain-1.0 command>check>check"`
+	Extension *ExtensionBlock `xml:"command>extension,omitempty"`
 }
 
 // DomainCheck represents a check for domain(s).
@@ -18,6 +23,11 @@ type DomainCheck struct {
 
 func (d *DomainCheckType) SetMultiDomain(domains []string) {
 	d.Check.Names = domains
+}
+
+// SetExtension attaches an extension payload (e.g. LaunchCheckExtensionType) to the check command.
+func (d *DomainCheckType) SetExtension(ext interface{}) {
+	d.Extension = &ExtensionBlock{Value: ext}
 }
 
 // DomainInfoType implements extension for info from domain-1.0.

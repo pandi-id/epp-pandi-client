@@ -36,11 +36,23 @@ type DNSSECExtensionUpdate struct {
 	Urgent                 bool            `xml:"urgent,attr"`
 }
 
+// DNSSECRemoveAll is a sentinel type that marshals to <secDNS:all>true</secDNS:all>.
+// RFC 5910 Section 4.2: https://www.rfc-editor.org/rfc/rfc5910.html#section-4.2
+//
+// Use this as DNSSECRemove.All when you want to remove all DNSSEC data.
+type DNSSECRemoveAll struct {
+	Value bool `xml:",chardata"`
+}
+
 // DNSSECRemove represents remove block for DNSSEC extension.
+// RFC 5910 Section 4.2: https://www.rfc-editor.org/rfc/rfc5910.html#section-4.2
+//
+// Set All to &DNSSECRemoveAll{Value: true} to remove all DNSSEC records,
+// or populate DNSSECdata/KeyData to remove specific records.
 type DNSSECRemove struct {
-	All        bool            `xml:"all,omitempty"`
-	DNSSECdata []DNSSEC        `xml:"dsData"`
-	KeyData    []DNSSECKeyData `xml:"keyData"`
+	All        *DNSSECRemoveAll `xml:"all,omitempty"`
+	DNSSECdata []DNSSEC         `xml:"dsData"`
+	KeyData    []DNSSECKeyData  `xml:"keyData"`
 }
 
 // DNSSEC represents DNSSEC data.

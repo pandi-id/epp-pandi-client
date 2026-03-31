@@ -16,7 +16,7 @@ func UpdateDomainDnssec() {
 	dnsSec := frames.DNSSECExtensionUpdateType{
 		Update: frames.DNSSECExtensionUpdate{
 			Remove: frames.DNSSECRemove{
-				All: false, //change true if you want remove all dnssec
+				All: nil, //set to &frames.DNSSECRemoveAll{Value: true} to remove all DNSSEC records
 			},
 			Add: frames.DNSSECOrKeyData{
 				DNSSECData: []frames.DNSSEC{

@@ -28,6 +28,8 @@ type DomainOperations interface {
 	RenewDomain(ctx context.Context, domain *frames.DomainRenewType) ([]byte, error)
 	DeleteDomain(ctx context.Context, domain *frames.DomainDeleteType) ([]byte, error)
 	TransferDomain(ctx context.Context, domain *frames.DomainTransferTypeCommand) ([]byte, error)
+	RestoreDomain(ctx context.Context, domain *frames.DomainRestoreType) ([]byte, error)
+	RestoreReportDomain(ctx context.Context, domain *frames.DomainRestoreReportType) ([]byte, error)
 }
 
 // ContactOperations defines EPP contact management operations.
