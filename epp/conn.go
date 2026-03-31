@@ -1,17 +1,19 @@
 package epp
 
 import (
+	"bytes"
 	"context"
 	"crypto/tls"
 	"errors"
 	"fmt"
-	"log"
 	"math"
 	"net"
 	"regexp"
+	"strings"
 	"time"
 
 	"github.com/al0fayz/epp-pandi-client/frames"
+	"go.uber.org/zap"
 	"golang.org/x/time/rate"
 )
 
@@ -26,7 +28,72 @@ func redactCredentials(data string) string {
 	return data
 }
 
-// getTLSVersionString converts TLS version number to readable string
+func prettyXML(raw string) string {
+	var buf bytes.Buffer
+	indent := 0
+	i := 0
+	s := strings.TrimSpace(raw)
+	n := len(s)
+
+	for i < n {
+		if s[i] != '<' {
+			j := strings.IndexByte(s[i:], '<')
+			if j < 0 {
+				j = n - i
+			}
+			text := strings.TrimSpace(s[i : i+j])
+			if text != "" {
+				buf.WriteString(text)
+			}
+			i += j
+			continue
+		}
+
+		j := strings.IndexByte(s[i:], '>')
+		if j < 0 {
+			buf.WriteString(s[i:])
+			break
+		}
+		tag := s[i : i+j+1]
+		i += j + 1
+
+		switch {
+		case strings.HasPrefix(tag, "<?"):
+			buf.WriteString(tag)
+			buf.WriteByte('\n')
+		case strings.HasPrefix(tag, "<!--"):
+			buf.WriteString(strings.Repeat("  ", indent))
+			buf.WriteString(tag)
+			buf.WriteByte('\n')
+		case strings.HasPrefix(tag, "</"):
+			indent--
+			b := buf.Bytes()
+			if len(b) > 0 && b[len(b)-1] != '\n' {
+				buf.WriteString(tag)
+				buf.WriteByte('\n')
+			} else {
+				buf.WriteString(strings.Repeat("  ", indent))
+				buf.WriteString(tag)
+				buf.WriteByte('\n')
+			}
+		case strings.HasSuffix(tag, "/>"):
+			buf.WriteString(strings.Repeat("  ", indent))
+			buf.WriteString(tag)
+			buf.WriteByte('\n')
+		default:
+			buf.WriteString(strings.Repeat("  ", indent))
+			buf.WriteString(tag)
+			indent++
+			rest := strings.TrimLeft(s[i:], " \t\r\n")
+			if len(rest) == 0 || rest[0] == '<' {
+				buf.WriteByte('\n')
+			}
+		}
+	}
+
+	return buf.String()
+}
+
 func getTLSVersionString(version uint16) string {
 	switch version {
 	case tls.VersionTLS10:
@@ -51,6 +118,7 @@ type Client struct {
 	RetryDelay         time.Duration
 	RateLimiter        *rate.Limiter
 	TxnIDGenerator     *TransactionIDGenerator
+	Logger             *zap.Logger
 }
 
 func isRetryableError(err error) bool {
@@ -87,7 +155,7 @@ func (c *Client) IsConnected() bool {
 }
 
 // Connect establishes a TLS connection to the EPP server and reads the greeting message.
-// Returns the greeting message bytes on success.
+// RFC 5734 Section 2: https://www.rfc-editor.org/rfc/rfc5734.html#section-2
 func (client *Client) Connect(addr string) ([]byte, error) {
 	if addr == "" {
 		return nil, fmt.Errorf("addr cannot be empty")
@@ -102,17 +170,6 @@ func (client *Client) Connect(addr string) ([]byte, error) {
 		return nil, fmt.Errorf("host cannot be empty")
 	}
 
-	// === Secure TLS configuration ===
-	// 1) Load Root CAs (server CA) - don't rely on InsecureSkipVerify
-	// rootCAs, err := x509.SystemCertPool()
-	// if err != nil || rootCAs == nil {
-	// 	rootCAs = x509.NewCertPool()
-	// }
-	// // If registry uses private CA, add to rootCAs:
-	// caPEM, _ := os.ReadFile("/ssl-certs/pandi.crt")
-	// rootCAs.AppendCertsFromPEM(caPEM)
-
-	// 2) Ensure client.TLSConfig is properly configured
 	if client.TLSConfig == nil {
 		client.TLSConfig = &tls.Config{}
 	}
@@ -122,14 +179,8 @@ func (client *Client) Connect(addr string) ([]byte, error) {
 	}
 
 	client.TLSConfig.ServerName = host
-	// client.TLSConfig.RootCAs = rootCAs
 	client.TLSConfig.MinVersion = tls.VersionTLS12
-
-	// Use InsecureSkipVerify flag - common for EPP development environments
 	client.TLSConfig.InsecureSkipVerify = client.InsecureSkipVerify
-
-	// NOTE: Certificates (client cert+key) should be set beforehand.
-	// Ensure cert file contains leaf + intermediate(s) (do NOT include root).
 
 	ctx, cancel := context.WithTimeout(context.Background(), 10*time.Second)
 	defer cancel()
@@ -137,39 +188,36 @@ func (client *Client) Connect(addr string) ([]byte, error) {
 	d := tls.Dialer{Config: client.TLSConfig}
 	conn, err := d.DialContext(ctx, "tcp", addr)
 	if err != nil {
-		log.Println(err.Error())
+		client.Logger.Error("TLS dial failed", zap.String("addr", addr), zap.Error(err))
 		return nil, fmt.Errorf("tls dial failed: %w", err)
 	}
 
-	log.Println("TLS connection established")
+	client.Logger.Debug("TLS connection established", zap.String("addr", addr))
 
-	// Optional: check TLS status for debugging
 	if tlsConn, ok := conn.(*tls.Conn); ok {
 		if err := tlsConn.HandshakeContext(ctx); err != nil {
 			conn.Close()
 			return nil, fmt.Errorf("handshake failed: %w", err)
 		}
 
-		log.Println("TLS handshake completed successfully")
-
 		st := tlsConn.ConnectionState()
-		log.Printf("TLS Version: %s", getTLSVersionString(st.Version))
-		log.Printf("Cipher Suite: %s", tls.CipherSuiteName(st.CipherSuite))
-		log.Printf("Server certificates received: %d", len(st.PeerCertificates))
-		log.Printf("Client certificates configured: %d", len(client.TLSConfig.Certificates))
-		log.Printf("Handshake complete: %t", st.HandshakeComplete)
+		client.Logger.Debug("TLS handshake completed",
+			zap.String("version", getTLSVersionString(st.Version)),
+			zap.String("cipherSuite", tls.CipherSuiteName(st.CipherSuite)),
+			zap.Int("serverCerts", len(st.PeerCertificates)),
+			zap.Int("clientCerts", len(client.TLSConfig.Certificates)),
+			zap.Bool("handshakeComplete", st.HandshakeComplete),
+		)
 	}
 
-	// Set read timeout sebelum membaca greeting
 	err = conn.SetReadDeadline(time.Now().Add(30 * time.Second))
 	if err != nil {
 		conn.Close()
 		return nil, fmt.Errorf("failed to set read deadline: %w", err)
 	}
 
-	log.Println("Reading EPP greeting...")
+	client.Logger.Debug("Reading EPP greeting")
 
-	// Use channel untuk non-blocking read dengan timeout
 	type result struct {
 		data []byte
 		err  error
@@ -177,20 +225,19 @@ func (client *Client) Connect(addr string) ([]byte, error) {
 
 	ch := make(chan result, 1)
 	go func() {
-		greeting, err := ReadEPPMessage(conn)
+		greeting, err := client.readEPPMessage(conn)
 		ch <- result{data: greeting, err: err}
 	}()
 
-	// Wait for result or timeout
 	select {
 	case res := <-ch:
 		if res.err != nil {
 			conn.Close()
 			return nil, fmt.Errorf("read greeting failed: %w", res.err)
 		}
-		log.Printf("EPP greeting received: %d bytes", len(res.data))
+		client.Logger.Debug("EPP greeting received", zap.Int("bytes", len(res.data)))
 		client.Conn = conn
-		log.Println("Connected to", addr)
+		client.Logger.Info("Connected to EPP server", zap.String("addr", addr))
 		return res.data, nil
 
 	case <-time.After(30 * time.Second):
@@ -237,6 +284,8 @@ func (c *Client) Send(ctx context.Context, data []byte) ([]byte, error) {
 		}
 	}
 
+	c.Logger.Debug("EPP request", zap.String("xml", prettyXML(redactCredentials(string(data)))))
+
 	if deadline, ok := ctx.Deadline(); ok {
 		_ = c.Conn.SetReadDeadline(deadline)
 	} else {
@@ -249,7 +298,7 @@ func (c *Client) Send(ctx context.Context, data []byte) ([]byte, error) {
 	}
 	resultCh := make(chan result, 1)
 	go func() {
-		msg, err := ReadEPPMessage(c.Conn)
+		msg, err := c.readEPPMessage(c.Conn)
 		resultCh <- result{msg: msg, err: err}
 	}()
 
@@ -262,6 +311,7 @@ func (c *Client) Send(ctx context.Context, data []byte) ([]byte, error) {
 			_ = c.Conn.Close()
 			return nil, fmt.Errorf("read message failed: %w", res.err)
 		}
+		c.Logger.Debug("EPP response", zap.String("xml", prettyXML(string(res.msg))))
 		return res.msg, nil
 	}
 }
@@ -283,7 +333,11 @@ func (c *Client) SendWithRetry(ctx context.Context, data []byte) ([]byte, error)
 	for attempt := 0; attempt <= maxRetries; attempt++ {
 		if attempt > 0 {
 			backoff := calculateBackoff(attempt-1, baseDelay)
-			log.Printf("Retry attempt %d/%d after %v", attempt, maxRetries, backoff)
+			c.Logger.Info("Retrying EPP command",
+				zap.Int("attempt", attempt),
+				zap.Int("maxRetries", maxRetries),
+				zap.Duration("backoff", backoff),
+			)
 
 			select {
 			case <-ctx.Done():
@@ -311,7 +365,7 @@ func (c *Client) SendWithRetry(ctx context.Context, data []byte) ([]byte, error)
 }
 
 // Login authenticates to the EPP server with the specified credentials.
-// Configures standard EPP object namespaces (domain, contact, host) and secDNS extensions.
+// RFC 5730 Section 2.9.1.1: https://www.rfc-editor.org/rfc/rfc5730.html#section-2.9.1.1
 func (c *Client) Login(ctx context.Context, username, password string) ([]byte, error) {
 	if username == "" {
 		return nil, fmt.Errorf("username cannot be empty")
@@ -356,6 +410,7 @@ func (c *Client) Login(ctx context.Context, username, password string) ([]byte, 
 }
 
 // Logout terminates the EPP session gracefully by sending a logout command.
+// RFC 5730 Section 2.9.1.2: https://www.rfc-editor.org/rfc/rfc5730.html#section-2.9.1.2
 func (c *Client) Logout(ctx context.Context) ([]byte, error) {
 	logout := frames.Logout{}
 
@@ -372,7 +427,6 @@ func (c *Client) Logout(ctx context.Context) ([]byte, error) {
 }
 
 // Hello sends an EPP hello command to request the server greeting.
-// Typically used for keep-alive purposes or to retrieve server capabilities.
 func (c *Client) Hello(ctx context.Context) ([]byte, error) {
 	helloXML := []byte(`<?xml version="1.0" encoding="UTF-8"?>
 <epp xmlns="urn:ietf:params:xml:ns:epp-1.0">

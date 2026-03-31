@@ -16,6 +16,7 @@ var (
 	CERTPATH             string
 	KEYPATH              string
 	INSECURE_SKIP_VERIFY bool
+	DEBUG                bool
 )
 
 func init() {
@@ -30,6 +31,7 @@ func init() {
 	CERTPATH = getEnv("EPP_CERT_PATH", "ssl-certs/localhost.crt")
 	KEYPATH = getEnv("EPP_KEY_PATH", "ssl-certs/localhost.key")
 	INSECURE_SKIP_VERIFY = getEnvBool("EPP_INSECURE_SKIP_VERIFY", false)
+	DEBUG = getEnvBool("EPP_DEBUG", false)
 }
 
 func getEnv(key, defaultValue string) string {

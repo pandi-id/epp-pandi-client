@@ -4,6 +4,7 @@ import (
 	"crypto/tls"
 	"time"
 
+	"go.uber.org/zap"
 	"golang.org/x/time/rate"
 )
 
@@ -88,11 +89,34 @@ func WithStaticCertificate(certPath, keyPath string) ClientOption {
 	}
 }
 
+// WithDebug enables verbose debug logging when true; defaults to false (silent/no-op logger).
+func WithDebug(debug bool) ClientOption {
+	return func(c *Client) error {
+		if debug {
+			logger, err := zap.NewDevelopment()
+			if err != nil {
+				return err
+			}
+			c.Logger = logger
+		}
+		return nil
+	}
+}
+
+// WithLogger sets a custom zap logger, overriding the default no-op or debug logger.
+func WithLogger(logger *zap.Logger) ClientOption {
+	return func(c *Client) error {
+		c.Logger = logger
+		return nil
+	}
+}
+
 // NewClient creates a new EPP client with the specified options.
 func NewClient(opts ...ClientOption) (*Client, error) {
 	client := &Client{
 		MaxRetries: 3,
 		RetryDelay: 1 * time.Second,
+		Logger:     zap.NewNop(),
 	}
 
 	for _, opt := range opts {

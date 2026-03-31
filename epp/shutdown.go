@@ -2,12 +2,13 @@ package epp
 
 import (
 	"context"
-	"log"
 	"os"
 	"os/signal"
 	"sync"
 	"syscall"
 	"time"
+
+	"go.uber.org/zap"
 )
 
 type ShutdownManager struct {
@@ -41,7 +42,7 @@ func (sm *ShutdownManager) HandleSignals() {
 
 	go func() {
 		sig := <-sigChan
-		log.Printf("Received signal: %v, initiating graceful shutdown", sig)
+		sm.client.Logger.Info("Received signal, initiating graceful shutdown", zap.String("signal", sig.String()))
 		sm.Shutdown()
 	}()
 }
@@ -51,25 +52,25 @@ func (sm *ShutdownManager) Shutdown() {
 		close(sm.shutdownChan)
 
 		if sm.client == nil || !sm.client.IsConnected() {
-			log.Println("No active EPP connection to close")
+			sm.client.Logger.Debug("No active EPP connection to close")
 			return
 		}
 
 		ctx, cancel := context.WithTimeout(context.Background(), sm.logoutTimeout)
 		defer cancel()
 
-		log.Println("Sending EPP logout command...")
+		sm.client.Logger.Debug("Sending EPP logout command")
 		_, err := sm.client.Logout(ctx)
 		if err != nil {
-			log.Printf("Logout failed: %v", err)
+			sm.client.Logger.Error("Logout failed", zap.Error(err))
 		} else {
-			log.Println("EPP logout successful")
+			sm.client.Logger.Debug("EPP logout successful")
 		}
 
 		if err := sm.client.Close(); err != nil {
-			log.Printf("Error closing connection: %v", err)
+			sm.client.Logger.Error("Error closing connection", zap.Error(err))
 		} else {
-			log.Println("EPP connection closed")
+			sm.client.Logger.Debug("EPP connection closed")
 		}
 	})
 }

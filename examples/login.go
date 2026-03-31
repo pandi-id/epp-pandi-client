@@ -182,11 +182,9 @@ func ExampleInsecureLogin() {
 
 // createSecureClient creates a secure EPP client with proper certificate loading
 func createSecureClient() (*epp.Client, error) {
-	// Load client certificate
 	certPath := CERTPATH
 	keyPath := KEYPATH
 
-	// Check if certificate files exist
 	if _, err := os.Stat(certPath); os.IsNotExist(err) {
 		return nil, fmt.Errorf("certificate file not found: %s", certPath)
 	}
@@ -199,28 +197,26 @@ func createSecureClient() (*epp.Client, error) {
 		return nil, fmt.Errorf("failed to load certificate pair: %w", err)
 	}
 
-	// Load system root CAs
 	rootCAs, err := x509.SystemCertPool()
 	if err != nil || rootCAs == nil {
 		rootCAs = x509.NewCertPool()
 	}
 
-	client := &epp.Client{
-		TLSConfig: &tls.Config{
-			Certificates:             []tls.Certificate{cert},
-			RootCAs:                  rootCAs,
-			ServerName:               "localhost",
-			MinVersion:               tls.VersionTLS13,
-			PreferServerCipherSuites: true,
-		},
-		InsecureSkipVerify: INSECURE_SKIP_VERIFY,
+	tlsConfig := &tls.Config{
+		Certificates:             []tls.Certificate{cert},
+		RootCAs:                  rootCAs,
+		ServerName:               "localhost",
+		MinVersion:               tls.VersionTLS13,
+		PreferServerCipherSuites: true,
 	}
 
-	return client, nil
+	return epp.NewClient(
+		epp.WithTLSConfig(tlsConfig),
+		epp.WithInsecureSkipVerify(INSECURE_SKIP_VERIFY),
+		epp.WithDebug(DEBUG),
+	)
 }
 
-// createInsecureClient creates a client with InsecureSkipVerify for testing
-// WARNING: Only use this for testing with self-signed certificates
 func createInsecureClient() (*epp.Client, error) {
 	certPath := CERTPATH
 	keyPath := KEYPATH
@@ -237,15 +233,16 @@ func createInsecureClient() (*epp.Client, error) {
 		return nil, fmt.Errorf("failed to load certificate pair: %w", err)
 	}
 
-	client := &epp.Client{
-		TLSConfig: &tls.Config{
-			Certificates: []tls.Certificate{cert},
-			MinVersion:   tls.VersionTLS13,
-		},
-		InsecureSkipVerify: true,
+	tlsConfig := &tls.Config{
+		Certificates: []tls.Certificate{cert},
+		MinVersion:   tls.VersionTLS13,
 	}
 
-	return client, nil
+	return epp.NewClient(
+		epp.WithTLSConfig(tlsConfig),
+		epp.WithInsecureSkipVerify(true),
+		epp.WithDebug(DEBUG),
+	)
 }
 
 // LoginInsecure establishes an insecure connection for testing purposes

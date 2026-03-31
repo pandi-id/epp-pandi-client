@@ -2,8 +2,9 @@ package epp
 
 import (
 	"context"
-	"log"
 	"time"
+
+	"go.uber.org/zap"
 )
 
 type KeepAliveManager struct {
@@ -38,9 +39,9 @@ func (k *KeepAliveManager) Start(ctx context.Context) {
 			select {
 			case <-ticker.C:
 				if err := k.sendHello(ctx); err != nil {
-					log.Printf("Keep-alive hello failed: %v", err)
+					k.client.Logger.Error("Keep-alive hello failed", zap.Error(err))
 				} else {
-					log.Println("Keep-alive hello sent successfully")
+					k.client.Logger.Debug("Keep-alive hello sent successfully")
 				}
 			case <-k.stopChan:
 				k.running = false

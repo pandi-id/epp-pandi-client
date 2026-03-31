@@ -17,7 +17,7 @@ func main() {
 	// ============================================================
 	// Contact Operations
 	// ============================================================
-	// examples.CheckContact()
+	examples.CheckContact()
 	// examples.InfoContact()
 	// examples.CreateContact()
 	// examples.UpdateContact()
