@@ -1,11 +1,9 @@
 package main
 
-import (
-	"github.com/al0fayz/epp-pandi-client/examples"
-)
+import "github.com/al0fayz/epp-pandi-client/examples"
 
 func main() {
-	examples.TestConnection()
+	// examples.TestConnection()
 
 	// ============================================================
 	// Login Examples
@@ -17,9 +15,9 @@ func main() {
 	// ============================================================
 	// Contact Operations
 	// ============================================================
-	examples.CheckContact()
+	// examples.CheckContact()
+	examples.CreateContact()
 	// examples.InfoContact()
-	// examples.CreateContact()
 	// examples.UpdateContact()
 	// examples.DeleteContact()
 	// examples.TransferContact()

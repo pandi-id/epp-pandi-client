@@ -284,7 +284,7 @@ func (c *Client) Send(ctx context.Context, data []byte) ([]byte, error) {
 		}
 	}
 
-	c.Logger.Debug("EPP request", zap.String("xml", prettyXML(redactCredentials(string(data)))))
+	c.Logger.Sugar().Debugf("EPP request:\n%s", prettyXML(redactCredentials(string(data))))
 
 	if deadline, ok := ctx.Deadline(); ok {
 		_ = c.Conn.SetReadDeadline(deadline)
@@ -311,7 +311,7 @@ func (c *Client) Send(ctx context.Context, data []byte) ([]byte, error) {
 			_ = c.Conn.Close()
 			return nil, fmt.Errorf("read message failed: %w", res.err)
 		}
-		c.Logger.Debug("EPP response", zap.String("xml", prettyXML(string(res.msg))))
+		c.Logger.Sugar().Debugf("EPP response:\n%s", prettyXML(string(res.msg)))
 		return res.msg, nil
 	}
 }

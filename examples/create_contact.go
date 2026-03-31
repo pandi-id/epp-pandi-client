@@ -45,11 +45,11 @@ func CreateContact() {
 	contactFrame.SetAuthInfo("pandi123")
 	contactFrame.SetEmail("alfa@me.com")
 	//add disclose (optional)
-	disclose := frames.Disclose{
-		Email: false,
-		Voice: true,
-	}
-	contactFrame.AddDisclose(disclose)
+	// disclose := frames.Disclose{
+	// 	Email: false,
+	// 	Voice: true,
+	// }
+	// contactFrame.AddDisclose(disclose)
 	//login
 	client, err := Login()
 	if err != nil {
