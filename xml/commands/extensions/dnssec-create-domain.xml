@@ -1,0 +1,65 @@
+<?xml version="1.0" encoding="UTF-8" standalone="no"?>
+<!-- RFC 5910 Section 4: https://www.rfc-editor.org/rfc/rfc5910.html#section-4
+     DNSSEC Extension - create-domain with DS data.
+     Namespace: urn:ietf:params:xml:ns:secDNS-1.1
+     dsData contains the Delegation Signer resource record data:
+       keyTag     - unsigned 16-bit integer identifying the DNSKEY RR (RFC 4034 Appendix B)
+       alg        - signing algorithm number (RFC 8624):
+                    5=RSASHA1, 7=RSASHA1-NSEC3, 8=RSASHA256, 13=ECDSAP256SHA256, 14=ECDSAP384SHA384
+       digestType - DS digest algorithm: 1=SHA-1, 2=SHA-256, 4=SHA-384
+       digest     - hex-encoded digest value
+     keyData is OPTIONAL and contains the DNSKEY RR data:
+       flags      - 256=ZSK, 257=KSK
+       protocol   - MUST be 3 (RFC 4034)
+       alg        - signing algorithm (same as above)
+       pubKey     - base64-encoded public key -->
+<epp xmlns="urn:ietf:params:xml:ns:epp-1.0"
+     xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance"
+     xsi:schemaLocation="urn:ietf:params:xml:ns:epp-1.0 epp-1.0.xsd">
+  <command>
+    <create>
+      <domain:create xmlns:domain="urn:ietf:params:xml:ns:domain-1.0"
+                     xsi:schemaLocation="urn:ietf:params:xml:ns:domain-1.0 domain-1.0.xsd">
+        <domain:name>example.id</domain:name>
+        <domain:period unit="y">1</domain:period>
+        <domain:ns>
+          <domain:hostObj>ns1.example.id</domain:hostObj>
+          <domain:hostObj>ns2.example.id</domain:hostObj>
+        </domain:ns>
+        <domain:registrant>pandi-registrant-001</domain:registrant>
+        <domain:contact type="admin">pandi-admin-001</domain:contact>
+        <domain:contact type="tech">pandi-tech-001</domain:contact>
+        <domain:authInfo>
+          <domain:pw>s3cr3tP@ssw0rd</domain:pw>
+        </domain:authInfo>
+      </domain:create>
+    </create>
+    <extension>
+      <secDNS:create xmlns:secDNS="urn:ietf:params:xml:ns:secDNS-1.1"
+                     xsi:schemaLocation="urn:ietf:params:xml:ns:secDNS-1.1 secDNS-1.1.xsd">
+        <!-- DS data (Delegation Signer) - recommended approach -->
+        <secDNS:dsData>
+          <secDNS:keyTag>12345</secDNS:keyTag>
+          <secDNS:alg>13</secDNS:alg>
+          <secDNS:digestType>2</secDNS:digestType>
+          <secDNS:digest>49FD46E6C4B45C55D4AC69CBD3CD34AC1AFF6B7BC6B7C7CC9D8E1A1B2C3D4E5F6</secDNS:digest>
+          <!-- Optional: include the full DNSKEY record -->
+          <secDNS:keyData>
+            <secDNS:flags>257</secDNS:flags>
+            <secDNS:protocol>3</secDNS:protocol>
+            <secDNS:alg>13</secDNS:alg>
+            <secDNS:pubKey>AwEAAbOFAxl+Lkt0UMglZizKEC1AxUu8zlj65KYatR5wBWMrh18TYzK/ig6Y1t5YTWCO68bynorj/FRyHUUMULNE6o78XtIyJSar0aMB9LOlAIiCuPHBHoFBZCDDXdXBMLCA3eU=</secDNS:pubKey>
+          </secDNS:keyData>
+        </secDNS:dsData>
+        <!-- Second DS record (e.g. algorithm rollover) -->
+        <secDNS:dsData>
+          <secDNS:keyTag>12346</secDNS:keyTag>
+          <secDNS:alg>8</secDNS:alg>
+          <secDNS:digestType>2</secDNS:digestType>
+          <secDNS:digest>38EC35D5B3A34B44C39B38D1FDEA8A2B7ABE7F3B9E92D88E61A1B2C3D4E5F601</secDNS:digest>
+        </secDNS:dsData>
+      </secDNS:create>
+    </extension>
+    <clTRID>ABC-12345</clTRID>
+  </command>
+</epp>

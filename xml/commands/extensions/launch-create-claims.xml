@@ -1,0 +1,48 @@
+<?xml version="1.0" encoding="UTF-8" standalone="no"?>
+<!-- RFC 8334 Section 3.3: https://www.rfc-editor.org/rfc/rfc8334.html#section-3.3
+     Launch Phase Extension - create domain during claims phase with notice acknowledgement.
+     Namespace: urn:ietf:params:xml:ns:launch-1.0
+     Claims phase requires the registrant to acknowledge TMCH trademark notices.
+     The noticeID is returned in the check-claims response.
+     The notAfter timestamp is when the notice expires (must register before this).
+     The acceptedDate is when the registrant accepted the notice.
+     RFC 8334 Section 3.3.2: https://www.rfc-editor.org/rfc/rfc8334.html#section-3.3.2 -->
+<epp xmlns="urn:ietf:params:xml:ns:epp-1.0"
+     xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance"
+     xsi:schemaLocation="urn:ietf:params:xml:ns:epp-1.0 epp-1.0.xsd">
+  <command>
+    <create>
+      <domain:create xmlns:domain="urn:ietf:params:xml:ns:domain-1.0"
+                     xsi:schemaLocation="urn:ietf:params:xml:ns:domain-1.0 domain-1.0.xsd">
+        <domain:name>example.id</domain:name>
+        <domain:period unit="y">1</domain:period>
+        <domain:ns>
+          <domain:hostObj>ns1.example.id</domain:hostObj>
+          <domain:hostObj>ns2.example.id</domain:hostObj>
+        </domain:ns>
+        <domain:registrant>pandi-registrant-001</domain:registrant>
+        <domain:contact type="admin">pandi-admin-001</domain:contact>
+        <domain:contact type="tech">pandi-tech-001</domain:contact>
+        <domain:authInfo>
+          <domain:pw>s3cr3tP@ssw0rd</domain:pw>
+        </domain:authInfo>
+      </domain:create>
+    </create>
+    <extension>
+      <launch:create xmlns:launch="urn:ietf:params:xml:ns:launch-1.0"
+                     xsi:schemaLocation="urn:ietf:params:xml:ns:launch-1.0 launch-1.0.xsd">
+        <launch:phase>claims</launch:phase>
+        <!-- Notice acknowledgment - required for claims phase registration -->
+        <launch:notice>
+          <!-- noticeID from the claims check response -->
+          <launch:noticeID>370d0b7fbe702427d2e62d68cf7f9893</launch:noticeID>
+          <!-- notAfter from the claims check response (claims notice expiry) -->
+          <launch:notAfter>2026-04-01T09:00:00.0Z</launch:notAfter>
+          <!-- Date/time registrant explicitly accepted the TMCH notice -->
+          <launch:acceptedDate>2026-03-31T09:00:00.0Z</launch:acceptedDate>
+        </launch:notice>
+      </launch:create>
+    </extension>
+    <clTRID>ABC-12345</clTRID>
+  </command>
+</epp>

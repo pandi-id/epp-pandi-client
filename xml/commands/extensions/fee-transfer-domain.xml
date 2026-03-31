@@ -1,0 +1,29 @@
+<?xml version="1.0" encoding="UTF-8" standalone="no"?>
+<!-- draft-ietf-regext-epp-fees (fee-0.21)
+     Fee Extension - transfer domain with fee acknowledgement.
+     Namespace: urn:ietf:params:xml:ns:epp:fee-0.21
+     Transfer fees apply when transferring premium domains.
+     The gaining registrar acknowledges the transfer fee. -->
+<epp xmlns="urn:ietf:params:xml:ns:epp-1.0"
+     xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance"
+     xsi:schemaLocation="urn:ietf:params:xml:ns:epp-1.0 epp-1.0.xsd">
+  <command>
+    <transfer op="request">
+      <domain:transfer xmlns:domain="urn:ietf:params:xml:ns:domain-1.0"
+                       xsi:schemaLocation="urn:ietf:params:xml:ns:domain-1.0 domain-1.0.xsd">
+        <domain:name>premium.id</domain:name>
+        <domain:period unit="y">1</domain:period>
+        <domain:authInfo>
+          <domain:pw>s3cr3tP@ssw0rd</domain:pw>
+        </domain:authInfo>
+      </domain:transfer>
+    </transfer>
+    <extension>
+      <fee:transfer xmlns:fee="urn:ietf:params:xml:ns:epp:fee-0.21">
+        <fee:currency>IDR</fee:currency>
+        <fee:fee description="Transfer Fee">5000000.00</fee:fee>
+      </fee:transfer>
+    </extension>
+    <clTRID>ABC-12345</clTRID>
+  </command>
+</epp>

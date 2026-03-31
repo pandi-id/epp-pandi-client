@@ -1,11 +1,18 @@
 <?xml version="1.0" encoding="UTF-8" standalone="no"?>
-<epp xmlns="urn:ietf:params:xml:ns:epp-1.0" xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance" xsi:schemaLocation="urn:ietf:params:xml:ns:epp-1.0 epp-1.0.xsd">
+<!-- RFC 5731 Section 3.2.3: https://www.rfc-editor.org/rfc/rfc5731.html#section-3.2.3
+     The <domain:renew> command extends a domain registration.
+     curExpDate MUST match the current expiration date (yyyy-mm-dd) exactly.
+     period unit MUST be "m" (months) or "y" (years). -->
+<epp xmlns="urn:ietf:params:xml:ns:epp-1.0"
+     xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance"
+     xsi:schemaLocation="urn:ietf:params:xml:ns:epp-1.0 epp-1.0.xsd">
   <command>
     <renew>
-      <domain:renew xmlns:domain="urn:ietf:params:xml:ns:domain-1.0" xsi:schemaLocation="urn:ietf:params:xml:ns:domain-1.0  domain-1.0.xsd">
-        <domain:name>example.se.se</domain:name>
-        <domain:curExpDate>2018-09-21</domain:curExpDate>
-        <domain:period unit="m">18</domain:period>
+      <domain:renew xmlns:domain="urn:ietf:params:xml:ns:domain-1.0"
+                    xsi:schemaLocation="urn:ietf:params:xml:ns:domain-1.0 domain-1.0.xsd">
+        <domain:name>example.id</domain:name>
+        <domain:curExpDate>2027-03-31</domain:curExpDate>
+        <domain:period unit="y">1</domain:period>
       </domain:renew>
     </renew>
     <clTRID>ABC-12345</clTRID>

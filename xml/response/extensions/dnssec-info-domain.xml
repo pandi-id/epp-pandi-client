@@ -1,0 +1,84 @@
+<?xml version="1.0" encoding="UTF-8" standalone="no"?>
+<!-- EPP Domain Info Response with DNSSEC extension data -->
+<!-- RFC 5731 Section 3.1.2: https://www.rfc-editor.org/rfc/rfc5731.html#section-3.1.2 -->
+<!-- RFC 5910 Section 5.1:   https://www.rfc-editor.org/rfc/rfc5910.html#section-5.1   -->
+<!--
+  The server returns <secDNS:infData> inside the <extension> block of a
+  domain <info> response when the domain has DS records delegated.
+  Each <secDNS:dsData> entry corresponds to one DS record in the DNS.
+-->
+<epp xmlns="urn:ietf:params:xml:ns:epp-1.0"
+     xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance"
+     xsi:schemaLocation="urn:ietf:params:xml:ns:epp-1.0
+                         epp-1.0.xsd">
+  <response>
+    <result code="1000">
+      <msg>Command completed successfully</msg>
+    </result>
+    <resData>
+      <domain:infData xmlns:domain="urn:ietf:params:xml:ns:domain-1.0">
+        <domain:name>example.id</domain:name>
+        <domain:roid>EXAMPLE-REG</domain:roid>
+        <domain:status s="ok"/>
+        <domain:registrant>pandi-registrant-001</domain:registrant>
+        <domain:contact type="admin">pandi-admin-001</domain:contact>
+        <domain:contact type="tech">pandi-tech-001</domain:contact>
+        <domain:contact type="billing">pandi-billing-001</domain:contact>
+        <domain:ns>
+          <domain:hostObj>ns1.example.id</domain:hostObj>
+          <domain:hostObj>ns2.example.id</domain:hostObj>
+        </domain:ns>
+        <domain:clID>pandi-registrar-001</domain:clID>
+        <domain:crID>pandi-registrar-001</domain:crID>
+        <domain:crDate>2024-01-15T08:00:00.0Z</domain:crDate>
+        <domain:upID>pandi-registrar-001</domain:upID>
+        <domain:upDate>2025-03-01T10:30:00.0Z</domain:upDate>
+        <domain:exDate>2027-01-15T08:00:00.0Z</domain:exDate>
+        <domain:authInfo>
+          <domain:pw>secret-auth-pass</domain:pw>
+        </domain:authInfo>
+      </domain:infData>
+    </resData>
+    <extension>
+      <!-- RFC 5910 Section 5.1: secDNS:infData contains all DS/keyData for the domain -->
+      <secDNS:infData xmlns:secDNS="urn:ietf:params:xml:ns:secDNS-1.1">
+        <!-- DS record 1: active key (algorithm 13 = ECDSAP256SHA256) -->
+        <secDNS:dsData>
+          <secDNS:keyTag>12345</secDNS:keyTag>
+          <secDNS:alg>13</secDNS:alg>
+          <!-- digestType 2 = SHA-256 (RFC 5910 Section 4.1) -->
+          <secDNS:digestType>2</secDNS:digestType>
+          <secDNS:digest>
+            49FD46E6C4B45C55D4AC49FD46E6C4B45C55D4AC49FD46E6C4B45C55D4AC49F
+          </secDNS:digest>
+          <!-- Optional keyData accompanying the DS record -->
+          <secDNS:keyData>
+            <!-- flags=257: Zone Key + SEP (Secure Entry Point), RFC 4034 Section 2.1 -->
+            <secDNS:flags>257</secDNS:flags>
+            <!-- protocol=3: DNSSEC (the only valid value per RFC 4034) -->
+            <secDNS:protocol>3</secDNS:protocol>
+            <!-- alg=13: ECDSAP256SHA256 (RFC 6605) -->
+            <secDNS:alg>13</secDNS:alg>
+            <secDNS:pubKey>
+              AQPJ////AQPJ////AQPJ////AQPJ////AQPJ////AQPJ////AQPJ////
+            </secDNS:pubKey>
+          </secDNS:keyData>
+        </secDNS:dsData>
+        <!-- DS record 2: second nameserver key -->
+        <secDNS:dsData>
+          <secDNS:keyTag>54321</secDNS:keyTag>
+          <secDNS:alg>8</secDNS:alg>
+          <!-- digestType 2 = SHA-256 -->
+          <secDNS:digestType>2</secDNS:digestType>
+          <secDNS:digest>
+            B4C3D2E1A09F8E7B4C3D2E1A09F8E7B4C3D2E1A09F8E7B4C3D2E1A09F8E7B4C
+          </secDNS:digest>
+        </secDNS:dsData>
+      </secDNS:infData>
+    </extension>
+    <trID>
+      <clTRID>ABC-12345</clTRID>
+      <svTRID>54321-XYZ</svTRID>
+    </trID>
+  </response>
+</epp>

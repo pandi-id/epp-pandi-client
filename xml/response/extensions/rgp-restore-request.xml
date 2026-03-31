@@ -1,0 +1,98 @@
+<?xml version="1.0" encoding="UTF-8" standalone="no"?>
+<!-- EPP Domain Update Response for RGP Restore Request (Step 1 of 2) -->
+<!-- RFC 5731 Section 3.2.5: https://www.rfc-editor.org/rfc/rfc5731.html#section-3.2.5 -->
+<!-- RFC 3915 Section 4.1.1: https://www.rfc-editor.org/rfc/rfc3915.html#section-4.1.1 -->
+<!--
+  RGP Restore is a two-step process:
+
+  Step 1 - Restore Request (<update> with <rgp:restore op="request">):
+    The registrar submits a restore request. The server responds with a
+    standard 1000 success and the domain moves from "redemptionPeriod"
+    to "pendingRestore" status. The registrar has a limited window (typically
+    7 days) to submit the Restore Report (Step 2).
+
+  Step 2 - Restore Report (<update> with <rgp:restore op="report">):
+    The registrar submits the full restore report with pre/post-delete WHOIS
+    snapshots and justification. Server responds 1000, domain becomes active.
+
+  This file covers the Step 1 response.
+  See rgp-restore-report-response.xml (if created) for Step 2.
+-->
+<epp xmlns="urn:ietf:params:xml:ns:epp-1.0"
+     xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance"
+     xsi:schemaLocation="urn:ietf:params:xml:ns:epp-1.0
+                         epp-1.0.xsd">
+  <response>
+    <!--
+      1000: Command completed successfully.
+      The domain status transitions from redemptionPeriod to pendingRestore.
+      The registrar must now submit the Restore Report within the allowed window.
+    -->
+    <result code="1000">
+      <msg>Command completed successfully</msg>
+    </result>
+    <!--
+      RFC 3915: The server does NOT return an <extension> block for the restore
+      request response. The status change is reflected in subsequent domain:info
+      calls where <rgp:rgpStatus s="pendingRestore"/> will be returned.
+
+      The domain remains on hold (pendingDelete / serverHold) until the
+      restore report is submitted and approved.
+    -->
+    <trID>
+      <clTRID>ABC-12345</clTRID>
+      <svTRID>54321-XYZ</svTRID>
+    </trID>
+  </response>
+</epp>
+
+<!-- ============================================================ -->
+<!-- Subsequent domain info response showing pendingRestore status -->
+<!-- ============================================================ -->
+<?xml version="1.0" encoding="UTF-8" standalone="no"?>
+<!-- Domain info after restore request, before report submission -->
+<epp xmlns="urn:ietf:params:xml:ns:epp-1.0"
+     xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance"
+     xsi:schemaLocation="urn:ietf:params:xml:ns:epp-1.0
+                         epp-1.0.xsd">
+  <response>
+    <result code="1000">
+      <msg>Command completed successfully</msg>
+    </result>
+    <resData>
+      <domain:infData xmlns:domain="urn:ietf:params:xml:ns:domain-1.0">
+        <domain:name>example.id</domain:name>
+        <domain:roid>EXAMPLE-REG</domain:roid>
+        <!--
+          After restore request, domain still has pendingDelete status at
+          the EPP level. The RGP pendingRestore status is in the extension.
+        -->
+        <domain:status s="pendingDelete"/>
+        <domain:registrant>pandi-registrant-001</domain:registrant>
+        <domain:contact type="admin">pandi-admin-001</domain:contact>
+        <domain:contact type="tech">pandi-tech-001</domain:contact>
+        <domain:contact type="billing">pandi-billing-001</domain:contact>
+        <domain:clID>pandi-registrar-001</domain:clID>
+        <domain:crID>pandi-registrar-001</domain:crID>
+        <domain:crDate>2023-01-15T08:00:00.0Z</domain:crDate>
+        <domain:upID>pandi-registrar-001</domain:upID>
+        <domain:upDate>2026-03-31T09:00:00.0Z</domain:upDate>
+        <domain:exDate>2026-01-15T08:00:00.0Z</domain:exDate>
+      </domain:infData>
+    </resData>
+    <extension>
+      <rgp:infData xmlns:rgp="urn:ietf:params:xml:ns:rgp-1.0">
+        <!--
+          s="pendingRestore": restore request has been submitted.
+          Registrar must submit restore report before the deadline.
+          Typically 7 days after the restore request.
+        -->
+        <rgp:rgpStatus s="pendingRestore"/>
+      </rgp:infData>
+    </extension>
+    <trID>
+      <clTRID>ABC-12346</clTRID>
+      <svTRID>54322-XYZ</svTRID>
+    </trID>
+  </response>
+</epp>

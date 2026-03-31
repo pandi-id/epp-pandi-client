@@ -1,0 +1,50 @@
+<?xml version="1.0" encoding="UTF-8" standalone="no"?>
+<!-- RFC 8334 Section 3.3.2 + TMCH Notice Requirements:
+     https://www.rfc-editor.org/rfc/rfc8334.html#section-3.3.2
+     TMCH Extension - create domain during claims phase with notice acknowledgement.
+     Registrants MUST be shown the trademark notice and explicitly acknowledge it.
+     Workflow:
+       1. Run launch-check-claims to get noticeID and claim details
+       2. Display TMCH claims notice to registrant
+       3. Registrant acknowledges the notice
+       4. Submit create with <launch:notice> containing noticeID and acceptedDate
+     The noticeID is from the DNS-based TMCH lookup (CNIS) or registry check response.
+     The notAfter value is from the check response - do not register after this time. -->
+<epp xmlns="urn:ietf:params:xml:ns:epp-1.0"
+     xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance"
+     xsi:schemaLocation="urn:ietf:params:xml:ns:epp-1.0 epp-1.0.xsd">
+  <command>
+    <create>
+      <domain:create xmlns:domain="urn:ietf:params:xml:ns:domain-1.0"
+                     xsi:schemaLocation="urn:ietf:params:xml:ns:domain-1.0 domain-1.0.xsd">
+        <domain:name>amazon.id</domain:name>
+        <domain:period unit="y">1</domain:period>
+        <domain:ns>
+          <domain:hostObj>ns1.example.id</domain:hostObj>
+          <domain:hostObj>ns2.example.id</domain:hostObj>
+        </domain:ns>
+        <domain:registrant>pandi-registrant-001</domain:registrant>
+        <domain:contact type="admin">pandi-admin-001</domain:contact>
+        <domain:contact type="tech">pandi-tech-001</domain:contact>
+        <domain:authInfo>
+          <domain:pw>s3cr3tP@ssw0rd</domain:pw>
+        </domain:authInfo>
+      </domain:create>
+    </create>
+    <extension>
+      <launch:create xmlns:launch="urn:ietf:params:xml:ns:launch-1.0"
+                     xsi:schemaLocation="urn:ietf:params:xml:ns:launch-1.0 launch-1.0.xsd">
+        <launch:phase>claims</launch:phase>
+        <launch:notice>
+          <!-- noticeID returned from TMCH claims check or CNIS lookup -->
+          <launch:noticeID>370d0b7fbe702427d2e62d68cf7f9893</launch:noticeID>
+          <!-- Claims notice expiry - cannot register after this timestamp -->
+          <launch:notAfter>2026-04-01T09:00:00.0Z</launch:notAfter>
+          <!-- Timestamp when registrant clicked "I accept" on the claims notice -->
+          <launch:acceptedDate>2026-03-31T09:00:00.0Z</launch:acceptedDate>
+        </launch:notice>
+      </launch:create>
+    </extension>
+    <clTRID>ABC-12345</clTRID>
+  </command>
+</epp>

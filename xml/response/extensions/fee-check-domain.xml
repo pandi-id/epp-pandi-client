@@ -1,0 +1,120 @@
+<?xml version="1.0" encoding="UTF-8" standalone="no"?>
+<!-- EPP Domain Check Response with Fee extension pricing data -->
+<!-- RFC 5731 Section 3.1.1:              https://www.rfc-editor.org/rfc/rfc5731.html#section-3.1.1 -->
+<!-- draft-ietf-regext-epp-fees Section 3: https://datatracker.ietf.org/doc/html/draft-ietf-regext-epp-fees -->
+<!--
+  The fee extension check response returns <fee:chkData> in the <extension>
+  block alongside the standard domain:chkData in <resData>.
+
+  For each domain queried, the server returns a <fee:cd> element containing:
+    - <fee:objID>: the domain name this pricing applies to
+    - <fee:currency>: ISO 4217 currency code (IDR for Indonesian Rupiah)
+    - One or more <fee:command> elements, each describing pricing for a
+      specific EPP command (create, renew, transfer, restore, etc.)
+    - <fee:fee>: the fee amount for that command
+    - <fee:class>: optional pricing tier (e.g. "premium", "standard")
+
+  If a domain cannot be priced (e.g. unavailable), the server returns
+  <fee:reason> instead of fee data.
+-->
+<epp xmlns="urn:ietf:params:xml:ns:epp-1.0"
+     xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance"
+     xsi:schemaLocation="urn:ietf:params:xml:ns:epp-1.0
+                         epp-1.0.xsd">
+  <response>
+    <result code="1000">
+      <msg>Command completed successfully</msg>
+    </result>
+    <resData>
+      <domain:chkData xmlns:domain="urn:ietf:params:xml:ns:domain-1.0">
+        <!-- premium.id: available, premium-priced domain -->
+        <domain:cd>
+          <domain:name avail="1">premium.id</domain:name>
+        </domain:cd>
+        <!-- example.id: available, standard pricing -->
+        <domain:cd>
+          <domain:name avail="1">example.id</domain:name>
+        </domain:cd>
+        <!-- taken.id: unavailable -->
+        <domain:cd>
+          <domain:name avail="0">taken.id</domain:name>
+          <domain:reason>In use</domain:reason>
+        </domain:cd>
+      </domain:chkData>
+    </resData>
+    <extension>
+      <fee:chkData xmlns:fee="urn:ietf:params:xml:ns:epp:fee-0.21">
+        <!-- Pricing for premium.id (premium tier) -->
+        <fee:cd>
+          <fee:objID>premium.id</fee:objID>
+          <fee:currency>IDR</fee:currency>
+          <!-- Create fee for 1-year registration -->
+          <fee:command name="create" phase="open">
+            <fee:period unit="y">1</fee:period>
+            <fee:fee description="Registration Fee" refundable="1"
+                     grace-period="P5D">5000000.00</fee:fee>
+            <fee:class>premium</fee:class>
+          </fee:command>
+          <!-- Renewal fee per year -->
+          <fee:command name="renew">
+            <fee:period unit="y">1</fee:period>
+            <fee:fee description="Renewal Fee" refundable="1"
+                     grace-period="P5D">5000000.00</fee:fee>
+            <fee:class>premium</fee:class>
+          </fee:command>
+          <!-- Transfer fee -->
+          <fee:command name="transfer">
+            <fee:period unit="y">1</fee:period>
+            <fee:fee description="Transfer Fee" refundable="1"
+                     grace-period="P5D">5000000.00</fee:fee>
+            <fee:class>premium</fee:class>
+          </fee:command>
+          <!-- Restore (RGP) fee -->
+          <fee:command name="restore">
+            <fee:fee description="Restore Fee" refundable="0">2500000.00</fee:fee>
+            <fee:class>premium</fee:class>
+          </fee:command>
+        </fee:cd>
+        <!-- Pricing for example.id (standard tier) -->
+        <fee:cd>
+          <fee:objID>example.id</fee:objID>
+          <fee:currency>IDR</fee:currency>
+          <fee:command name="create" phase="open">
+            <fee:period unit="y">1</fee:period>
+            <fee:fee description="Registration Fee" refundable="1"
+                     grace-period="P5D">100000.00</fee:fee>
+            <fee:class>standard</fee:class>
+          </fee:command>
+          <fee:command name="renew">
+            <fee:period unit="y">1</fee:period>
+            <fee:fee description="Renewal Fee" refundable="1"
+                     grace-period="P5D">100000.00</fee:fee>
+            <fee:class>standard</fee:class>
+          </fee:command>
+          <fee:command name="transfer">
+            <fee:period unit="y">1</fee:period>
+            <fee:fee description="Transfer Fee" refundable="1"
+                     grace-period="P5D">100000.00</fee:fee>
+            <fee:class>standard</fee:class>
+          </fee:command>
+          <fee:command name="restore">
+            <fee:fee description="Restore Fee" refundable="0">500000.00</fee:fee>
+            <fee:class>standard</fee:class>
+          </fee:command>
+        </fee:cd>
+        <!-- taken.id: unavailable, fee data not applicable -->
+        <fee:cd>
+          <fee:objID>taken.id</fee:objID>
+          <fee:currency>IDR</fee:currency>
+          <!-- Server may still return fee data for unavailable domains,
+               or may return a reason instead. This shows the reason approach. -->
+          <fee:reason>Domain not available for registration</fee:reason>
+        </fee:cd>
+      </fee:chkData>
+    </extension>
+    <trID>
+      <clTRID>ABC-12345</clTRID>
+      <svTRID>54321-XYZ</svTRID>
+    </trID>
+  </response>
+</epp>

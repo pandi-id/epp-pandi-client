@@ -1,0 +1,46 @@
+<?xml version="1.0" encoding="UTF-8" standalone="no"?>
+<!-- RFC 8334 Section 3.3: https://www.rfc-editor.org/rfc/rfc8334.html#section-3.3
+     Launch Phase Extension - create domain during sunrise phase with signed mark.
+     Namespace: urn:ietf:params:xml:ns:launch-1.0
+     mark-1.0:  urn:ietf:params:xml:ns:mark-1.0
+     smd:       urn:ietf:params:xml:ns:signedMark-1.0
+     Sunrise phase requires a Signed Mark Data (SMD) file from TMCH.
+     The <launch:smd> element contains the base64-encoded SMD from ICANN TMCH.
+     RFC 8334 Section 3.3.1: https://www.rfc-editor.org/rfc/rfc8334.html#section-3.3.1 -->
+<epp xmlns="urn:ietf:params:xml:ns:epp-1.0"
+     xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance"
+     xsi:schemaLocation="urn:ietf:params:xml:ns:epp-1.0 epp-1.0.xsd">
+  <command>
+    <create>
+      <domain:create xmlns:domain="urn:ietf:params:xml:ns:domain-1.0"
+                     xsi:schemaLocation="urn:ietf:params:xml:ns:domain-1.0 domain-1.0.xsd">
+        <domain:name>example.id</domain:name>
+        <domain:period unit="y">1</domain:period>
+        <domain:ns>
+          <domain:hostObj>ns1.example.id</domain:hostObj>
+          <domain:hostObj>ns2.example.id</domain:hostObj>
+        </domain:ns>
+        <domain:registrant>pandi-registrant-001</domain:registrant>
+        <domain:contact type="admin">pandi-admin-001</domain:contact>
+        <domain:contact type="tech">pandi-tech-001</domain:contact>
+        <domain:authInfo>
+          <domain:pw>s3cr3tP@ssw0rd</domain:pw>
+        </domain:authInfo>
+      </domain:create>
+    </create>
+    <extension>
+      <launch:create xmlns:launch="urn:ietf:params:xml:ns:launch-1.0"
+                     xsi:schemaLocation="urn:ietf:params:xml:ns:launch-1.0 launch-1.0.xsd">
+        <launch:phase>sunrise</launch:phase>
+        <!-- SMD: base64-encoded Signed Mark Data file from ICANN TMCH
+             Obtain from: https://tmch.icann.org/ -->
+        <launch:smd>
+          PD94bWwgdmVyc2lvbj0iMS4wIiBlbmNvZGluZz0iVVRGLTgiPz4KPHNtZDpzaWduZWRNYXJr
+          <!-- ... full base64-encoded SMD content here ... -->
+          TRUNCATED_FOR_EXAMPLE
+        </launch:smd>
+      </launch:create>
+    </extension>
+    <clTRID>ABC-12345</clTRID>
+  </command>
+</epp>

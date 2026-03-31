@@ -1,0 +1,73 @@
+<?xml version="1.0" encoding="UTF-8" standalone="no"?>
+<!-- RFC 3915 Section 3.2: https://www.rfc-editor.org/rfc/rfc3915.html#section-3.2
+     RGP Extension - Step 2: Submit restore report within 5 days of restore request.
+     Namespace: urn:ietf:params:xml:ns:rgp-1.0
+     The restore report MUST be submitted within 5 calendar days after the restore request.
+     The report provides evidence the registrant authorized the restore.
+     preData:  WHOIS-like domain data immediately BEFORE deletion
+     postData: WHOIS-like domain data immediately AFTER restore
+     delTime:  date/time domain was deleted (from rgpStatus info)
+     resTime:  date/time restore was requested (Step 1 timestamp)
+     resReason: business reason for the restore
+     statement: two required statements that the restore was authorized
+     RFC 3915 Section 3.2.2: https://www.rfc-editor.org/rfc/rfc3915.html#section-3.2.2 -->
+<epp xmlns="urn:ietf:params:xml:ns:epp-1.0"
+     xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance"
+     xsi:schemaLocation="urn:ietf:params:xml:ns:epp-1.0 epp-1.0.xsd">
+  <command>
+    <update>
+      <domain:update xmlns:domain="urn:ietf:params:xml:ns:domain-1.0"
+                     xsi:schemaLocation="urn:ietf:params:xml:ns:domain-1.0 domain-1.0.xsd">
+        <domain:name>example.id</domain:name>
+        <domain:chg/>
+      </domain:update>
+    </update>
+    <extension>
+      <!-- Step 2: Restore report (must be submitted within 5 days of request) -->
+      <rgp:update xmlns:rgp="urn:ietf:params:xml:ns:rgp-1.0"
+                  xsi:schemaLocation="urn:ietf:params:xml:ns:rgp-1.0 rgp-1.0.xsd">
+        <rgp:restore op="report">
+          <rgp:report>
+            <!-- Domain WHOIS data before deletion -->
+            <rgp:preData>
+              Domain Name: EXAMPLE.ID
+              Status: clientTransferProhibited
+              Registrant: PT Contoh Indonesia
+              Created: 2023-01-01
+              Expires: 2026-01-01
+            </rgp:preData>
+            <!-- Domain WHOIS data after restore -->
+            <rgp:postData>
+              Domain Name: EXAMPLE.ID
+              Status: ok
+              Registrant: PT Contoh Indonesia
+              Created: 2023-01-01
+              Expires: 2027-01-01
+            </rgp:postData>
+            <!-- Date/time domain was deleted (obtain from domain info rgpStatus) -->
+            <rgp:delTime>2026-03-01T09:00:00.0Z</rgp:delTime>
+            <!-- Date/time restore was requested (Step 1 timestamp) -->
+            <rgp:resTime>2026-03-15T12:00:00.0Z</rgp:resTime>
+            <!-- Business reason for restore -->
+            <rgp:resReason>Registrant requested restore; domain was deleted in error.</rgp:resReason>
+            <!-- Two required statements per RFC 3915 Section 3.2.2 -->
+            <rgp:statement>
+              This registrar has not restored the Registered Name in order to avoid the
+              effects of this Policy or to restore a Registered Name to gain commercial
+              advantage over third parties.
+            </rgp:statement>
+            <rgp:statement>
+              The information in this report is represented to be correct as of the
+              date of submission of this domain name restore request to the Registry
+              and that this information will be true and accurate in the future to the
+              best of the registrar's knowledge.
+            </rgp:statement>
+            <!-- Optional: other notes -->
+            <rgp:other>Registrant confirmed restore via email on 2026-03-15.</rgp:other>
+          </rgp:report>
+        </rgp:restore>
+      </rgp:update>
+    </extension>
+    <clTRID>ABC-12345</clTRID>
+  </command>
+</epp>

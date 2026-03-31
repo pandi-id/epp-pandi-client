@@ -1,11 +1,18 @@
-<?xml version="1.0"?>
-<epp xmlns="urn:ietf:params:xml:ns:epp-1.0">
+<?xml version="1.0" encoding="UTF-8" standalone="no"?>
+<!-- RFC 5731 Section 3.2.2: https://www.rfc-editor.org/rfc/rfc5731.html#section-3.2.2
+     The <domain:delete> command deletes a domain object.
+     After deletion the domain enters a pendingDelete status.
+     See also RGP (RFC 3915) for redemption grace period restore. -->
+<epp xmlns="urn:ietf:params:xml:ns:epp-1.0"
+     xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance"
+     xsi:schemaLocation="urn:ietf:params:xml:ns:epp-1.0 epp-1.0.xsd">
   <command>
     <delete>
-      <domain:delete xmlns:domain="urn:ietf:params:xml:ns:domain-1.0">
-        <domain:name>whoistest2.se</domain:name>
+      <domain:delete xmlns:domain="urn:ietf:params:xml:ns:domain-1.0"
+                     xsi:schemaLocation="urn:ietf:params:xml:ns:domain-1.0 domain-1.0.xsd">
+        <domain:name>example.id</domain:name>
       </domain:delete>
     </delete>
-    <clTRID>8NB9439ZyNzW</clTRID>
+    <clTRID>ABC-12345</clTRID>
   </command>
 </epp>

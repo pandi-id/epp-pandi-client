@@ -1,0 +1,33 @@
+<?xml version="1.0" encoding="UTF-8" standalone="no"?>
+<!-- draft-ietf-regext-epp-fees (fee-0.21)
+     Fee Extension - check domain with pricing information.
+     Namespace: urn:ietf:params:xml:ns:epp:fee-0.21
+     The fee extension allows querying and confirming registration fees
+     before committing to a domain create/renew/transfer/restore.
+     <fee:check> wraps each domain:name with pricing query details:
+       command: "create", "renew", "transfer", "restore", "update"
+       period:  registration period (MUST match domain:period in command)
+       currency: ISO 4217 currency code (e.g. "IDR", "USD")
+     Fee check prevents creating domains with unexpected costs. -->
+<epp xmlns="urn:ietf:params:xml:ns:epp-1.0"
+     xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance"
+     xsi:schemaLocation="urn:ietf:params:xml:ns:epp-1.0 epp-1.0.xsd">
+  <command>
+    <check>
+      <domain:check xmlns:domain="urn:ietf:params:xml:ns:domain-1.0"
+                    xsi:schemaLocation="urn:ietf:params:xml:ns:domain-1.0 domain-1.0.xsd">
+        <domain:name>premium.id</domain:name>
+        <domain:name>example.id</domain:name>
+      </domain:check>
+    </check>
+    <extension>
+      <fee:check xmlns:fee="urn:ietf:params:xml:ns:epp:fee-0.21">
+        <fee:currency>IDR</fee:currency>
+        <fee:command name="create">
+          <fee:period unit="y">1</fee:period>
+        </fee:command>
+      </fee:check>
+    </extension>
+    <clTRID>ABC-12345</clTRID>
+  </command>
+</epp>

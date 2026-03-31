@@ -1,15 +1,28 @@
-<?xml version="1.0"?>
-<epp xmlns="urn:ietf:params:xml:ns:epp-1.0">
+<?xml version="1.0" encoding="UTF-8" standalone="no"?>
+<!-- RFC 5731 Section 3.2.1: https://www.rfc-editor.org/rfc/rfc5731.html#section-3.2.1
+     The <domain:create> command registers a new domain name.
+     period unit MUST be "m" (months) or "y" (years).
+     registrant and contact references MUST match existing contact objects.
+     authInfo is REQUIRED. -->
+<epp xmlns="urn:ietf:params:xml:ns:epp-1.0"
+     xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance"
+     xsi:schemaLocation="urn:ietf:params:xml:ns:epp-1.0 epp-1.0.xsd">
   <command>
     <create>
-      <domain:create xmlns:domain="urn:ietf:params:xml:ns:domain-1.0">
-        <domain:name>example.se.se</domain:name>
-        <domain:period unit="m">12</domain:period>
-        <domain:registrant>registrant-00001</domain:registrant>
-        <domain:contact type="tech">contact-00001</domain:contact>
-        <domain:contact type="admin">contact-00002</domain:contact>
+      <domain:create xmlns:domain="urn:ietf:params:xml:ns:domain-1.0"
+                     xsi:schemaLocation="urn:ietf:params:xml:ns:domain-1.0 domain-1.0.xsd">
+        <domain:name>example.id</domain:name>
+        <domain:period unit="y">1</domain:period>
+        <domain:ns>
+          <domain:hostObj>ns1.example.id</domain:hostObj>
+          <domain:hostObj>ns2.example.id</domain:hostObj>
+        </domain:ns>
+        <domain:registrant>pandi-registrant-001</domain:registrant>
+        <domain:contact type="admin">pandi-admin-001</domain:contact>
+        <domain:contact type="tech">pandi-tech-001</domain:contact>
+        <domain:contact type="billing">pandi-billing-001</domain:contact>
         <domain:authInfo>
-          <domain:pw>some-password</domain:pw>
+          <domain:pw>s3cr3tP@ssw0rd</domain:pw>
         </domain:authInfo>
       </domain:create>
     </create>

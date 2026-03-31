@@ -1,0 +1,27 @@
+<?xml version="1.0" encoding="UTF-8" standalone="no"?>
+<!-- draft-ietf-regext-epp-fees (fee-0.21)
+     Fee Extension - renew domain with fee acknowledgement.
+     Namespace: urn:ietf:params:xml:ns:epp:fee-0.21
+     Same pattern as fee-create - acknowledge the renewal fee to prevent
+     unexpected charges on premium domains. -->
+<epp xmlns="urn:ietf:params:xml:ns:epp-1.0"
+     xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance"
+     xsi:schemaLocation="urn:ietf:params:xml:ns:epp-1.0 epp-1.0.xsd">
+  <command>
+    <renew>
+      <domain:renew xmlns:domain="urn:ietf:params:xml:ns:domain-1.0"
+                    xsi:schemaLocation="urn:ietf:params:xml:ns:domain-1.0 domain-1.0.xsd">
+        <domain:name>premium.id</domain:name>
+        <domain:curExpDate>2027-03-31</domain:curExpDate>
+        <domain:period unit="y">1</domain:period>
+      </domain:renew>
+    </renew>
+    <extension>
+      <fee:renew xmlns:fee="urn:ietf:params:xml:ns:epp:fee-0.21">
+        <fee:currency>IDR</fee:currency>
+        <fee:fee description="Renewal Fee">5000000.00</fee:fee>
+      </fee:renew>
+    </extension>
+    <clTRID>ABC-12345</clTRID>
+  </command>
+</epp>

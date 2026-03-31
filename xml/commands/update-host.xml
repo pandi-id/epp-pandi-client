@@ -1,15 +1,28 @@
 <?xml version="1.0" encoding="UTF-8" standalone="no"?>
-<epp xmlns="urn:ietf:params:xml:ns:epp-1.0" xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance" xsi:schemaLocation="urn:ietf:params:xml:ns:epp-1.0 epp-1.0.xsd">
+<!-- RFC 5732 Section 3.2.5: https://www.rfc-editor.org/rfc/rfc5732.html#section-3.2.5
+     The <host:update> command modifies a host object.
+     <host:add>: add IP addresses or status values
+     <host:rem>: remove IP addresses or status values
+     <host:chg>: rename the host object
+     At least one of add/rem/chg MUST be present and non-empty. -->
+<epp xmlns="urn:ietf:params:xml:ns:epp-1.0"
+     xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance"
+     xsi:schemaLocation="urn:ietf:params:xml:ns:epp-1.0 epp-1.0.xsd">
   <command>
     <update>
-      <host:update xmlns:host="urn:ietf:params:xml:ns:host-1.0" xsi:schemaLocation="urn:ietf:params:xml:ns:host-1.0 host-1.0.xsd">
-        <host:name>ns.loopia.se</host:name>
+      <host:update xmlns:host="urn:ietf:params:xml:ns:host-1.0"
+                   xsi:schemaLocation="urn:ietf:params:xml:ns:host-1.0 host-1.0.xsd">
+        <host:name>ns1.example.id</host:name>
         <host:add>
-          <host:addr ip="v4">10.10.10.10</host:addr>
+          <host:addr ip="v4">103.10.10.12</host:addr>
+          <host:addr ip="v6">2001:db8::2</host:addr>
         </host:add>
-        <!-- <host:rem>
-                    <host:addr ip="v4">10.10.10.10</host:addr>
-                </host:rem> -->
+        <host:rem>
+          <host:addr ip="v4">103.10.10.11</host:addr>
+        </host:rem>
+        <host:chg>
+          <host:name>ns1-new.example.id</host:name>
+        </host:chg>
       </host:update>
     </update>
     <clTRID>ABC-12345</clTRID>

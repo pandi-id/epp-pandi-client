@@ -1,0 +1,60 @@
+<?xml version="1.0" encoding="UTF-8" standalone="no"?>
+<!-- EPP Domain Create Response with Fee extension charge confirmation -->
+<!-- RFC 5731 Section 3.2.1:              https://www.rfc-editor.org/rfc/rfc5731.html#section-3.2.1 -->
+<!-- draft-ietf-regext-epp-fees Section 3: https://datatracker.ietf.org/doc/html/draft-ietf-regext-epp-fees -->
+<!--
+  When a domain creation includes a <fee:create> element in the command
+  extension acknowledging the fee, the server confirms the transaction
+  by returning <fee:creData> in the response <extension> block.
+
+  <fee:creData> contains:
+    - <fee:currency>: the currency used for the transaction
+    - <fee:fee>: the actual amount charged (may differ from the quoted amount
+                 if the domain was assigned to a different pricing tier)
+    - <fee:balance>: optional remaining account balance after the charge
+    - <fee:creditLimit>: optional credit limit on the account
+
+  This response confirms a premium domain registration at IDR 5,000,000.
+-->
+<epp xmlns="urn:ietf:params:xml:ns:epp-1.0"
+     xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance"
+     xsi:schemaLocation="urn:ietf:params:xml:ns:epp-1.0
+                         epp-1.0.xsd">
+  <response>
+    <result code="1000">
+      <msg>Command completed successfully</msg>
+    </result>
+    <resData>
+      <!-- RFC 5731 Section 3.2.1: Standard domain create response data -->
+      <domain:creData xmlns:domain="urn:ietf:params:xml:ns:domain-1.0">
+        <domain:name>premium.id</domain:name>
+        <domain:crDate>2026-03-31T08:00:00.0Z</domain:crDate>
+        <domain:exDate>2027-03-31T08:00:00.0Z</domain:exDate>
+      </domain:creData>
+    </resData>
+    <extension>
+      <!--
+        fee:creData confirms the fee charged for the domain create command.
+        The registrar should verify this matches the fee they acknowledged
+        in their <fee:create> command extension.
+      -->
+      <fee:creData xmlns:fee="urn:ietf:params:xml:ns:epp:fee-0.21">
+        <fee:currency>IDR</fee:currency>
+        <!-- Actual fee charged: IDR 5,000,000 for 1-year premium registration -->
+        <fee:fee description="Registration Fee" refundable="1"
+                 grace-period="P5D">5000000.00</fee:fee>
+        <!--
+          Optional: remaining balance on registrar's prepaid account.
+          Server includes this if the registry uses prepaid account billing.
+        -->
+        <fee:balance>45000000.00</fee:balance>
+        <!-- Optional: credit limit for the registrar account -->
+        <fee:creditLimit>0.00</fee:creditLimit>
+      </fee:creData>
+    </extension>
+    <trID>
+      <clTRID>ABC-12345</clTRID>
+      <svTRID>54321-XYZ</svTRID>
+    </trID>
+  </response>
+</epp>

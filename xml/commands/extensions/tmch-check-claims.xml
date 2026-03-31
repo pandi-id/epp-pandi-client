@@ -1,0 +1,32 @@
+<?xml version="1.0" encoding="UTF-8" standalone="no"?>
+<!-- RFC 8334 Section 3.1 + TMCH Overview:
+     https://www.rfc-editor.org/rfc/rfc8334.html#section-3.1
+     TMCH (Trademark Clearinghouse) Extension - check domain for trademark claims.
+     Namespace: urn:ietf:params:xml:ns:launch-1.0
+     The claims check returns claim keys for domains matching TMCH records.
+     The claim key is used in the subsequent create command.
+     During the claims period, registrars MUST display the claims notice to
+     the registrant before processing registration.
+     TMCH lookups: https://tmchservices.icann.org/ -->
+<epp xmlns="urn:ietf:params:xml:ns:epp-1.0"
+     xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance"
+     xsi:schemaLocation="urn:ietf:params:xml:ns:epp-1.0 epp-1.0.xsd">
+  <command>
+    <check>
+      <domain:check xmlns:domain="urn:ietf:params:xml:ns:domain-1.0"
+                    xsi:schemaLocation="urn:ietf:params:xml:ns:domain-1.0 domain-1.0.xsd">
+        <domain:name>amazon.id</domain:name>
+        <domain:name>google.id</domain:name>
+        <domain:name>nontrademark.id</domain:name>
+      </domain:check>
+    </check>
+    <extension>
+      <launch:check xmlns:launch="urn:ietf:params:xml:ns:launch-1.0"
+                    type="claims"
+                    xsi:schemaLocation="urn:ietf:params:xml:ns:launch-1.0 launch-1.0.xsd">
+        <launch:phase>claims</launch:phase>
+      </launch:check>
+    </extension>
+    <clTRID>ABC-12345</clTRID>
+  </command>
+</epp>

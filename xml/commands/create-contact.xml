@@ -1,29 +1,42 @@
-<?xml version="1.0"?>
-<epp xmlns="urn:ietf:params:xml:ns:epp-1.0">
+<?xml version="1.0" encoding="UTF-8" standalone="no"?>
+<!-- RFC 5733 Section 3.2.1: https://www.rfc-editor.org/rfc/rfc5733.html#section-3.2.1
+     The <contact:create> command creates a new contact object.
+     postalInfo type MUST be "int" (internationalized) or "loc" (localized).
+     cc MUST be a valid ISO 3166-1 alpha-2 country code.
+     authInfo is REQUIRED. -->
+<epp xmlns="urn:ietf:params:xml:ns:epp-1.0"
+     xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance"
+     xsi:schemaLocation="urn:ietf:params:xml:ns:epp-1.0 epp-1.0.xsd">
   <command>
     <create>
-      <contact:create xmlns:contact="urn:ietf:params:xml:ns:contact-1.0">
-        <contact:id>example-1234</contact:id>
-        <contact:postalInfo type="loc">
-          <contact:name>Jane Doe</contact:name>
+      <contact:create xmlns:contact="urn:ietf:params:xml:ns:contact-1.0"
+                      xsi:schemaLocation="urn:ietf:params:xml:ns:contact-1.0 contact-1.0.xsd">
+        <contact:id>pandi-contact-001</contact:id>
+        <contact:postalInfo type="int">
+          <contact:name>John Doe</contact:name>
+          <contact:org>PT Contoh Indonesia</contact:org>
           <contact:addr>
-            <contact:city>City</contact:city>
-            <contact:pc>12345</contact:pc>
-            <contact:cc>EN</contact:cc>
+            <contact:street>Jl. Sudirman No. 100</contact:street>
+            <contact:street>Gedung A Lantai 5</contact:street>
+            <contact:city>Jakarta</contact:city>
+            <contact:sp>DKI Jakarta</contact:sp>
+            <contact:pc>10220</contact:pc>
+            <contact:cc>ID</contact:cc>
           </contact:addr>
         </contact:postalInfo>
-        <contact:voice>+41.12345689</contact:voice>
-        <contact:email>jane@example.se</contact:email>
+        <contact:voice>+62.2112345678</contact:voice>
+        <contact:fax>+62.2112345679</contact:fax>
+        <contact:email>john.doe@example.id</contact:email>
         <contact:authInfo>
-          <contact:pw>some-password</contact:pw>
+          <contact:pw>s3cr3tP@ssw0rd</contact:pw>
         </contact:authInfo>
+        <contact:disclose flag="0">
+          <contact:voice/>
+          <contact:fax/>
+          <contact:email/>
+        </contact:disclose>
       </contact:create>
     </create>
-    <extension>
-      <iis:create xmlns:iis="urn:se:iis:xml:epp:iis-1.2">
-        <iis:orgno>[SE]555555-1111</iis:orgno>
-      </iis:create>
-    </extension>
     <clTRID>ABC-12345</clTRID>
   </command>
 </epp>

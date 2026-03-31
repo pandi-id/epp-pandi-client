@@ -1,9 +1,21 @@
 <?xml version="1.0" encoding="UTF-8" standalone="no"?>
-<epp xmlns="urn:ietf:params:xml:ns:epp-1.0" xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance" xsi:schemaLocation="urn:ietf:params:xml:ns:epp-1.0 epp-1.0.xsd">
+<!-- RFC 5730 Section 2.9.1.1: https://www.rfc-editor.org/rfc/rfc5730.html#section-2.9.1.1
+     The <login> command establishes an authenticated session.
+     version and lang are REQUIRED.
+     svcExtension declares all EPP extensions the client intends to use.
+     Extensions listed here:
+       secDNS-1.1  - DNSSEC (RFC 5910)
+       launch-1.0  - Launch Phase (RFC 8334)
+       rgp-1.0     - Redemption Grace Period (RFC 3915)
+       fee-0.21    - Fee Extension (draft-ietf-regext-epp-fees)
+       mark-1.0    - Trademark Clearinghouse / TMCH (RFC 8334) -->
+<epp xmlns="urn:ietf:params:xml:ns:epp-1.0"
+     xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance"
+     xsi:schemaLocation="urn:ietf:params:xml:ns:epp-1.0 epp-1.0.xsd">
   <command>
     <login>
-      <clID>foobar</clID>
-      <pw>password</pw>
+      <clID>pandi-registrar-001</clID>
+      <pw>s3cr3tP@ssw0rd</pw>
       <options>
         <version>1.0</version>
         <lang>en</lang>
@@ -13,9 +25,11 @@
         <objURI>urn:ietf:params:xml:ns:contact-1.0</objURI>
         <objURI>urn:ietf:params:xml:ns:host-1.0</objURI>
         <svcExtension>
-          <extURI>urn:ietf:params:xml:ns:secDNS-1.0</extURI>
           <extURI>urn:ietf:params:xml:ns:secDNS-1.1</extURI>
-          <extURI>urn:se:iis:xml:epp:iis-1.2</extURI>
+          <extURI>urn:ietf:params:xml:ns:launch-1.0</extURI>
+          <extURI>urn:ietf:params:xml:ns:rgp-1.0</extURI>
+          <extURI>urn:ietf:params:xml:ns:epp:fee-0.21</extURI>
+          <extURI>urn:ietf:params:xml:ns:mark-1.0</extURI>
         </svcExtension>
       </svcs>
     </login>

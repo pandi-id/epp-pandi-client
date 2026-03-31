@@ -1,0 +1,44 @@
+<?xml version="1.0" encoding="UTF-8" standalone="no"?>
+<!-- RFC 5910 Section 4: https://www.rfc-editor.org/rfc/rfc5910.html#section-4
+     DNSSEC Extension - update-domain to add, remove, or replace DS records.
+     Namespace: urn:ietf:params:xml:ns:secDNS-1.1
+     <secDNS:add>   - add new DS/keyData records
+     <secDNS:rem>   - remove specific DS records by matching fields, or use <secDNS:all> to remove all
+     <secDNS:chg>   - replace all existing DS records (maxSigLife change)
+     RFC 5910 Section 4.1.2: https://www.rfc-editor.org/rfc/rfc5910.html#section-4.1.2 -->
+<epp xmlns="urn:ietf:params:xml:ns:epp-1.0"
+     xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance"
+     xsi:schemaLocation="urn:ietf:params:xml:ns:epp-1.0 epp-1.0.xsd">
+  <command>
+    <update>
+      <domain:update xmlns:domain="urn:ietf:params:xml:ns:domain-1.0"
+                     xsi:schemaLocation="urn:ietf:params:xml:ns:domain-1.0 domain-1.0.xsd">
+        <domain:name>example.id</domain:name>
+      </domain:update>
+    </update>
+    <extension>
+      <secDNS:update xmlns:secDNS="urn:ietf:params:xml:ns:secDNS-1.1"
+                     xsi:schemaLocation="urn:ietf:params:xml:ns:secDNS-1.1 secDNS-1.1.xsd">
+        <!-- Add new DS record (e.g. algorithm rollover - add new before removing old) -->
+        <secDNS:add>
+          <secDNS:dsData>
+            <secDNS:keyTag>54321</secDNS:keyTag>
+            <secDNS:alg>13</secDNS:alg>
+            <secDNS:digestType>2</secDNS:digestType>
+            <secDNS:digest>9876543210ABCDEF9876543210ABCDEF9876543210ABCDEF9876543210ABCDEF</secDNS:digest>
+          </secDNS:dsData>
+        </secDNS:add>
+        <!-- Remove specific old DS record -->
+        <secDNS:rem>
+          <secDNS:dsData>
+            <secDNS:keyTag>12345</secDNS:keyTag>
+            <secDNS:alg>13</secDNS:alg>
+            <secDNS:digestType>2</secDNS:digestType>
+            <secDNS:digest>49FD46E6C4B45C55D4AC69CBD3CD34AC1AFF6B7BC6B7C7CC9D8E1A1B2C3D4E5F6</secDNS:digest>
+          </secDNS:dsData>
+        </secDNS:rem>
+      </secDNS:update>
+    </extension>
+    <clTRID>ABC-12345</clTRID>
+  </command>
+</epp>

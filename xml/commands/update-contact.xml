@@ -1,21 +1,32 @@
 <?xml version="1.0" encoding="UTF-8" standalone="no"?>
-<epp xmlns="urn:ietf:params:xml:ns:epp-1.0" xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance" xsi:schemaLocation="urn:ietf:params:xml:ns:epp-1.0 epp-1.0.xsd">
+<!-- RFC 5733 Section 3.2.5: https://www.rfc-editor.org/rfc/rfc5733.html#section-3.2.5
+     The <contact:update> command modifies a contact object.
+     <contact:add>: adds status values
+     <contact:rem>: removes status values
+     <contact:chg>: changes mutable fields (postalInfo, voice, fax, email, authInfo, disclose) -->
+<epp xmlns="urn:ietf:params:xml:ns:epp-1.0"
+     xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance"
+     xsi:schemaLocation="urn:ietf:params:xml:ns:epp-1.0 epp-1.0.xsd">
   <command>
     <update>
-      <contact:update xmlns:contact="urn:ietf:params:xml:ns:contact-1.0" xsi:schemaLocation="urn:ietf:params:xml:ns:contact-1.0  contact-1.0.xsd">
-        <contact:id>contact-00001</contact:id>
+      <contact:update xmlns:contact="urn:ietf:params:xml:ns:contact-1.0"
+                      xsi:schemaLocation="urn:ietf:params:xml:ns:contact-1.0 contact-1.0.xsd">
+        <contact:id>pandi-contact-001</contact:id>
         <contact:chg>
-          <contact:postalInfo type="loc">
+          <contact:postalInfo type="int">
             <contact:addr>
-              <contact:street>The Street 100</contact:street>
-              <contact:street>Other Street 100</contact:street>
-              <contact:city>Stockholm</contact:city>
-              <contact:pc>11111</contact:pc>
-              <contact:cc>SE</contact:cc>
+              <contact:street>Jl. Thamrin No. 200</contact:street>
+              <contact:city>Jakarta</contact:city>
+              <contact:sp>DKI Jakarta</contact:sp>
+              <contact:pc>10230</contact:pc>
+              <contact:cc>ID</contact:cc>
             </contact:addr>
           </contact:postalInfo>
-          <contact:voice x="">+46.11111111</contact:voice>
-          <contact:fax x=""/>
+          <contact:voice>+62.2198765432</contact:voice>
+          <contact:email>new.email@example.id</contact:email>
+          <contact:authInfo>
+            <contact:pw>n3wP@ssw0rd</contact:pw>
+          </contact:authInfo>
           <contact:disclose flag="1">
             <contact:voice/>
             <contact:email/>

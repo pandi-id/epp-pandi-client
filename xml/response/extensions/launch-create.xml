@@ -1,0 +1,57 @@
+<?xml version="1.0" encoding="UTF-8" standalone="no"?>
+<!-- EPP Domain Create Response during Launch Phase (Sunrise or Claims) -->
+<!-- RFC 5731 Section 3.2.1: https://www.rfc-editor.org/rfc/rfc5731.html#section-3.2.1 -->
+<!-- RFC 8334 Section 3.3:   https://www.rfc-editor.org/rfc/rfc8334.html#section-3.3   -->
+<!--
+  When a domain is successfully created during a launch phase, the server
+  returns the standard domain:creData in <resData>, and MAY return
+  <launch:creData> in <extension> indicating the launch phase and application
+  ID (if applicable for sunrise phase with pending review).
+
+  For a claims-phase create, the server typically just returns 1000 success
+  with standard domain:creData. The <launch:creData> is primarily used when
+  the server assigns an applicationID during sunrise.
+
+  This example shows a sunrise phase create response where the registration
+  is pending validation of the SMD (Signed Mark Data).
+-->
+<epp xmlns="urn:ietf:params:xml:ns:epp-1.0"
+     xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance"
+     xsi:schemaLocation="urn:ietf:params:xml:ns:epp-1.0
+                         epp-1.0.xsd">
+  <response>
+    <!--
+      1001: Command completed successfully; action pending
+      RFC 5730 Section 3.0: Server will process and activate once SMD is validated.
+    -->
+    <result code="1001">
+      <msg>Command completed successfully; action pending</msg>
+    </result>
+    <resData>
+      <!-- RFC 5731 Section 3.2.1: creData contains name and creation/expiration dates -->
+      <domain:creData xmlns:domain="urn:ietf:params:xml:ns:domain-1.0">
+        <domain:name>example.id</domain:name>
+        <domain:crDate>2026-03-31T08:00:00.0Z</domain:crDate>
+        <!-- exDate may be withheld or provisional until sunrise application is approved -->
+        <domain:exDate>2027-03-31T08:00:00.0Z</domain:exDate>
+      </domain:creData>
+    </resData>
+    <extension>
+      <!--
+        RFC 8334 Section 3.3: launch:creData is returned when the server assigns
+        an applicationID for a sunrise application. The client uses this ID to
+        poll for the application status (approved/rejected).
+      -->
+      <launch:creData xmlns:launch="urn:ietf:params:xml:ns:launch-1.0">
+        <!-- The launch phase this application belongs to -->
+        <launch:phase>sunrise</launch:phase>
+        <!-- Server-assigned application ID for polling and status tracking -->
+        <launch:applicationID>2393-9323-E08C-03B1</launch:applicationID>
+      </launch:creData>
+    </extension>
+    <trID>
+      <clTRID>ABC-12345</clTRID>
+      <svTRID>54321-XYZ</svTRID>
+    </trID>
+  </response>
+</epp>

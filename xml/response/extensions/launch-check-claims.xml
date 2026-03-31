@@ -1,0 +1,71 @@
+<?xml version="1.0" encoding="UTF-8" standalone="no"?>
+<!-- EPP Domain Check Response with Launch Claims extension -->
+<!-- RFC 5731 Section 3.1.1: https://www.rfc-editor.org/rfc/rfc5731.html#section-3.1.1 -->
+<!-- RFC 8334 Section 3.1:   https://www.rfc-editor.org/rfc/rfc8334.html#section-3.1   -->
+<!--
+  During a launch claims check, the server returns <launch:chkData> inside
+  the <extension> block. For each queried domain name, a <launch:cd> element
+  indicates whether trademark claims exist (<launch:claimExists>1</launch:claimExists>)
+  and provides a claimKey for the client to retrieve the Claims Notice from
+  the TMCH Claims Service (TCIS).
+
+  claimExists values:
+    "1" = one or more matching trademark claims exist
+    "0" = no matching trademark claims
+-->
+<epp xmlns="urn:ietf:params:xml:ns:epp-1.0"
+     xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance"
+     xsi:schemaLocation="urn:ietf:params:xml:ns:epp-1.0
+                         epp-1.0.xsd">
+  <response>
+    <result code="1000">
+      <msg>Command completed successfully</msg>
+    </result>
+    <resData>
+      <!-- Standard domain check data: availability per domain -->
+      <domain:chkData xmlns:domain="urn:ietf:params:xml:ns:domain-1.0">
+        <!-- amazon.id: unavailable (registered by another party) -->
+        <domain:cd>
+          <domain:name avail="0">amazon.id</domain:name>
+          <domain:reason>In use</domain:reason>
+        </domain:cd>
+        <!-- google.id: available but has trademark claims -->
+        <domain:cd>
+          <domain:name avail="1">google.id</domain:name>
+        </domain:cd>
+        <!-- example.id: available, no trademark claims -->
+        <domain:cd>
+          <domain:name avail="1">example.id</domain:name>
+        </domain:cd>
+      </domain:chkData>
+    </resData>
+    <extension>
+      <!-- RFC 8334 Section 3.1: launch:chkData carries per-domain claims information -->
+      <launch:chkData xmlns:launch="urn:ietf:params:xml:ns:launch-1.0">
+        <!-- amazon.id: has claims but domain is taken, claimKey still provided -->
+        <launch:cd>
+          <launch:name exists="1">amazon.id</launch:name>
+          <!-- claimKey is used to fetch the Claims Notice from TCIS -->
+          <launch:claimKey validatorID="tmch">
+            2013041500/2/6/9/rJ1NrDO92vDsAzf7EapAPjhLjWSULQkwF
+          </launch:claimKey>
+        </launch:cd>
+        <!-- google.id: has claims and is available for registration -->
+        <launch:cd>
+          <launch:name exists="1">google.id</launch:name>
+          <launch:claimKey validatorID="tmch">
+            2013041500/2/6/9/kF2MsEP74vAsBlc8FkaPQmhKoWRTbXjwN
+          </launch:claimKey>
+        </launch:cd>
+        <!-- example.id: no trademark claims, no claimKey needed -->
+        <launch:cd>
+          <launch:name exists="0">example.id</launch:name>
+        </launch:cd>
+      </launch:chkData>
+    </extension>
+    <trID>
+      <clTRID>ABC-12345</clTRID>
+      <svTRID>54321-XYZ</svTRID>
+    </trID>
+  </response>
+</epp>

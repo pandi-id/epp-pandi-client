@@ -1,0 +1,30 @@
+<?xml version="1.0" encoding="UTF-8" standalone="no"?>
+<!-- RFC 8334 Section 3.1: https://www.rfc-editor.org/rfc/rfc8334.html#section-3.1
+     Launch Phase Extension - check domain availability during a launch phase.
+     Namespace: urn:ietf:params:xml:ns:launch-1.0
+     phase types: "sunrise", "landrush", "claims", "open", "custom"
+     <launch:check> type="avail" checks domain availability with launch phase context.
+     <launch:check> type="claims" checks for TMCH claims (trademark notices).
+     RFC 8334 Section 3.1.1: https://www.rfc-editor.org/rfc/rfc8334.html#section-3.1.1 -->
+<epp xmlns="urn:ietf:params:xml:ns:epp-1.0"
+     xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance"
+     xsi:schemaLocation="urn:ietf:params:xml:ns:epp-1.0 epp-1.0.xsd">
+  <command>
+    <check>
+      <domain:check xmlns:domain="urn:ietf:params:xml:ns:domain-1.0"
+                    xsi:schemaLocation="urn:ietf:params:xml:ns:domain-1.0 domain-1.0.xsd">
+        <domain:name>example.id</domain:name>
+        <domain:name>trademark.id</domain:name>
+      </domain:check>
+    </check>
+    <extension>
+      <!-- Claims check: checks if domain names match any TMCH claims -->
+      <launch:check xmlns:launch="urn:ietf:params:xml:ns:launch-1.0"
+                    type="claims"
+                    xsi:schemaLocation="urn:ietf:params:xml:ns:launch-1.0 launch-1.0.xsd">
+        <launch:phase>claims</launch:phase>
+      </launch:check>
+    </extension>
+    <clTRID>ABC-12345</clTRID>
+  </command>
+</epp>
