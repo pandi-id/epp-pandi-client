@@ -3,7 +3,7 @@ package main
 import "github.com/al0fayz/epp-pandi-client/examples"
 
 func main() {
-	// examples.TestConnection()
+	examples.TestConnection()
 
 	// ============================================================
 	// Login Examples
@@ -16,7 +16,7 @@ func main() {
 	// Contact Operations
 	// ============================================================
 	// examples.CheckContact()
-	examples.CreateContact()
+	// examples.CreateContact()
 	// examples.InfoContact()
 	// examples.UpdateContact()
 	// examples.DeleteContact()

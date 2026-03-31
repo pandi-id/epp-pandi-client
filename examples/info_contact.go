@@ -9,7 +9,7 @@ import (
 )
 
 func InfoContact() {
-	contactId := "hello123s"
+	contactId := "example-123456"
 	contact := frames.ContactInfoType{}
 	contact.SetContact(contactId)
 	// contact.SetAuthInfo("password")

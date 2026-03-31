@@ -10,16 +10,16 @@ import (
 
 func UpdateContact() {
 	contactFrame := frames.ContactUpdateType{}
-	contactFrame.SetContactId("hello123")
+	contactFrame.SetContactId("example-123456")
 	//change data
 	//change voice
 	voice := frames.E164Type{
-		Value: "087804650415",
+		Value: "+62.87804650415",
 	}
 	contactFrame.ChangeVoice(voice)
 	//add fax
 	fax := frames.E164Type{
-		Value: "087804650415",
+		Value: "+62.87804650415",
 	}
 	contactFrame.ChangeFax(fax)
 	//add address

@@ -10,15 +10,15 @@ import (
 
 func CreateContact() {
 	contactFrame := frames.ContactCreateType{}
-	contactFrame.SetContactId("hello123s")
+	contactFrame.SetContactId("example-123456")
 	//add voice
 	voice := frames.E164Type{
-		Value: "087804650415",
+		Value: "+62.87804650415",
 	}
 	contactFrame.AddVoice(voice)
 	//add fax
 	fax := frames.E164Type{
-		Value: "087804650415",
+		Value: "+62.87804650415",
 	}
 	contactFrame.AddFax(fax)
 	//add address
