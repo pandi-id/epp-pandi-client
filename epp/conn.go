@@ -3,13 +3,11 @@ package epp
 import (
 	"context"
 	"crypto/tls"
-	"crypto/x509"
 	"errors"
 	"fmt"
 	"log"
 	"math"
 	"net"
-	"os"
 	"regexp"
 	"time"
 
@@ -106,13 +104,13 @@ func (client *Client) Connect(addr string) ([]byte, error) {
 
 	// === Secure TLS configuration ===
 	// 1) Load Root CAs (server CA) - don't rely on InsecureSkipVerify
-	rootCAs, err := x509.SystemCertPool()
-	if err != nil || rootCAs == nil {
-		rootCAs = x509.NewCertPool()
-	}
-	// If registry uses private CA, add to rootCAs:
-	caPEM, _ := os.ReadFile("/ssl-certs/pandi.crt")
-	rootCAs.AppendCertsFromPEM(caPEM)
+	// rootCAs, err := x509.SystemCertPool()
+	// if err != nil || rootCAs == nil {
+	// 	rootCAs = x509.NewCertPool()
+	// }
+	// // If registry uses private CA, add to rootCAs:
+	// caPEM, _ := os.ReadFile("/ssl-certs/pandi.crt")
+	// rootCAs.AppendCertsFromPEM(caPEM)
 
 	// 2) Ensure client.TLSConfig is properly configured
 	if client.TLSConfig == nil {
@@ -124,8 +122,8 @@ func (client *Client) Connect(addr string) ([]byte, error) {
 	}
 
 	client.TLSConfig.ServerName = host
-	client.TLSConfig.RootCAs = rootCAs
-	client.TLSConfig.MinVersion = tls.VersionTLS13
+	// client.TLSConfig.RootCAs = rootCAs
+	client.TLSConfig.MinVersion = tls.VersionTLS12
 
 	// Use InsecureSkipVerify flag - common for EPP development environments
 	client.TLSConfig.InsecureSkipVerify = client.InsecureSkipVerify
