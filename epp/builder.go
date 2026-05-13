@@ -7,7 +7,7 @@ import (
 type DomainCreateBuilder struct {
 	domain      string
 	period      int
-	periodUnit  string
+	periodUnit  frames.PeriodUnit
 	nameservers []string
 	registrant  string
 	contacts    []frames.Contact
@@ -18,11 +18,11 @@ func NewDomainCreateBuilder(domain string) *DomainCreateBuilder {
 	return &DomainCreateBuilder{
 		domain:     domain,
 		period:     1,
-		periodUnit: "y",
+		periodUnit: frames.PeriodUnitYear,
 	}
 }
 
-func (b *DomainCreateBuilder) WithPeriod(period int, unit string) *DomainCreateBuilder {
+func (b *DomainCreateBuilder) WithPeriod(period int, unit frames.PeriodUnit) *DomainCreateBuilder {
 	b.period = period
 	b.periodUnit = unit
 	return b

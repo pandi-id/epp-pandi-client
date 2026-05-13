@@ -4,153 +4,92 @@ import (
 	"context"
 	"encoding/xml"
 	"fmt"
+	"log"
 
 	"github.com/al0fayz/epp-pandi-client/epp"
 	"github.com/al0fayz/epp-pandi-client/frames"
 )
 
-func UpdateDomain() {
-	domainFrame := frames.DomainUpdateType{}
-	domainFrame.SetDomain("bejak.id")
-	//change data
-	domainChange := frames.DomainChange{
-		Registrant: "hello123s", //if you want change registrant contact
-		AuthInfo: &frames.AuthInfo{
-			Password: "Helloworld",
-		},
-	}
-	domainFrame.ChangeData(domainChange)
-	//remove data
-	removeData := frames.DomainAddRemove{
-		//name server
+// UpdateDomain demonstrates domain update: add/remove nameservers, contacts,
+// statuses, and change registrant or authInfo.
+// RFC 5731 Section 3.2.5: https://www.rfc-editor.org/rfc/rfc5731.html#section-3.2.5
+func UpdateDomain(client *epp.Client) {
+	cmd := &frames.DomainUpdateType{}
+	cmd.SetDomain("example.id")
+
+	// Add nameservers and a new admin contact, and set clientHold status.
+	cmd.AddData(frames.DomainAddRemove{
 		NameServer: frames.NameServer{
-			HostObject: []string{
-				"sn1.bejak.id",
-				"sn2.bejak.id",
-			},
-			HostAttribute: []frames.HostAttribute{
-				{
-					HostName: "ns1.bejak.id",
-					HostAddress: []frames.HostAddress{
-						{
-							Address: "127.0.0.1",
-							IP:      frames.HostIPv4,
-						},
-						{
-							Address: "2001:0db8:85a3:0000:0000:8a2e:0370:7334",
-							IP:      frames.HostIPv6,
-						},
-					},
-				},
-			},
+			HostObject: []string{"ns3.example.id", "ns4.example.id"},
 		},
-
-		//contact remove
 		Contact: []frames.Contact{
-			{
-				Name: "hello123",
-				Type: "admin",
-			},
-			{
-				Name: "hello123",
-				Type: "tech",
-			},
-			{
-				Name: "hello123",
-				Type: "billing",
-			},
+			{Name: "contact-adm-002", Type: "admin"},
 		},
-
-		//remove status
 		Status: []frames.DomainStatus{
-			{
-				Status:           "clientDeleteProhibited",
-				DomainStatusType: frames.DomainStatusClientDeleteProhibited,
-			},
+			{DomainStatusType: frames.DomainStatusClientHold},
 		},
-	}
-	domainFrame.RemoveData(removeData)
+	})
 
-	//add data
-	addData := frames.DomainAddRemove{
-		//name server
+	// Remove old nameservers and the previous admin contact.
+	cmd.RemoveData(frames.DomainAddRemove{
 		NameServer: frames.NameServer{
-			HostObject: []string{
-				"ns4.bejak.id",
-				"ns3.bejak.id",
-			},
-			HostAttribute: []frames.HostAttribute{
-				{
-					HostName: "ns5.bejak.id",
-					HostAddress: []frames.HostAddress{
-						{
-							Address: "127.0.0.1",
-							IP:      frames.HostIPv4,
-						},
-						{
-							Address: "2001:0db8:85a3:0000:0000:8a2e:0370:7334",
-							IP:      frames.HostIPv6,
-						},
-					},
-				},
-			},
+			HostObject: []string{"ns1.example.id", "ns2.example.id"},
 		},
-
-		//contact remove
 		Contact: []frames.Contact{
-			{
-				Name: "hello123s",
-				Type: "admin",
-			},
-			{
-				Name: "hello123s",
-				Type: "tech",
-			},
-			{
-				Name: "hello123s",
-				Type: "billing",
-			},
+			{Name: "contact-adm-001", Type: "admin"},
 		},
+	})
 
-		//remove status
-		Status: []frames.DomainStatus{
-			{
-				Status:           "clientTransferProhibited",
-				DomainStatusType: frames.DomainStatusClientTransferProhibited,
+	// Change registrant and rotate authInfo.
+	cmd.ChangeData(frames.DomainChange{
+		Registrant: "contact-reg-002",
+		AuthInfo:   &frames.AuthInfo{Password: "n3wP@ss!"},
+	})
+
+	raw, err := client.UpdateDomain(context.Background(), cmd)
+	if err != nil {
+		log.Fatalf("update domain: %v", err)
+	}
+
+	var resp frames.Response
+	if err := xml.Unmarshal(raw, &resp); err != nil {
+		log.Fatalf("unmarshal: %v", err)
+	}
+	fmt.Printf("Result: %d %s\n", resp.Result[0].Code, resp.Result[0].Message)
+}
+
+// UpdateDomainDNSSEC updates the DNSSEC delegation signer records for a domain.
+// RFC 5910 Section 5.3: https://www.rfc-editor.org/rfc/rfc5910.html#section-5.3
+func UpdateDomainDNSSEC(client *epp.Client) {
+	cmd := &frames.DomainUpdateType{}
+	cmd.SetDomain("secureddomain.id")
+
+	cmd.ChangeDnssec(frames.DNSSECExtensionUpdateType{
+		Update: frames.DNSSECExtensionUpdate{
+			// Remove all existing DS records before adding new ones.
+			Remove: frames.DNSSECRemove{
+				All: &frames.DNSSECRemoveAll{Value: true},
 			},
+			// Add updated DS records.
+			Add: frames.NewDNSSECDataSet(
+				frames.DNSSEC{
+					KeyTag:     12345,
+					Algorithm:  13,
+					DigestType: 2,
+					Digest:     "A1B2C3D4E5F6A1B2C3D4E5F6A1B2C3D4E5F6A1B2C3D4E5F6A1B2C3D4E5F6A1B2",
+				},
+			),
 		},
-	}
-	domainFrame.AddData(addData)
-	//print xml command update contact
-	encoded, err := epp.Encode(domainFrame, epp.ClientXMLAttributes())
+	})
+
+	raw, err := client.UpdateDomain(context.Background(), cmd)
 	if err != nil {
-		fmt.Println(err)
+		log.Fatalf("update domain dnssec: %v", err)
 	}
-	fmt.Println(string(encoded))
 
-	//login
-	client, err := Login()
-	if err != nil {
-		fmt.Println(err)
+	var resp frames.Response
+	if err := xml.Unmarshal(raw, &resp); err != nil {
+		log.Fatalf("unmarshal: %v", err)
 	}
-	//create domain
-	resCreate, err := client.UpdateDomain(context.Background(), &domainFrame)
-	if err != nil {
-		fmt.Println(err)
-	}
-	//response create
-	//print xml
-	fmt.Println(string(resCreate))
-
-	//handle response
-	response := frames.Response{}
-
-	if err := xml.Unmarshal(resCreate, &response); err != nil {
-		fmt.Println(err)
-	}
-	fmt.Println("code is", response.Result[0].Code)
-	fmt.Println("Message ", response.Result[0].Message)
-
-	//close connection
-	client.Conn.Close()
+	fmt.Printf("Result: %d %s\n", resp.Result[0].Code, resp.Result[0].Message)
 }

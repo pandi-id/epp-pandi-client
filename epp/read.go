@@ -10,8 +10,10 @@ import (
 )
 
 const (
-	MaxEPPMessageSize = 512 * 1024
-	MaxReadLimit      = 1024 * 1024
+	// MaxEPPMessageSize is the maximum allowed EPP message size per RFC 5734 Section 4.
+	// RFC 5734 Section 4: https://www.rfc-editor.org/rfc/rfc5734.html#section-4
+	MaxEPPMessageSize = 16 * 1024 * 1024 // 16 MB
+	MaxReadLimit      = 16 * 1024 * 1024 // 16 MB
 )
 
 // readEPPMessage reads one full EPP message from the connection using the client's logger.

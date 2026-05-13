@@ -4,50 +4,78 @@ import (
 	"context"
 	"encoding/xml"
 	"fmt"
+	"log"
 
 	"github.com/al0fayz/epp-pandi-client/epp"
 	"github.com/al0fayz/epp-pandi-client/frames"
 )
 
-func RestoreDomain() {
-	domainFrame := frames.DomainRestoreType{}
-	domainFrame.SetDomain("bejo1.my.id")
-	domainFrame.Extension = &frames.RgpUpdateType{
+// RestoreDomain submits an RGP restore request (step 1 of 2).
+// RFC 3915 Section 3.1: https://www.rfc-editor.org/rfc/rfc3915.html#section-3.1
+//
+// This is used when a domain is in the redemptionPeriod grace period after deletion.
+// After a successful request the domain enters pendingRestore; the registrar then
+// has five days to submit a restore report (step 2) via RestoreReportDomain.
+func RestoreDomain(client *epp.Client) {
+	cmd := &frames.DomainRestoreType{}
+	cmd.SetDomain("example.id")
+	cmd.Extension = &frames.RgpUpdateType{
 		Rgp: frames.RgpType{
-			Restore: frames.Restore{
-				Op: "request",
+			Restore: frames.Restore{Op: frames.RestoreOpRequest},
+		},
+	}
+
+	raw, err := client.RestoreDomain(context.Background(), cmd)
+	if err != nil {
+		log.Fatalf("restore domain: %v", err)
+	}
+
+	var resp frames.Response
+	if err := xml.Unmarshal(raw, &resp); err != nil {
+		log.Fatalf("unmarshal: %v", err)
+	}
+	fmt.Printf("Result: %d %s\n", resp.Result[0].Code, resp.Result[0].Message)
+}
+
+// RestoreReportDomain submits the RGP restore report (step 2 of 2).
+// RFC 3915 Section 3.2: https://www.rfc-editor.org/rfc/rfc3915.html#section-3.2
+//
+// Must be submitted within five days of the restore request. Requires pre/post WHOIS
+// snapshots, delete/restore timestamps, restoration reason, and at least one statement.
+func RestoreReportDomain(client *epp.Client) {
+	cmd := &frames.DomainRestoreReportType{}
+	cmd.SetDomain("example.id")
+	cmd.Extension = &frames.RgpReportExtension{
+		Rgp: frames.RgpReportUpdateType{
+			Restore: frames.RgpRestoreReport{
+				Op: frames.RestoreOpReport,
+				PreData: "Domain Name: EXAMPLE.ID\r\n" +
+					"Registrar: PT Example Registrar\r\n" +
+					"Creation Date: 2024-01-15T10:00:00.0Z\r\n" +
+					"Expiry Date: 2026-01-15T10:00:00.0Z",
+				PostData: "Domain Name: EXAMPLE.ID\r\n" +
+					"Registrar: PT Example Registrar\r\n" +
+					"Creation Date: 2024-01-15T10:00:00.0Z\r\n" +
+					"Expiry Date: 2027-01-15T10:00:00.0Z",
+				DeleteTime:    "2026-04-01T10:00:00.0Z",
+				RestoreTime:   "2026-04-05T10:00:00.0Z",
+				RestoreReason: "Domain was inadvertently deleted by registrar staff.",
+				Statements: []string{
+					"The information in this report is true to the best of our knowledge.",
+					"The registrar has verified the registrant identity and restoration consent.",
+				},
 			},
 		},
 	}
 
-	encoded, err := epp.Encode(domainFrame, epp.ClientXMLAttributes())
+	raw, err := client.RestoreReportDomain(context.Background(), cmd)
 	if err != nil {
-		fmt.Println(err)
+		log.Fatalf("restore report: %v", err)
 	}
-	fmt.Println(string(encoded))
 
-	//login
-	client, err := Login()
-	if err != nil {
-		fmt.Println(err)
+	var resp frames.Response
+	if err := xml.Unmarshal(raw, &resp); err != nil {
+		log.Fatalf("unmarshal: %v", err)
 	}
-	//restore domain
-	resTransfer, err := client.RestoreDomain(context.Background(), &domainFrame)
-	if err != nil {
-		fmt.Println(err)
-	}
-	//response error
-	//print xml
-	fmt.Println(string(resTransfer))
-	response := frames.Response{
-		ResultData: &frames.DomainRenewDataType{},
-	}
-	if err := xml.Unmarshal(resTransfer, &response); err != nil {
-		fmt.Println(err)
-	}
-	fmt.Println("Code", response.Result[0].Code)
-	fmt.Println("Message", response.Result[0].Message)
-
-	//close connection
-	client.Conn.Close()
+	fmt.Printf("Result: %d %s\n", resp.Result[0].Code, resp.Result[0].Message)
 }

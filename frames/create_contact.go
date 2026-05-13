@@ -10,13 +10,14 @@ type ContactCreateType struct {
 }
 
 // ContactCreate represents a contact create command.
+// RFC 5733 Section 3.2.1: https://www.rfc-editor.org/rfc/rfc5733.html#section-3.2.1
 type ContactCreate struct {
 	ID         string       `xml:"id"`
 	PostalInfo []PostalInfo `xml:"postalInfo"`
 	Voice      E164Type     `xml:"voice,omitempty"`
 	Fax        E164Type     `xml:"fax,omitempty"`
 	Email      string       `xml:"email"`
-	AuthInfo   AuthInfo     `xml:"authInfo"`
+	AuthInfo   *AuthInfo    `xml:"authInfo,omitempty"`
 	Disclose   *Disclose    `xml:"disclose,omitempty"`
 }
 
@@ -77,7 +78,7 @@ func (c *ContactCreateType) SetContactId(id string) {
 }
 
 func (c *ContactCreateType) SetAuthInfo(password string) {
-	c.Create.AuthInfo.Password = password
+	c.Create.AuthInfo = &AuthInfo{Password: password}
 }
 func (c *ContactCreateType) SetEmail(email string) {
 	c.Create.Email = email

@@ -1,10 +1,7 @@
 package frames
 
-/**
-Created by ahmad ropai <akhmadrofai@gmail.com>
-see https://datatracker.ietf.org/doc/html/rfc5732#section-3.2.5 for more detail
-*/
 // HostUpdateType represents a host update command.
+// RFC 5732 Section 3.2.5: https://www.rfc-editor.org/rfc/rfc5732.html#section-3.2.5
 type HostUpdateType struct {
 	Update HostUpdate `xml:"urn:ietf:params:xml:ns:host-1.0 command>update>update"`
 }
@@ -17,8 +14,8 @@ type HostUpdate struct {
 	Change string         `xml:"chg>name,omitempty"`
 }
 
-// HostAddRemove represents data that can be added or removed while updating a
-// domain.
+// HostAddRemove represents data that can be added or removed while updating a host.
+// RFC 5732 Section 3.2.5: https://www.rfc-editor.org/rfc/rfc5732.html#section-3.2.5
 type HostAddRemove struct {
 	Address []HostAddress `xml:"addr,omitempty"`
 	Status  []HostStatus  `xml:"status,omitempty"`
@@ -32,9 +29,9 @@ type HostStatus struct {
 }
 
 // HostStatusType represents available status values.
+// RFC 5732 Section 2.3: https://www.rfc-editor.org/rfc/rfc5732.html#section-2.3
 type HostStatusType string
 
-// Constants representing the string value of status value types.
 const (
 	HostStatusClientDeleteProhibited HostStatusType = "clientDeleteProhibited"
 	HostStatusClientUpdateProhibited HostStatusType = "clientUpdateProhibited"
@@ -48,48 +45,38 @@ const (
 	HostStatusServerUpdateProhibited HostStatusType = "serverUpdateProhibited"
 )
 
-// make global variabel for make blue print of HostAddRemove
-var AddHostAddRemove HostAddRemove    //for add
-var RemoveHostAddRemove HostAddRemove //for remove
-
 func (h *HostUpdateType) SetHost(host string) {
 	h.Update.Name = host
 }
 
-func (h *HostUpdateType) AddAddr(host HostAddress) {
-	// Create a new HostAddRemove struct
-	addHostAddRemove := &HostAddRemove{
-		Address: []HostAddress{host},
+func (h *HostUpdateType) AddAddr(addr HostAddress) {
+	if h.Update.Add == nil {
+		h.Update.Add = &HostAddRemove{}
 	}
-	// Assign the new HostAddRemove struct to the Remove field of the Update field
-	h.Update.Add = addHostAddRemove
+	h.Update.Add.Address = append(h.Update.Add.Address, addr)
 }
 
-func (h *HostUpdateType) RemoveAddr(host HostAddress) {
-	// Create a new HostAddRemove struct
-	removeHostAddRemove := &HostAddRemove{
-		Address: []HostAddress{host},
+func (h *HostUpdateType) RemoveAddr(addr HostAddress) {
+	if h.Update.Remove == nil {
+		h.Update.Remove = &HostAddRemove{}
 	}
-
-	// Assign the new HostAddRemove struct to the Remove field of the Update field
-	h.Update.Remove = removeHostAddRemove
+	h.Update.Remove.Address = append(h.Update.Remove.Address, addr)
 }
+
 func (h *HostUpdateType) ChangeHost(host string) {
 	h.Update.Change = host
 }
 
-// add status host
 func (h *HostUpdateType) AddStatus(status HostStatus) {
-	//copy blue print AddHostAddRemove
-	var HostAddRemove *HostAddRemove = &AddHostAddRemove
-	HostAddRemove.Status = append(HostAddRemove.Status, status)
-	h.Update.Add = HostAddRemove
+	if h.Update.Add == nil {
+		h.Update.Add = &HostAddRemove{}
+	}
+	h.Update.Add.Status = append(h.Update.Add.Status, status)
 }
 
-// remove status host
 func (h *HostUpdateType) RemoveStatus(status HostStatus) {
-	//copy blue print RemoveHostAddRemove
-	var HostAddRemove *HostAddRemove = &RemoveHostAddRemove
-	HostAddRemove.Status = append(HostAddRemove.Status, status)
-	h.Update.Remove = HostAddRemove
+	if h.Update.Remove == nil {
+		h.Update.Remove = &HostAddRemove{}
+	}
+	h.Update.Remove.Status = append(h.Update.Remove.Status, status)
 }

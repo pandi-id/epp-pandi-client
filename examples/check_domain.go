@@ -4,42 +4,45 @@ import (
 	"context"
 	"encoding/xml"
 	"fmt"
+	"log"
 
+	"github.com/al0fayz/epp-pandi-client/epp"
 	"github.com/al0fayz/epp-pandi-client/frames"
 )
 
-func CheckDomain() {
-	domains := []string{
-		"pandi.id",
-		"ayam-goreng.id",
-	}
-	domainFrame := frames.DomainCheckType{}
-	domainFrame.SetMultiDomain(domains)
-	client, err := Login()
+// CheckDomain checks availability of one or more domain names.
+// RFC 5731 Section 3.1.1: https://www.rfc-editor.org/rfc/rfc5731.html#section-3.1.1
+func CheckDomain(client *epp.Client) {
+	cmd := &frames.DomainCheckType{}
+	cmd.SetMultiDomain([]string{
+		"example.id",
+		"taken.id",
+		"available.id",
+	})
+
+	raw, err := client.CheckDomain(context.Background(), cmd)
 	if err != nil {
-		fmt.Println(err)
+		log.Fatalf("check domain: %v", err)
 	}
-	//check domain
-	resCheck, err := client.CheckDomain(context.Background(), &domainFrame)
-	if err != nil {
-		fmt.Println(err)
+
+	var resp frames.Response
+	resp.ResultData = &frames.DomainChekDataType{}
+	if err := xml.Unmarshal(raw, &resp); err != nil {
+		log.Fatalf("unmarshal: %v", err)
 	}
-	//response check domain
-	//print xml
-	fmt.Println(string(resCheck))
-	response := frames.Response{
-		ResultData: &frames.DomainChekDataType{},
+
+	fmt.Printf("Result: %d %s\n", resp.Result[0].Code, resp.Result[0].Message)
+
+	data := resp.ResultData.(*frames.DomainChekDataType).CheckData
+	for _, cd := range data.CheckDomain {
+		avail := "available"
+		if !cd.Name.Available {
+			avail = "unavailable"
+		}
+		reason := ""
+		if cd.Reason != "" {
+			reason = fmt.Sprintf(" (%s)", cd.Reason)
+		}
+		fmt.Printf("  %-30s %s%s\n", cd.Name.Value, avail, reason)
 	}
-	if err := xml.Unmarshal(resCheck, &response); err != nil {
-		fmt.Println(err)
-	}
-	fmt.Println("code is ", response.Result[0].Code)
-	fmt.Println("Message", response.Result[0].Message)
-	resData := response.ResultData.(*frames.DomainChekDataType).CheckData.CheckDomain
-	for _, dom := range resData {
-		fmt.Println("Domain ", dom.Name.Value)
-		fmt.Println("Avillable ", dom.Name.Available)
-		fmt.Println("Reason ", dom.Reason)
-	}
-	client.Conn.Close() //close connection
 }

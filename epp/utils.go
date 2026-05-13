@@ -7,7 +7,6 @@ import (
 	"fmt"
 	"math"
 	"net"
-	"strings"
 	"time"
 
 	"github.com/al0fayz/epp-pandi-client/frames"
@@ -132,32 +131,7 @@ func EncodeWithTxnID(data interface{}, xmlAttributes []xml.Attr, txnID string) (
 	xmlBytes := xmltree.MarshalIndent(document, "", "\t")
 	xmlBytes = append([]byte(xml.Header), xmlBytes...)
 
-	xmlStr := string(xmlBytes)
-	lines := strings.Split(xmlStr, "\n")
-
-	for i, line := range lines {
-		if i > 0 && len(line) > 0 && line[0] == '<' {
-			lines[i] = "\t" + line
-		}
-	}
-
-	xmlStr = strings.Join(lines, "\n")
-
-	replacer := strings.NewReplacer(
-		"\t\t\t<domain:create", "\t\t<domain:create",
-		"\t\t\t</domain:create>", "\t\t</domain:create>",
-		"\t\t\t\t<domain:", "\t\t\t<domain:",
-		"\t\t\t\t</domain:", "\t\t\t</domain:",
-		"\t\t\t\t\t<domain:", "\t\t\t<domain:",
-		"\t\t\t\t\t</domain:", "\t\t\t</domain:",
-		"\t\t\t\t<domain:hostObj>", "\t\t\t<domain:hostObj>",
-		"\t\t\t\t</domain:hostObj>", "\t\t\t</domain:hostObj>",
-		"\t\t\t\t<domain:pw>", "\t\t\t<domain:pw>",
-		"\t\t\t\t</domain:pw>", "\t\t\t</domain:pw>",
-	)
-	xmlStr = replacer.Replace(xmlStr)
-
-	return []byte(xmlStr), nil
+	return xmlBytes, nil
 }
 
 func injectClientTransactionID(document *xmltree.Element, txnID string) {

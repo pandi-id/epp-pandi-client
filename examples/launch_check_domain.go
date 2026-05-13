@@ -4,54 +4,49 @@ import (
 	"context"
 	"encoding/xml"
 	"fmt"
+	"log"
 
 	"github.com/al0fayz/epp-pandi-client/epp"
 	"github.com/al0fayz/epp-pandi-client/frames"
 )
 
-// LaunchCheckDomain demonstrates a domain claims check during the launch claims phase.
+// LaunchCheckDomain performs a claims check during the launch phase.
 // RFC 8334 Section 3.1: https://www.rfc-editor.org/rfc/rfc8334.html#section-3.1
 //
-// The registry returns a claimKey for each domain that has a TMCH claim.
-// The registrar must present the claims notice to the registrant before proceeding.
-func LaunchCheckDomain() {
-	domainFrame := frames.DomainCheckType{}
-	domainFrame.SetMultiDomain([]string{"example.id", "claimed-brand.id"})
-
-	launchExt := frames.LaunchCheckExtensionType{
+// Returns a claimKey for each domain name that has a TMCH trademark claim.
+// The registrar must present the claims notice to the registrant before proceeding
+// with a claims-phase domain create.
+func LaunchCheckDomain(client *epp.Client) {
+	cmd := &frames.DomainCheckType{}
+	cmd.SetMultiDomain([]string{"example.id", "my-brand.id"})
+	cmd.SetExtension(frames.LaunchCheckExtensionType{
 		Check: frames.LaunchCheck{
 			Type:  "claims",
 			Phase: "claims",
 		},
-	}
-	domainFrame.SetExtension(launchExt)
+	})
 
-	encoded, err := epp.Encode(domainFrame, epp.ClientXMLAttributes())
+	raw, err := client.CheckDomain(context.Background(), cmd)
 	if err != nil {
-		fmt.Println(err)
-		return
+		log.Fatalf("launch check domain: %v", err)
 	}
-	fmt.Println(string(encoded))
 
-	client, err := Login()
-	if err != nil {
-		fmt.Println(err)
-		return
+	var resp frames.Response
+	resp.ResultData = &frames.DomainChekDataType{}
+	resp.Extension = &frames.LaunchCheckDataType{}
+	if err := xml.Unmarshal(raw, &resp); err != nil {
+		log.Fatalf("unmarshal: %v", err)
 	}
-	defer client.Conn.Close()
 
-	resCheck, err := client.CheckDomain(context.Background(), &domainFrame)
-	if err != nil {
-		fmt.Println(err)
-		return
-	}
-	fmt.Println(string(resCheck))
+	fmt.Printf("Result: %d %s\n", resp.Result[0].Code, resp.Result[0].Message)
 
-	response := frames.Response{}
-	if err := xml.Unmarshal(resCheck, &response); err != nil {
-		fmt.Println(err)
-		return
+	ext := resp.Extension.(*frames.LaunchCheckDataType).CheckData
+	fmt.Printf("Phase: %s\n", ext.Phase.Name)
+	for _, cd := range ext.CD {
+		claim := "no claim"
+		if cd.Name.Exists {
+			claim = fmt.Sprintf("claim key: %s", cd.ClaimKey)
+		}
+		fmt.Printf("  %-30s %s\n", cd.Name.Value, claim)
 	}
-	fmt.Println("Code", response.Result[0].Code)
-	fmt.Println("Message", response.Result[0].Message)
 }

@@ -1,5 +1,7 @@
 package frames
 
+import "fmt"
+
 /*
 This package defines all the types used from the RFCs used to implement EPP.
 Types are based of the XSDs based on the RFC but takes no
@@ -18,18 +20,24 @@ const (
 	NameSpaceHost    = "urn:ietf:params:xml:ns:host-1.0"
 )
 
-// AliasToNameSpace space will return the full name sapce for a name space alias.
+// AliasToNameSpace returns the full namespace URI for a known alias, or "" if unknown.
 func AliasToNameSpace(alias string) string {
+	ns, _ := AliasToNameSpaceErr(alias)
+	return ns
+}
+
+// AliasToNameSpaceErr returns the full namespace URI for a known alias.
+// Returns an error for unrecognised aliases to prevent silent XML namespace omissions.
+func AliasToNameSpaceErr(alias string) (string, error) {
 	switch alias {
 	case "contact":
-		return NameSpaceContact
+		return NameSpaceContact, nil
 	case "domain":
-		return NameSpaceDomain
+		return NameSpaceDomain, nil
 	case "host":
-		return NameSpaceHost
+		return NameSpaceHost, nil
 	}
-
-	return ""
+	return "", fmt.Errorf("frames: unknown namespace alias %q", alias)
 }
 
 // Empty returns a non-nil value to use as an empty tag where the tag is defined

@@ -119,6 +119,8 @@ type Client struct {
 	RateLimiter        *rate.Limiter
 	TxnIDGenerator     *TransactionIDGenerator
 	Logger             *zap.Logger
+	LoginVersion       string
+	LoginLanguage      string
 }
 
 func isRetryableError(err error) bool {
@@ -179,8 +181,13 @@ func (client *Client) Connect(addr string) ([]byte, error) {
 	}
 
 	client.TLSConfig.ServerName = host
-	client.TLSConfig.MinVersion = tls.VersionTLS12
+	client.TLSConfig.MinVersion = tls.VersionTLS13
 	client.TLSConfig.InsecureSkipVerify = client.InsecureSkipVerify
+
+	if client.InsecureSkipVerify {
+		client.Logger.Warn("TLS certificate verification is DISABLED — do not use in production",
+			zap.String("addr", addr))
+	}
 
 	ctx, cancel := context.WithTimeout(context.Background(), 10*time.Second)
 	defer cancel()
@@ -374,12 +381,21 @@ func (c *Client) Login(ctx context.Context, username, password string) ([]byte, 
 		return nil, fmt.Errorf("password cannot be empty")
 	}
 
+	version := c.LoginVersion
+	if version == "" {
+		version = "1.0"
+	}
+	language := c.LoginLanguage
+	if language == "" {
+		language = "en"
+	}
+
 	login := frames.Login{
 		ClientID: username,
 		Password: password,
 		Options: frames.LoginOptions{
-			Version:  "1.0",
-			Language: "en",
+			Version:  version,
+			Language: language,
 		},
 		Services: frames.LoginServices{
 			ObjectURI: []string{

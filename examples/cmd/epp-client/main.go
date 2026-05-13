@@ -1,78 +1,85 @@
 package main
 
-import "github.com/al0fayz/epp-pandi-client/examples"
+import (
+	"context"
+	"log"
+
+	"github.com/al0fayz/epp-pandi-client/examples"
+)
 
 func main() {
-	examples.TestConnection()
+	client, err := examples.Login()
+	if err != nil {
+		log.Fatalf("connect: %v", err)
+	}
+	defer func() {
+		client.Logout(context.Background())
+		client.Close()
+	}()
 
-	// ============================================================
-	// Login Examples
-	// ============================================================
-	// examples.ExampleSecureLogin()
-	// examples.ExampleLogin()
-	// examples.ExampleInsecureLogin()
+	// ── Domain Operations (RFC 5731) ─────────────────────────────────────────
 
-	// ============================================================
-	// Contact Operations
-	// ============================================================
+	// examples.CheckDomain(client)           // §3.1.1 — availability check
+	// examples.InfoDomain(client)            // §3.1.2 — domain info
+	// examples.CreateDomain(client)          // §3.2.1 — register domain
+	// examples.CreateDomainWithDNSSEC(client)// §3.2.1 + RFC 5910 — register with DS records
+	// examples.UpdateDomain(client)          // §3.2.5 — add/remove NS, contacts, status
+	// examples.UpdateDomainDNSSEC(client)    // §3.2.5 + RFC 5910 — update DS records
+	// examples.DeleteDomain(client)          // §3.2.2 — delete domain
+	// examples.RenewDomain(client)           // §3.2.3 — extend registration period
+
+	// ── Domain Transfer (RFC 5731 §3.2.4) ───────────────────────────────────
+
+	// examples.TransferDomainRequest(client) // initiate inbound transfer
+	// examples.TransferDomainQuery(client)   // query transfer status
+	// examples.TransferDomainApprove(client) // approve pending transfer (losing registrar)
+	// examples.TransferDomainReject(client)  // reject pending transfer (losing registrar)
+	// examples.TransferDomainCancel(client)  // cancel pending transfer (gaining registrar)
+
+	// ── Domain Restore (RFC 3915) ────────────────────────────────────────────
+
+	// examples.RestoreDomain(client)         // §3.1 — step 1: restore request
+	// examples.RestoreReportDomain(client)   // §3.2 — step 2: restore report
+
+	// ── DNSSEC Info (RFC 5910) ───────────────────────────────────────────────
+
+	// examples.InfoDomainDNSSEC(client)      // §5.1 — info with DNSSEC extension
+
+	// ── Launch Phase (RFC 8334) ──────────────────────────────────────────────
+
+	// examples.LaunchCheckDomain(client)           // §3.1 — claims check
+	// examples.CreateDomainLaunchSunrise(client)   // §3.3 — sunrise create with SMD
+	// examples.CreateDomainLaunchClaims(client)    // §3.3 — claims create with notice
+
+	// ── Poll (RFC 5730 §2.9.2.3) ────────────────────────────────────────────
+
+	// examples.PollRequest(client)           // dequeue next message
+	// examples.PollAck(client, "1548")       // acknowledge message by ID
+
+	// ── Session ──────────────────────────────────────────────────────────────
+
+	// examples.Greeting(client)              // <hello> — re-fetch server greeting
+	// examples.ExampleLogin()                // full connect → login → logout demo
+
+	// ── Contact / Host Operations ────────────────────────────────────────────
+
 	// examples.CheckContact()
 	// examples.CreateContact()
 	// examples.InfoContact()
 	// examples.UpdateContact()
 	// examples.DeleteContact()
 	// examples.TransferContact()
-
-	// ============================================================
-	// Domain Operations
-	// ============================================================
-	// examples.CheckDomain()
-	// examples.InfoDomain()
-	// examples.InfoDomainDnssec()
-	// examples.CreateDomain()
-	// examples.CreateDomainDnssec()
-	// examples.UpdateDomain()
-	// examples.UpdateDomainDnssec()
-	// examples.RenewDomain()
-	// examples.DeleteDomain()
-	// examples.TransferDomain()
-	// examples.TransferDomainQuery()
-	// examples.RestoreDomain()
-	// examples.DeleteDomainByFile()
-
-	// ============================================================
-	// Host Operations
-	// ============================================================
 	// examples.CheckHost()
-	// examples.InfoHost()
 	// examples.CreateHost()
+	// examples.InfoHost()
 	// examples.UpdateHost()
 	// examples.DeleteHost()
 
-	// ============================================================
-	// Poll Operations
-	// ============================================================
-	// examples.PollRequest()
-	// examples.PollAck()
+	// ── Benchmarks ───────────────────────────────────────────────────────────
 
-	// ============================================================
-	// Load Testing & Benchmarks
-	// ============================================================
-	// Basic Load Tests
-	// examples.BenchmarkCheckDomainLight()    // 5 clients × 10 req
-	// examples.BenchmarkCheckDomainMedium()   // 10 clients × 20 req
-	// examples.BenchmarkCheckDomainHeavy()    // 20 clients × 50 req
-	// examples.BenchmarkInfoDomainMedium()    // Info operation test
-	// examples.BenchmarkHelloHeavy()          // Hello operation test
-
-	// Session Pool Load Tests
-	// examples.BenchmarkPoolCheckDomainLight()   // Pool: 2-5 sessions, 10 workers
-	// examples.BenchmarkPoolCheckDomainMedium()  // Pool: 3-10 sessions, 20 workers
-	// examples.BenchmarkPoolCheckDomainHeavy()   // Pool: 5-20 sessions, 50 workers
-	// examples.BenchmarkPoolInfoDomainMedium()   // Pool: Info operation
-	// examples.BenchmarkPoolHelloHeavy()         // Pool: Hello operation
-
-	// Rate Limiting Comparison
-	// examples.CompareRateLimits()            // Compare 10, 50, 100, 200 req/sec
-	// examples.BenchmarkRateLimitLight()      // Light workload rate limit test
-	// examples.BenchmarkRateLimitHeavy()      // Heavy workload rate limit test
+	// examples.BenchmarkCheckDomainLight()
+	// examples.BenchmarkCheckDomainMedium()
+	// examples.BenchmarkCheckDomainHeavy()
+	// examples.BenchmarkPoolCheckDomainMedium()
+	// examples.CompareRateLimits()
 }

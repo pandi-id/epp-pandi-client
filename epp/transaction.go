@@ -27,7 +27,10 @@ func (t *TransactionIDGenerator) Generate() string {
 	count := atomic.AddUint64(&t.counter, 1)
 	timestamp := time.Now().UnixMilli()
 	randomBytes := make([]byte, 4)
-	rand.Read(randomBytes)
+	if _, err := rand.Read(randomBytes); err != nil {
+		// crypto/rand failure is unrecoverable; uniqueness of clTRID is a security requirement.
+		panic(fmt.Sprintf("epp: crypto/rand unavailable: %v", err))
+	}
 	randomHex := hex.EncodeToString(randomBytes)
 
 	return fmt.Sprintf("%s-%d-%d-%s", t.prefix, timestamp, count, randomHex)

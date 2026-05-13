@@ -30,11 +30,20 @@ type DomainCreate struct {
 	AuthInfo   *AuthInfo  `xml:"authInfo,omitempty"`
 }
 
+// PeriodUnit represents valid EPP period unit values.
+// RFC 5731 Section 3.2.1: https://www.rfc-editor.org/rfc/rfc5731.html#section-3.2.1
+type PeriodUnit string
+
+const (
+	PeriodUnitYear  PeriodUnit = "y"
+	PeriodUnitMonth PeriodUnit = "m"
+)
+
 // Period represents the period unit and value.
 // RFC 5731 Section 3.2.1: https://www.rfc-editor.org/rfc/rfc5731.html#section-3.2.1
 type Period struct {
-	Value int    `xml:",chardata"`
-	Unit  string `xml:"unit,attr"`
+	Value int        `xml:",chardata"`
+	Unit  PeriodUnit `xml:"unit,attr"`
 }
 
 // NameServer represents a name server for a domain.

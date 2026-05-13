@@ -1,13 +1,9 @@
 package frames
 
-/**
-Created by Ahmad Ropai <akhmadrofai@gmail.com>
-see https://datatracker.ietf.org/doc/html/rfc5733#section-3.2.5 for more detail
-*/
 // ContactStatusType represents contact status types.
+// RFC 5733 Section 2.2: https://www.rfc-editor.org/rfc/rfc5733.html#section-2.2
 type ContactStatusType string
 
-// Constants representing contact status types.
 const (
 	ContactStatusClientDeleteProhibited   ContactStatusType = "clientDeleteProhibited"
 	ContactStatusClientTransferProhibited ContactStatusType = "clientTransferProhibited"
@@ -24,6 +20,7 @@ const (
 )
 
 // ContactUpdateType represents a contact update command.
+// RFC 5733 Section 3.2.5: https://www.rfc-editor.org/rfc/rfc5733.html#section-3.2.5
 type ContactUpdateType struct {
 	Update ContactUpdate `xml:"urn:ietf:params:xml:ns:contact-1.0 command>update>update"`
 }
@@ -36,87 +33,86 @@ type ContactUpdate struct {
 	Change *ContactChange    `xml:"chg,omitempty"`
 }
 
-// ContactAddRemove represents the fields that holds data to add or remove for a
-// contact.
+// ContactAddRemove represents the fields that holds data to add or remove for a contact.
+// RFC 5733 Section 3.2.5: https://www.rfc-editor.org/rfc/rfc5733.html#section-3.2.5
 type ContactAddRemove struct {
-	Status []ContactStatus `xml:"status"`
+	Status []ContactStatus `xml:"status,omitempty"`
 }
 
 // ContactStatus represents statuses for a contact.
 type ContactStatus struct {
 	Status            string            `xml:",chardata"`
 	ContactStatusType ContactStatusType `xml:"s,attr"`
-	Language          string            `xml:"lang,attr"`
+	Language          string            `xml:"lang,attr,omitempty"`
 }
 
-// ContactChange represents the data that may be changed while updating a
-// contact.
+// ContactChange represents the data that may be changed while updating a contact.
+// RFC 5733 Section 3.2.5: https://www.rfc-editor.org/rfc/rfc5733.html#section-3.2.5
 type ContactChange struct {
 	PostalInfo []PostalInfo `xml:"postalInfo,omitempty"`
 	Voice      E164Type     `xml:"voice,omitempty"`
 	Fax        E164Type     `xml:"fax,omitempty"`
 	Email      string       `xml:"email,omitempty"`
-	AuthInfo   AuthInfo     `xml:"authInfo,omitempty"`
+	AuthInfo   *AuthInfo    `xml:"authInfo,omitempty"`
 	Disclose   *Disclose    `xml:"disclose,omitempty"`
 }
 
-// update
 func (c *ContactUpdateType) SetContactId(id string) {
 	c.Update.Name = id
 }
 
-// change data
-var ChangeData ContactChange
-
 func (c *ContactUpdateType) ChangeAuthInfo(password string) {
-	var Change *ContactChange = &ChangeData
-	Change.AuthInfo.Password = password
-	c.Update.Change = Change
+	if c.Update.Change == nil {
+		c.Update.Change = &ContactChange{}
+	}
+	c.Update.Change.AuthInfo = &AuthInfo{Password: password}
 }
+
 func (c *ContactUpdateType) ChangeEmail(email string) {
-	var Change *ContactChange = &ChangeData
-	Change.Email = email
-	c.Update.Change = Change
+	if c.Update.Change == nil {
+		c.Update.Change = &ContactChange{}
+	}
+	c.Update.Change.Email = email
 }
+
 func (c *ContactUpdateType) ChangeVoice(voice E164Type) {
-	var Change *ContactChange = &ChangeData
-	Change.Voice = voice
-	c.Update.Change = Change
+	if c.Update.Change == nil {
+		c.Update.Change = &ContactChange{}
+	}
+	c.Update.Change.Voice = voice
 }
+
 func (c *ContactUpdateType) ChangeFax(fax E164Type) {
-	var Change *ContactChange = &ChangeData
-	Change.Fax = fax
-	c.Update.Change = Change
+	if c.Update.Change == nil {
+		c.Update.Change = &ContactChange{}
+	}
+	c.Update.Change.Fax = fax
 }
 
-// update postal info
 func (c *ContactUpdateType) ChangePostalInfo(postal PostalInfo) {
-	var Change *ContactChange = &ChangeData
-	Change.PostalInfo = append(c.Update.Change.PostalInfo, postal)
-	c.Update.Change = Change
+	if c.Update.Change == nil {
+		c.Update.Change = &ContactChange{}
+	}
+	c.Update.Change.PostalInfo = append(c.Update.Change.PostalInfo, postal)
 }
 
-// add disclose
 func (c *ContactUpdateType) ChangeDisclose(disclose Disclose) {
-	var Change *ContactChange = &ChangeData
-	Change.Disclose = &disclose
-	c.Update.Change = Change
+	if c.Update.Change == nil {
+		c.Update.Change = &ContactChange{}
+	}
+	c.Update.Change.Disclose = &disclose
 }
-
-//end change data
-
-// add or remove status contact
-var AddStatusContact ContactAddRemove
-var RemoveStatusContact ContactAddRemove
 
 func (c *ContactUpdateType) AddStatus(status ContactStatus) {
-	var StatusContact *ContactAddRemove = &AddStatusContact
-	StatusContact.Status = append(StatusContact.Status, status)
-	c.Update.Add = StatusContact
+	if c.Update.Add == nil {
+		c.Update.Add = &ContactAddRemove{}
+	}
+	c.Update.Add.Status = append(c.Update.Add.Status, status)
 }
 
 func (c *ContactUpdateType) RemoveStatus(status ContactStatus) {
-	var StatusContact *ContactAddRemove = &RemoveStatusContact
-	StatusContact.Status = append(StatusContact.Status, status)
-	c.Update.Remove = StatusContact
+	if c.Update.Remove == nil {
+		c.Update.Remove = &ContactAddRemove{}
+	}
+	c.Update.Remove.Status = append(c.Update.Remove.Status, status)
 }

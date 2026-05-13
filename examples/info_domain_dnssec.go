@@ -4,81 +4,48 @@ import (
 	"context"
 	"encoding/xml"
 	"fmt"
+	"log"
 
+	"github.com/al0fayz/epp-pandi-client/epp"
 	"github.com/al0fayz/epp-pandi-client/frames"
 )
 
-func InfoDomainDnssec() {
-	domain := "bejo5.my.id"
-	domainFrame := frames.DomainInfoType{}
-	domainFrame.SetDomain(domain)
-	client, err := Login()
-	if err != nil {
-		fmt.Println(err)
-	}
-	//info domain
-	resInfo, err := client.InfoDomain(context.Background(), &domainFrame)
-	if err != nil {
-		fmt.Println(err)
-	}
-	//response info domain
-	//print xml
-	fmt.Println(string(resInfo))
+// InfoDomainDNSSEC retrieves domain info along with its DNSSEC extension data.
+// RFC 5731 Section 3.1.2: https://www.rfc-editor.org/rfc/rfc5731.html#section-3.1.2
+// RFC 5910 Section 5.1:   https://www.rfc-editor.org/rfc/rfc5910.html#section-5.1
+func InfoDomainDNSSEC(client *epp.Client) {
+	cmd := &frames.DomainInfoType{}
+	cmd.SetDomain("secureddomain.id")
 
-	response := frames.Response{
-		ResultData: &frames.DomainInfoDataType{},
-		Extension:  &frames.DNSSECExtensionInfoDataType{},
-	}
-	if err := xml.Unmarshal(resInfo, &response); err != nil {
-		fmt.Println(err)
-	}
-	fmt.Println("Code", response.Result[0].Code)
-	fmt.Println("Message", response.Result[0].Message)
-	infoData := response.ResultData.(*frames.DomainInfoDataType).InfoData
-	fmt.Println("Domain", infoData.Name)
-	fmt.Println(infoData.ROID)
-	//status
-	status := infoData.Status
-	for _, st := range status {
-		// fmt.Println(st.Status)
-		fmt.Println(st.DomainStatusType)
-	}
-	//contact
-	contact := infoData.Contact
-	for _, ct := range contact {
-		fmt.Println(ct.Name)
-		fmt.Println(ct.Type)
-	}
-	//registrant
-	fmt.Println(infoData.Registrant)
-	//expire
-	fmt.Println(infoData.ExpireDate)
-	//client id
-	fmt.Println(infoData.ClientID)
-	//host
-	for _, host := range infoData.Host {
-		fmt.Println(host)
-	}
-	//auth
-	fmt.Println(infoData.AuthInfo.Password)
-	//nameserver
-	for _, ns := range infoData.NameServer.HostAttribute {
-		fmt.Println("ns", ns.HostAddress)
-		fmt.Println("ns", ns.HostName)
-	}
-	//hostObjt
-	for _, ho := range infoData.NameServer.HostObject {
-		fmt.Println("host object", ho)
+	raw, err := client.InfoDomain(context.Background(), cmd)
+	if err != nil {
+		log.Fatalf("info domain: %v", err)
 	}
 
-	//dnssec
-	ext := response.Extension.(*frames.DNSSECExtensionInfoDataType).InfoData
-	fmt.Println("MaxSignatureLife :", ext.MaxSignatureLife)
+	var resp frames.Response
+	resp.ResultData = &frames.DomainInfoDataType{}
+	resp.Extension = &frames.DNSSECExtensionInfoDataType{}
+	if err := xml.Unmarshal(raw, &resp); err != nil {
+		log.Fatalf("unmarshal: %v", err)
+	}
+
+	fmt.Printf("Result: %d %s\n", resp.Result[0].Code, resp.Result[0].Message)
+
+	d := resp.ResultData.(*frames.DomainInfoDataType).InfoData
+	fmt.Printf("Domain:  %s\n", d.Name)
+	fmt.Printf("Expires: %v\n", d.ExpireDate)
+
+	ext := resp.Extension.(*frames.DNSSECExtensionInfoDataType).InfoData
+	if ext.MaxSignatureLife > 0 {
+		fmt.Printf("MaxSigLife: %d\n", ext.MaxSignatureLife)
+	}
+	fmt.Printf("DS Records:\n")
 	for _, ds := range ext.DNSSECData {
-		fmt.Println(ds.KeyTag)
-		fmt.Println(ds.Algorithm)
-		fmt.Println(ds.DigestType)
-		fmt.Println(ds.Digest)
+		fmt.Printf("  keyTag=%d alg=%d digestType=%d digest=%s\n",
+			ds.KeyTag, ds.Algorithm, ds.DigestType, ds.Digest)
 	}
-	client.Conn.Close() //close connection
+	for _, kd := range ext.KeyData {
+		fmt.Printf("  flags=%d protocol=%d alg=%d pubKey=%s\n",
+			kd.Flags, kd.Protocol, kd.Algorithm, kd.PublicKey)
+	}
 }

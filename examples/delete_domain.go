@@ -4,33 +4,29 @@ import (
 	"context"
 	"encoding/xml"
 	"fmt"
+	"log"
 
+	"github.com/al0fayz/epp-pandi-client/epp"
 	"github.com/al0fayz/epp-pandi-client/frames"
 )
 
-func DeleteDomain() {
-	domainFrame := frames.DomainDeleteType{}
-	domainFrame.SetDomain("bejo1.my.id")
-	//login
-	client, err := Login()
-	if err != nil {
-		fmt.Println(err)
-	}
-	//delete domain
-	resDelete, err := client.DeleteDomain(context.Background(), &domainFrame)
-	if err != nil {
-		fmt.Println(err)
-	}
-	//response delete
-	//print xml
-	fmt.Println(string(resDelete))
-	response := frames.Response{}
-	if err := xml.Unmarshal(resDelete, &response); err != nil {
-		fmt.Println(err)
-	}
-	fmt.Println("Code", response.Result[0].Code)
-	fmt.Println("Message", response.Result[0].Message)
+// DeleteDomain submits a domain delete request.
+// RFC 5731 Section 3.2.2: https://www.rfc-editor.org/rfc/rfc5731.html#section-3.2.2
+//
+// Note: deletion may not be immediate; the domain typically enters a
+// pendingDelete / redemptionPeriod grace period per RFC 3915.
+func DeleteDomain(client *epp.Client) {
+	cmd := &frames.DomainDeleteType{}
+	cmd.SetDomain("example.id")
 
-	//close connection
-	client.Conn.Close()
+	raw, err := client.DeleteDomain(context.Background(), cmd)
+	if err != nil {
+		log.Fatalf("delete domain: %v", err)
+	}
+
+	var resp frames.Response
+	if err := xml.Unmarshal(raw, &resp); err != nil {
+		log.Fatalf("unmarshal: %v", err)
+	}
+	fmt.Printf("Result: %d %s\n", resp.Result[0].Code, resp.Result[0].Message)
 }

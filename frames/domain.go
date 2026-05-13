@@ -109,16 +109,31 @@ func (d *DomainDeleteType) SetDomain(domain string) {
 	d.Delete.Name = domain
 }
 
+// TransferOp represents valid EPP transfer operation values.
+// RFC 5731 Section 3.2.4: https://www.rfc-editor.org/rfc/rfc5731.html#section-3.2.4
+type TransferOp string
+
+const (
+	TransferOpRequest TransferOp = "request"
+	TransferOpQuery   TransferOp = "query"
+	TransferOpApprove TransferOp = "approve"
+	TransferOpReject  TransferOp = "reject"
+	TransferOpCancel  TransferOp = "cancel"
+)
+
 /**
 TRANSFER DOMAIN
 */
-// DomainTransferType implements extension for transfer from domain-1.0.
+// DomainTransferTypeCommand implements extension for transfer from domain-1.0.
+// RFC 5731 Section 3.2.4: https://www.rfc-editor.org/rfc/rfc5731.html#section-3.2.4
 type DomainTransferTypeCommand struct {
 	Command DomainTransferType `xml:"command>transfer"`
 }
+
+// DomainTransferType wraps the domain transfer element with its op attribute.
 type DomainTransferType struct {
 	Transfer  DomainTransfer `xml:"urn:ietf:params:xml:ns:domain-1.0 transfer"`
-	Operation string         `xml:"op,attr"`
+	Operation TransferOp     `xml:"op,attr"`
 }
 
 // DomainTransfer represents a domain transfer command.
@@ -140,6 +155,6 @@ func (d *DomainTransferTypeCommand) SetAuthInfo(password string) {
 func (d *DomainTransferTypeCommand) SetPeriod(period Period) {
 	d.Command.Transfer.Period = period
 }
-func (d *DomainTransferTypeCommand) SetOpertaion(op string) {
+func (d *DomainTransferTypeCommand) SetOperation(op TransferOp) {
 	d.Command.Operation = op
 }

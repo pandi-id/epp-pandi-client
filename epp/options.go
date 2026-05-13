@@ -111,12 +111,33 @@ func WithLogger(logger *zap.Logger) ClientOption {
 	}
 }
 
+// WithLoginVersion sets the EPP protocol version sent in the login command.
+// Defaults to "1.0" per RFC 5730. Only change when a registry requires a specific version.
+func WithLoginVersion(version string) ClientOption {
+	return func(c *Client) error {
+		c.LoginVersion = version
+		return nil
+	}
+}
+
+// WithLoginLanguage sets the language tag sent in the login command.
+// RFC 5730 Section 2.9.1.1: https://www.rfc-editor.org/rfc/rfc5730.html#section-2.9.1.1
+// Defaults to "en". Use an RFC 5646 language tag (e.g. "id" for Indonesian).
+func WithLoginLanguage(lang string) ClientOption {
+	return func(c *Client) error {
+		c.LoginLanguage = lang
+		return nil
+	}
+}
+
 // NewClient creates a new EPP client with the specified options.
 func NewClient(opts ...ClientOption) (*Client, error) {
 	client := &Client{
-		MaxRetries: 3,
-		RetryDelay: 1 * time.Second,
-		Logger:     zap.NewNop(),
+		MaxRetries:    3,
+		RetryDelay:    1 * time.Second,
+		Logger:        zap.NewNop(),
+		LoginVersion:  "1.0",
+		LoginLanguage: "en",
 	}
 
 	for _, opt := range opts {

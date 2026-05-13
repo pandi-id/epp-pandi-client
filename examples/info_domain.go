@@ -4,70 +4,67 @@ import (
 	"context"
 	"encoding/xml"
 	"fmt"
+	"log"
 
+	"github.com/al0fayz/epp-pandi-client/epp"
 	"github.com/al0fayz/epp-pandi-client/frames"
 )
 
-func InfoDomain() {
-	domain := "bejo.my.id"
-	domainFrame := frames.DomainInfoType{}
-	domainFrame.SetDomain(domain)
-	client, err := Login()
-	if err != nil {
-		fmt.Println(err)
-	}
-	//info domain
-	resInfo, err := client.InfoDomain(context.Background(), &domainFrame)
-	if err != nil {
-		fmt.Println(err)
-	}
-	//response info domain
-	//print xml
-	// fmt.Println(string(resInfo))
+// InfoDomain retrieves detailed information about a domain object.
+// RFC 5731 Section 3.1.2: https://www.rfc-editor.org/rfc/rfc5731.html#section-3.1.2
+func InfoDomain(client *epp.Client) {
+	cmd := &frames.DomainInfoType{}
+	cmd.SetDomain("example.id")
 
-	response := frames.Response{
-		ResultData: &frames.DomainInfoDataType{},
+	raw, err := client.InfoDomain(context.Background(), cmd)
+	if err != nil {
+		log.Fatalf("info domain: %v", err)
 	}
-	if err := xml.Unmarshal(resInfo, &response); err != nil {
-		fmt.Println(err)
+
+	var resp frames.Response
+	resp.ResultData = &frames.DomainInfoDataType{}
+	if err := xml.Unmarshal(raw, &resp); err != nil {
+		log.Fatalf("unmarshal: %v", err)
 	}
-	fmt.Println("Code", response.Result[0].Code)
-	fmt.Println("Message", response.Result[0].Message)
-	infoData := response.ResultData.(*frames.DomainInfoDataType).InfoData
-	fmt.Println("Domain", infoData.Name)
-	fmt.Println(infoData.ROID)
-	//status
-	status := infoData.Status
-	for _, st := range status {
-		// fmt.Println(st.Status)
-		fmt.Println(st.DomainStatusType)
+
+	fmt.Printf("Result: %d %s\n", resp.Result[0].Code, resp.Result[0].Message)
+
+	d := resp.ResultData.(*frames.DomainInfoDataType).InfoData
+	fmt.Printf("Name:       %s\n", d.Name)
+	fmt.Printf("ROID:       %s\n", d.ROID)
+	fmt.Printf("Registrant: %s\n", d.Registrant)
+	fmt.Printf("Client ID:  %s\n", d.ClientID)
+	if d.CreateDate != nil {
+		fmt.Printf("Created:    %s\n", d.CreateDate.Format("2006-01-02"))
 	}
-	//contact
-	contact := infoData.Contact
-	for _, ct := range contact {
-		fmt.Println(ct.Name)
-		fmt.Println(ct.Type)
+	if d.ExpireDate != nil {
+		fmt.Printf("Expires:    %s\n", d.ExpireDate.Format("2006-01-02"))
 	}
-	//registrant
-	fmt.Println(infoData.Registrant)
-	//expire
-	fmt.Println(infoData.ExpireDate)
-	//client id
-	fmt.Println(infoData.ClientID)
-	//host
-	for _, host := range infoData.Host {
-		fmt.Println(host)
+	if d.UpdateDate != nil {
+		fmt.Printf("Updated:    %s\n", d.UpdateDate.Format("2006-01-02"))
 	}
-	//auth
-	fmt.Println(infoData.AuthInfo.Password)
-	//nameserver
-	for _, ns := range infoData.NameServer.HostAttribute {
-		fmt.Println("ns", ns.HostAddress)
-		fmt.Println("ns", ns.HostName)
+
+	fmt.Printf("Status:\n")
+	for _, s := range d.Status {
+		fmt.Printf("  %s\n", s.DomainStatusType)
 	}
-	//hostObjt
-	for _, ho := range infoData.NameServer.HostObject {
-		fmt.Println("host object", ho)
+
+	fmt.Printf("Contacts:\n")
+	for _, c := range d.Contact {
+		fmt.Printf("  %-8s %s\n", c.Type, c.Name)
 	}
-	client.Conn.Close() //close connection
+
+	if d.NameServer != nil {
+		fmt.Printf("Nameservers:\n")
+		for _, ho := range d.NameServer.HostObject {
+			fmt.Printf("  %s\n", ho)
+		}
+		for _, ha := range d.NameServer.HostAttribute {
+			fmt.Printf("  %s", ha.HostName)
+			for _, addr := range ha.HostAddress {
+				fmt.Printf(" [%s]", addr.Address)
+			}
+			fmt.Println()
+		}
+	}
 }

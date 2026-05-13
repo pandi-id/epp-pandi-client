@@ -1,5 +1,7 @@
 package frames
 
+import "fmt"
+
 // Name space constant for the extension.
 const (
 	NameSpaceDNSSEC10 = "urn:ietf:params:xml:ns:secDNS-1.0"
@@ -22,10 +24,34 @@ type DNSSECExtensionInfoDataType struct {
 }
 
 // DNSSECOrKeyData represents DNSSEC data or key data.
+// RFC 5910 Section 2.2: https://www.rfc-editor.org/rfc/rfc5910.html#section-2.2
+//
+// Either DNSSECData (dsData) or KeyData (keyData) must be populated, but not both.
+// Use NewDNSSECDataSet or NewKeyDataSet to construct a valid value.
 type DNSSECOrKeyData struct {
 	MaxSignatureLife int             `xml:"maxSigLife,omitempty"`
-	DNSSECData       []DNSSEC        `xml:"dsData"`
-	KeyData          []DNSSECKeyData `xml:"keyData"`
+	DNSSECData       []DNSSEC        `xml:"dsData,omitempty"`
+	KeyData          []DNSSECKeyData `xml:"keyData,omitempty"`
+}
+
+// NewDNSSECDataSet constructs a DNSSECOrKeyData using DS records.
+// RFC 5910 Section 2.2: https://www.rfc-editor.org/rfc/rfc5910.html#section-2.2
+func NewDNSSECDataSet(records ...DNSSEC) DNSSECOrKeyData {
+	return DNSSECOrKeyData{DNSSECData: records}
+}
+
+// NewKeyDataSet constructs a DNSSECOrKeyData using key records.
+// RFC 5910 Section 2.2: https://www.rfc-editor.org/rfc/rfc5910.html#section-2.2
+func NewKeyDataSet(keys ...DNSSECKeyData) DNSSECOrKeyData {
+	return DNSSECOrKeyData{KeyData: keys}
+}
+
+// Validate returns an error if both dsData and keyData are populated (mutually exclusive per RFC 5910).
+func (d DNSSECOrKeyData) Validate() error {
+	if len(d.DNSSECData) > 0 && len(d.KeyData) > 0 {
+		return fmt.Errorf("secDNS: dsData and keyData are mutually exclusive per RFC 5910 Section 2.2")
+	}
+	return nil
 }
 
 // DNSSECExtensionUpdate implements extension for update from secDNS-1.1

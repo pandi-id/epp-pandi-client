@@ -1,27 +1,19 @@
 package examples
 
 import (
-	"crypto/tls"
+	"context"
 	"fmt"
-	"net"
+	"log"
 
 	"github.com/al0fayz/epp-pandi-client/epp"
 )
 
-func Greeting() {
-	host := HOST
-	port := PORT
-	url := net.JoinHostPort(host, port)
-	client := &epp.Client{
-		TLSConfig: &tls.Config{
-			InsecureSkipVerify: true,
-		},
-	}
-	greeting, err := client.Connect(url)
+// Greeting sends an EPP <hello> command and prints the server greeting.
+// RFC 5730 Section 2.4: https://www.rfc-editor.org/rfc/rfc5730.html#section-2.4
+func Greeting(client *epp.Client) {
+	raw, err := client.Hello(context.Background())
 	if err != nil {
-		fmt.Println(err)
+		log.Fatalf("hello: %v", err)
 	}
-	//response greeting
-	fmt.Println(string(greeting))
-	client.Conn.Close()
+	fmt.Printf("Server greeting:\n%s\n", raw)
 }

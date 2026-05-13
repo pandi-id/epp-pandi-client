@@ -35,10 +35,19 @@ type RgpType struct {
 	Restore Restore `xml:"restore"`
 }
 
+// RestoreOp represents valid RGP restore operation values.
+// RFC 3915 Section 3: https://www.rfc-editor.org/rfc/rfc3915.html#section-3
+type RestoreOp string
+
+const (
+	RestoreOpRequest RestoreOp = "request"
+	RestoreOpReport  RestoreOp = "report"
+)
+
 // Restore represents the <rgp:restore> element with an op attribute.
-// Op must be "request" for step 1 or "report" for step 2.
+// Op must be RestoreOpRequest for step 1 or RestoreOpReport for step 2.
 type Restore struct {
-	Op     string            `xml:"op,attr"`
+	Op     RestoreOp         `xml:"op,attr"`
 	Report *RgpRestoreReport `xml:"report,omitempty"`
 }
 
@@ -81,7 +90,7 @@ type RgpReportUpdateType struct {
 // Required fields: PreData, PostData, DeleteTime, RestoreTime, RestoreReason, Statements.
 // Optional: Other (free-form field for additional info).
 type RgpRestoreReport struct {
-	Op            string   `xml:"op,attr"`
+	Op            RestoreOp `xml:"op,attr"`
 	PreData       string   `xml:"preData"`
 	PostData      string   `xml:"postData"`
 	DeleteTime    string   `xml:"delTime"`
