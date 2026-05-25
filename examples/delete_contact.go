@@ -5,34 +5,28 @@ import (
 	"encoding/xml"
 	"fmt"
 
+	"github.com/al0fayz/epp-pandi-client/epp"
 	"github.com/al0fayz/epp-pandi-client/frames"
 )
 
-func DeleteContact() {
-	contactFrame := frames.ContactDeleteType{}
-	contactFrame.SetContactId("hello123s")
-	//login
-	client, err := Login()
-	if err != nil {
-		fmt.Println(err)
-	}
-	//delete
-	resDelete, err := client.DeleteContact(context.Background(), &contactFrame)
-	if err != nil {
-		fmt.Println(err)
-	}
-	//response delete
-	//print xml
-	// fmt.Println(string(resDelete))
+// DeleteContact permanently removes a contact object.
+// RFC 5733 Section 3.2.2: https://www.rfc-editor.org/rfc/rfc5733.html#section-3.2.2
+func DeleteContact(client *epp.Client) {
+	frame := &frames.ContactDeleteType{}
+	frame.SetContactId("example-123456")
 
-	response := frames.Response{}
-	if err := xml.Unmarshal(resDelete, &response); err != nil {
-		fmt.Println(err)
+	raw, err := client.DeleteContact(context.Background(), frame)
+	if err != nil {
+		fmt.Printf("DeleteContact error: %v\n", err)
+		return
 	}
-	//print
-	fmt.Println("code is", response.Result[0].Code)
-	fmt.Println("Message ", response.Result[0].Message)
 
-	//close connection
-	client.Conn.Close()
+	resp := &frames.Response{}
+	if err := xml.Unmarshal(raw, resp); err != nil {
+		fmt.Printf("unmarshal error: %v\n", err)
+		return
+	}
+
+	fmt.Printf("Result Code    : %d\n", resp.Result[0].Code)
+	fmt.Printf("Result Message : %s\n", resp.Result[0].Message)
 }

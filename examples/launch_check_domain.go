@@ -4,7 +4,6 @@ import (
 	"context"
 	"encoding/xml"
 	"fmt"
-	"log"
 
 	"github.com/al0fayz/epp-pandi-client/epp"
 	"github.com/al0fayz/epp-pandi-client/frames"
@@ -17,36 +16,41 @@ import (
 // The registrar must present the claims notice to the registrant before proceeding
 // with a claims-phase domain create.
 func LaunchCheckDomain(client *epp.Client) {
-	cmd := &frames.DomainCheckType{}
-	cmd.SetMultiDomain([]string{"example.id", "my-brand.id"})
-	cmd.SetExtension(frames.LaunchCheckExtensionType{
+	frame := &frames.DomainCheckType{}
+	frame.SetMultiDomain([]string{"example.id", "my-brand.id"})
+	frame.SetExtension(frames.LaunchCheckExtensionType{
 		Check: frames.LaunchCheck{
 			Type:  "claims",
 			Phase: "claims",
 		},
 	})
 
-	raw, err := client.CheckDomain(context.Background(), cmd)
+	raw, err := client.CheckDomain(context.Background(), frame)
 	if err != nil {
-		log.Fatalf("launch check domain: %v", err)
+		fmt.Printf("LaunchCheckDomain error: %v\n", err)
+		return
 	}
 
-	var resp frames.Response
-	resp.ResultData = &frames.DomainChekDataType{}
-	resp.Extension = &frames.LaunchCheckDataType{}
-	if err := xml.Unmarshal(raw, &resp); err != nil {
-		log.Fatalf("unmarshal: %v", err)
+	resp := &frames.Response{
+		ResultData: &frames.DomainChekDataType{},
+		Extension:  &frames.LaunchCheckDataType{},
+	}
+	if err := xml.Unmarshal(raw, resp); err != nil {
+		fmt.Printf("unmarshal error: %v\n", err)
+		return
 	}
 
-	fmt.Printf("Result: %d %s\n", resp.Result[0].Code, resp.Result[0].Message)
+	fmt.Printf("Result Code    : %d\n", resp.Result[0].Code)
+	fmt.Printf("Result Message : %s\n", resp.Result[0].Message)
 
 	ext := resp.Extension.(*frames.LaunchCheckDataType).CheckData
-	fmt.Printf("Phase: %s\n", ext.Phase.Name)
+	fmt.Printf("Launch Phase   : %s\n", ext.Phase.Name)
+
 	for _, cd := range ext.CD {
-		claim := "no claim"
 		if cd.Name.Exists {
-			claim = fmt.Sprintf("claim key: %s", cd.ClaimKey)
+			fmt.Printf("  %-30s has claim — key: %s\n", cd.Name.Value, cd.ClaimKey)
+		} else {
+			fmt.Printf("  %-30s no claim\n", cd.Name.Value)
 		}
-		fmt.Printf("  %-30s %s\n", cd.Name.Value, claim)
 	}
 }

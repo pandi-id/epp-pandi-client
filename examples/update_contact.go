@@ -1,104 +1,60 @@
 package examples
 
 import (
+	"context"
+	"encoding/xml"
 	"fmt"
 
-	"github.com/al0fayz/epp-pandi-client/frames"
-
 	"github.com/al0fayz/epp-pandi-client/epp"
+	"github.com/al0fayz/epp-pandi-client/frames"
 )
 
-func UpdateContact() {
-	contactFrame := frames.ContactUpdateType{}
-	contactFrame.SetContactId("example-123456")
-	//change data
-	//change voice
-	voice := frames.E164Type{
-		Value: "+62.87804650415",
-	}
-	contactFrame.ChangeVoice(voice)
-	//add fax
-	fax := frames.E164Type{
-		Value: "+62.87804650415",
-	}
-	contactFrame.ChangeFax(fax)
-	//add address
-	postalInfo := frames.PostalInfo{
-		Name:         "alfa code",
-		Organization: "pandi",
-		Type:         frames.PostalInfoInternational, //this default value == int
-		// Type: frames.PostalInfoLocal, //this local == loc
+// UpdateContact modifies the attributes of an existing contact object.
+// RFC 5733 Section 3.2.5: https://www.rfc-editor.org/rfc/rfc5733.html#section-3.2.5
+func UpdateContact(client *epp.Client) {
+	frame := &frames.ContactUpdateType{}
+	frame.SetContactId("example-123456")
+
+	// Change mutable fields
+	frame.ChangeVoice(frames.E164Type{Value: "+62.87804650415"})
+	frame.ChangeFax(frames.E164Type{Value: "+62.87804650415"})
+	frame.ChangeEmail("newemail@example.com")
+	frame.ChangeAuthInfo("newpassword123")
+	frame.ChangePostalInfo(frames.PostalInfo{
+		Name:         "Alfa Code Updated",
+		Organization: "PANDI",
+		Type:         frames.PostalInfoInternational,
 		Address: frames.Address{
-			//required
-			City:        "indonesia",
-			CountryCode: "ID",
-			//optional
+			City:          "Bandung",
+			CountryCode:   "ID",
 			StateProvince: "Jawa Barat",
-			PostalCode:    "123456",
-			Street: []string{
-				"jln satu langkah",
-				"rt 01 rw 02",
-			},
+			PostalCode:    "40111",
+			Street:        []string{"Jln. Baru No. 10"},
 		},
-	}
-	contactFrame.ChangePostalInfo(postalInfo)
+	})
 
-	contactFrame.ChangeAuthInfo("pandi123")
-	contactFrame.ChangeEmail("alfa@me.com")
+	// Add / remove status flags (optional)
+	frame.AddStatus(frames.ContactStatus{
+		Status:            "ok",
+		ContactStatusType: frames.ContactStatusOk,
+	})
+	frame.RemoveStatus(frames.ContactStatus{
+		Status:            "clientDeleteProhibited",
+		ContactStatusType: frames.ContactStatusClientDeleteProhibited,
+	})
 
-	//OPTIONAL
-	//add disclose (optional)
-	// disclose := frames.Disclose{
-	// 	Email: false,
-	// 	Voice: true,
-	// }
-	// contactFrame.ChangeDisclose(disclose)
-	//end change data
-
-	//add status
-	status := frames.ContactStatus{}
-	status.Status = "ok"
-	status.ContactStatusType = frames.ContactStatusOk
-	contactFrame.AddStatus(status)
-
-	//remove status
-	removeStatus := frames.ContactStatus{}
-	removeStatus.Status = "clientDeleteProhibited"
-	removeStatus.ContactStatusType = frames.ContactStatusClientDeleteProhibited
-	contactFrame.RemoveStatus(removeStatus)
-	//END OPTIONAL
-
-	//print xml command update contact
-	encoded, err := epp.Encode(contactFrame, epp.ClientXMLAttributes())
+	raw, err := client.UpdateContact(context.Background(), frame)
 	if err != nil {
-		fmt.Println(err)
+		fmt.Printf("UpdateContact error: %v\n", err)
+		return
 	}
-	fmt.Println(string(encoded))
 
-	//login
-	// client, err := Login()
-	// if err != nil {
-	// 	fmt.Println(err)
-	// }
-	// //update contact
-	// resUpdate, err := client.UpdateContact(context.Background(), &contactFrame)
-	// if err != nil {
-	// 	fmt.Println(err)
-	// }
-	// //response update
-	// //print xml
-	// fmt.Println(string(resUpdate))
+	resp := &frames.Response{}
+	if err := xml.Unmarshal(raw, resp); err != nil {
+		fmt.Printf("unmarshal error: %v\n", err)
+		return
+	}
 
-	// response := frames.Response{}
-
-	// if err := xml.Unmarshal(resUpdate, &response); err != nil {
-	// 	fmt.Println(err)
-	// }
-
-	// //print
-	// fmt.Println("code is", response.Result[0].Code)
-	// fmt.Println("Message ", response.Result[0].Message)
-
-	// //close connection
-	// client.Conn.Close()
+	fmt.Printf("Result Code    : %d\n", resp.Result[0].Code)
+	fmt.Printf("Result Message : %s\n", resp.Result[0].Message)
 }

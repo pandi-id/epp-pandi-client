@@ -5,59 +5,44 @@ import (
 	"encoding/xml"
 	"fmt"
 
-	"github.com/al0fayz/epp-pandi-client/frames"
-
 	"github.com/al0fayz/epp-pandi-client/epp"
+	"github.com/al0fayz/epp-pandi-client/frames"
 )
 
-func TransferContact() {
-	contactFrame := frames.ContactTransferType{
+// TransferContact requests a transfer of a contact object to the requesting registrar.
+// RFC 5733 Section 3.2.4: https://www.rfc-editor.org/rfc/rfc5733.html#section-3.2.4
+func TransferContact(client *epp.Client) {
+	frame := &frames.ContactTransferType{
 		Transfer: frames.ContactTransfer{
-			Name: "hello123s", //contact id
+			Name: "hello123s",
 			AuthInfo: frames.AuthInfo{
 				Password: "pandi123",
 			},
 		},
 	}
-	//print xml command create domain
-	encoded, err := epp.Encode(contactFrame, epp.ClientXMLAttributes())
-	if err != nil {
-		fmt.Println(err)
-	}
-	fmt.Println(string(encoded))
 
-	//login
-	client, err := Login()
+	raw, err := client.TransferContact(context.Background(), frame)
 	if err != nil {
-		fmt.Println(err)
+		fmt.Printf("TransferContact error: %v\n", err)
+		return
 	}
-	//update contact
-	resUpdate, err := client.TransferContact(context.Background(), &contactFrame)
-	if err != nil {
-		fmt.Println(err)
-	}
-	//response update
-	//print xml
-	fmt.Println(string(resUpdate))
 
-	response := frames.Response{
+	resp := &frames.Response{
 		ResultData: &frames.ContactTransferDataType{},
 	}
-
-	if err := xml.Unmarshal(resUpdate, &response); err != nil {
-		fmt.Println(err)
+	if err := xml.Unmarshal(raw, resp); err != nil {
+		fmt.Printf("unmarshal error: %v\n", err)
+		return
 	}
 
-	//print
-	fmt.Println("code is", response.Result[0].Code)
-	fmt.Println("Message ", response.Result[0].Message)
+	fmt.Printf("Result Code    : %d\n", resp.Result[0].Code)
+	fmt.Printf("Result Message : %s\n", resp.Result[0].Message)
 
-	transferData := response.ResultData.(*frames.ContactTransferDataType).TransferData
-	fmt.Println(transferData.Name)
-	fmt.Println(transferData.TransferStatus)
-	fmt.Println(transferData.RequestingDate)
-	fmt.Println(transferData.RequestingID)
-
-	//close connection
-	client.Conn.Close()
+	d := resp.ResultData.(*frames.ContactTransferDataType).TransferData
+	fmt.Printf("Contact ID     : %s\n", d.Name)
+	fmt.Printf("Transfer Status: %s\n", d.TransferStatus)
+	fmt.Printf("Requesting ID  : %s\n", d.RequestingID)
+	fmt.Printf("Requesting Date: %s\n", d.RequestingDate.Format("2006-01-02T15:04:05Z"))
+	fmt.Printf("Acting ID      : %s\n", d.ActingID)
+	fmt.Printf("Acting Date    : %s\n", d.ActingDate.Format("2006-01-02T15:04:05Z"))
 }

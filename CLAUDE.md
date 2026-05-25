@@ -6,6 +6,8 @@ This file provides guidance to Claude Code (claude.ai/code) when working with co
 
 Go library implementing EPP (Extensible Provisioning Protocol) for PANDI (Indonesian Domain Registry). Implements RFC 5730–5734 and RFC 5910 (DNSSEC). This is a **client library only** — no server or HTTP layer.
 
+Module path: `github.com/al0fayz/epp-pandi-client`
+
 ## Commands
 
 ```bash
@@ -42,19 +44,22 @@ EPP_HOST, EPP_PORT, EPP_USERNAME, EPP_PASSWORD, EPP_CERT_PATH, EPP_KEY_PATH, EPP
 ### Package Layout
 
 - **`epp/`** — Core client. `Client` struct handles TLS connection, authentication, session management, rate limiting, and all EPP command dispatch. Key files:
-  - `conn.go` — TLS dial, `Connect()`, `Login()`, `Logout()`
+  - `conn.go` — `Client` struct, TLS dial, `Connect()`, `Login()`, `Logout()`, `Send()`, `SendWithRetry()`
+  - `options.go` — `NewClient(opts ...ClientOption)` functional-options constructor
   - `domain.go`, `contact.go`, `host.go`, `poll.go` — Command implementations
   - `pool.go` — `SessionPool` (min/max sessions, keep-alive)
   - `interfaces.go` — `FullEPPClient` composite interface (use this for mocking/DI)
   - `builder.go` — Fluent builder for domain creation
   - `ratelimit.go` — `golang.org/x/time/rate` integration
+  - `certloader.go` — Certificate hot-reload via `GetClientCertificate`
+  - `transaction.go` — `TransactionIDGenerator` (prefix-timestamp-counter-random)
   - `keepalive.go`, `shutdown.go` — Lifecycle management
 
 - **`frames/`** — XML data structures for every EPP command and response. Types map directly to EPP XML elements via struct tags. Extensions (DNSSEC, Launch, RGP, IIS/TMCH) each have their own file.
 
 - **`examples/`** — Runnable usage examples and benchmark suites. `config.go` loads `.env` via `godotenv`. Not imported by `epp/` or `frames/`.
 
-- **`test/`** — Integration tests against a real EPP server.
+- **`test/`** — Integration tests against a real EPP server. Golden XML fixtures used by unit tests live in `test/testdata/golden/`.
 
 - **`xml/`** — Raw XML command/response templates for reference.
 
@@ -67,9 +72,40 @@ Caller → frames.XxxType struct → Client.CommandName(ctx, &frame) → XML mar
 
 All command methods return `([]byte, error)` — callers unmarshal the raw XML response using the `frames.ResponseXxx` types.
 
+### Client Construction
+
+Use `NewClient` with functional options — never construct `Client` directly:
+
+```go
+client, err := epp.NewClient(
+    epp.WithStaticCertificate(certPath, keyPath),
+    epp.WithInsecureSkipVerify(false),
+    epp.WithRetry(3, time.Second),
+    epp.WithRateLimit(10, 20),
+    epp.WithTransactionID("MYPREFIX"),
+    epp.WithDebug(true),
+)
+greeting, err := client.Connect("epp.example.id:700")
+resp, err := client.Login(ctx, username, password)
+```
+
 ### Session Pool
 
-`SessionPool` maintains a pool of authenticated `Client` connections. Use `pool.Get(ctx)` / `pool.Put(client)` for concurrent workloads instead of a single shared `Client`.
+`SessionPool` maintains a pool of authenticated `Client` connections. Use `Acquire(ctx)` / `session.Release()` for concurrent workloads instead of a single shared `Client`:
+
+```go
+pool, err := epp.NewSessionPool(addr, user, pass, epp.PoolConfig{
+    MinSessions: 2,
+    MaxSessions: 10,
+}, opts...)
+session, err := pool.Acquire(ctx)
+defer session.Release()
+// use session.Client
+```
+
+### Golden Test Files
+
+Unit tests in `epp/golden_test.go` validate XML parsing against fixtures in `test/testdata/golden/*.xml`. When adding new response parsing, add a corresponding golden file there.
 
 ## RFC Commenting Standard (MANDATORY)
 
@@ -99,5 +135,6 @@ When adding new EPP functionality:
 - [ ] Core function in `epp/` with RFC comment
 - [ ] Frame type in `frames/` with RFC comment
 - [ ] Unit test in `epp/*_test.go`
+- [ ] Golden fixture in `test/testdata/golden/` if parsing new response types
 - [ ] Usage example in `examples/`
 - [ ] Document any PANDI-specific deviation

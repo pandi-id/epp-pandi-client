@@ -4,7 +4,6 @@ import (
 	"context"
 	"encoding/xml"
 	"fmt"
-	"log"
 
 	"github.com/al0fayz/epp-pandi-client/epp"
 	"github.com/al0fayz/epp-pandi-client/frames"
@@ -14,11 +13,11 @@ import (
 // statuses, and change registrant or authInfo.
 // RFC 5731 Section 3.2.5: https://www.rfc-editor.org/rfc/rfc5731.html#section-3.2.5
 func UpdateDomain(client *epp.Client) {
-	cmd := &frames.DomainUpdateType{}
-	cmd.SetDomain("example.id")
+	frame := &frames.DomainUpdateType{}
+	frame.SetDomain("example.id")
 
 	// Add nameservers and a new admin contact, and set clientHold status.
-	cmd.AddData(frames.DomainAddRemove{
+	frame.AddData(frames.DomainAddRemove{
 		NameServer: frames.NameServer{
 			HostObject: []string{"ns3.example.id", "ns4.example.id"},
 		},
@@ -31,7 +30,7 @@ func UpdateDomain(client *epp.Client) {
 	})
 
 	// Remove old nameservers and the previous admin contact.
-	cmd.RemoveData(frames.DomainAddRemove{
+	frame.RemoveData(frames.DomainAddRemove{
 		NameServer: frames.NameServer{
 			HostObject: []string{"ns1.example.id", "ns2.example.id"},
 		},
@@ -41,30 +40,34 @@ func UpdateDomain(client *epp.Client) {
 	})
 
 	// Change registrant and rotate authInfo.
-	cmd.ChangeData(frames.DomainChange{
+	frame.ChangeData(frames.DomainChange{
 		Registrant: "contact-reg-002",
 		AuthInfo:   &frames.AuthInfo{Password: "n3wP@ss!"},
 	})
 
-	raw, err := client.UpdateDomain(context.Background(), cmd)
+	raw, err := client.UpdateDomain(context.Background(), frame)
 	if err != nil {
-		log.Fatalf("update domain: %v", err)
+		fmt.Printf("UpdateDomain error: %v\n", err)
+		return
 	}
 
-	var resp frames.Response
-	if err := xml.Unmarshal(raw, &resp); err != nil {
-		log.Fatalf("unmarshal: %v", err)
+	resp := &frames.Response{}
+	if err := xml.Unmarshal(raw, resp); err != nil {
+		fmt.Printf("unmarshal error: %v\n", err)
+		return
 	}
-	fmt.Printf("Result: %d %s\n", resp.Result[0].Code, resp.Result[0].Message)
+
+	fmt.Printf("Result Code    : %d\n", resp.Result[0].Code)
+	fmt.Printf("Result Message : %s\n", resp.Result[0].Message)
 }
 
 // UpdateDomainDNSSEC updates the DNSSEC delegation signer records for a domain.
 // RFC 5910 Section 5.3: https://www.rfc-editor.org/rfc/rfc5910.html#section-5.3
 func UpdateDomainDNSSEC(client *epp.Client) {
-	cmd := &frames.DomainUpdateType{}
-	cmd.SetDomain("secureddomain.id")
+	frame := &frames.DomainUpdateType{}
+	frame.SetDomain("secureddomain.id")
 
-	cmd.ChangeDnssec(frames.DNSSECExtensionUpdateType{
+	frame.ChangeDnssec(frames.DNSSECExtensionUpdateType{
 		Update: frames.DNSSECExtensionUpdate{
 			// Remove all existing DS records before adding new ones.
 			Remove: frames.DNSSECRemove{
@@ -82,14 +85,18 @@ func UpdateDomainDNSSEC(client *epp.Client) {
 		},
 	})
 
-	raw, err := client.UpdateDomain(context.Background(), cmd)
+	raw, err := client.UpdateDomain(context.Background(), frame)
 	if err != nil {
-		log.Fatalf("update domain dnssec: %v", err)
+		fmt.Printf("UpdateDomainDNSSEC error: %v\n", err)
+		return
 	}
 
-	var resp frames.Response
-	if err := xml.Unmarshal(raw, &resp); err != nil {
-		log.Fatalf("unmarshal: %v", err)
+	resp := &frames.Response{}
+	if err := xml.Unmarshal(raw, resp); err != nil {
+		fmt.Printf("unmarshal error: %v\n", err)
+		return
 	}
-	fmt.Printf("Result: %d %s\n", resp.Result[0].Code, resp.Result[0].Message)
+
+	fmt.Printf("Result Code    : %d\n", resp.Result[0].Code)
+	fmt.Printf("Result Message : %s\n", resp.Result[0].Message)
 }

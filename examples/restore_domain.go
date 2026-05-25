@@ -4,7 +4,6 @@ import (
 	"context"
 	"encoding/xml"
 	"fmt"
-	"log"
 
 	"github.com/al0fayz/epp-pandi-client/epp"
 	"github.com/al0fayz/epp-pandi-client/frames"
@@ -17,24 +16,28 @@ import (
 // After a successful request the domain enters pendingRestore; the registrar then
 // has five days to submit a restore report (step 2) via RestoreReportDomain.
 func RestoreDomain(client *epp.Client) {
-	cmd := &frames.DomainRestoreType{}
-	cmd.SetDomain("example.id")
-	cmd.Extension = &frames.RgpUpdateType{
+	frame := &frames.DomainRestoreType{}
+	frame.SetDomain("example.id")
+	frame.Extension = &frames.RgpUpdateType{
 		Rgp: frames.RgpType{
 			Restore: frames.Restore{Op: frames.RestoreOpRequest},
 		},
 	}
 
-	raw, err := client.RestoreDomain(context.Background(), cmd)
+	raw, err := client.RestoreDomain(context.Background(), frame)
 	if err != nil {
-		log.Fatalf("restore domain: %v", err)
+		fmt.Printf("RestoreDomain error: %v\n", err)
+		return
 	}
 
-	var resp frames.Response
-	if err := xml.Unmarshal(raw, &resp); err != nil {
-		log.Fatalf("unmarshal: %v", err)
+	resp := &frames.Response{}
+	if err := xml.Unmarshal(raw, resp); err != nil {
+		fmt.Printf("unmarshal error: %v\n", err)
+		return
 	}
-	fmt.Printf("Result: %d %s\n", resp.Result[0].Code, resp.Result[0].Message)
+
+	fmt.Printf("Result Code    : %d\n", resp.Result[0].Code)
+	fmt.Printf("Result Message : %s\n", resp.Result[0].Message)
 }
 
 // RestoreReportDomain submits the RGP restore report (step 2 of 2).
@@ -43,9 +46,9 @@ func RestoreDomain(client *epp.Client) {
 // Must be submitted within five days of the restore request. Requires pre/post WHOIS
 // snapshots, delete/restore timestamps, restoration reason, and at least one statement.
 func RestoreReportDomain(client *epp.Client) {
-	cmd := &frames.DomainRestoreReportType{}
-	cmd.SetDomain("example.id")
-	cmd.Extension = &frames.RgpReportExtension{
+	frame := &frames.DomainRestoreReportType{}
+	frame.SetDomain("example.id")
+	frame.Extension = &frames.RgpReportExtension{
 		Rgp: frames.RgpReportUpdateType{
 			Restore: frames.RgpRestoreReport{
 				Op: frames.RestoreOpReport,
@@ -68,14 +71,18 @@ func RestoreReportDomain(client *epp.Client) {
 		},
 	}
 
-	raw, err := client.RestoreReportDomain(context.Background(), cmd)
+	raw, err := client.RestoreReportDomain(context.Background(), frame)
 	if err != nil {
-		log.Fatalf("restore report: %v", err)
+		fmt.Printf("RestoreReportDomain error: %v\n", err)
+		return
 	}
 
-	var resp frames.Response
-	if err := xml.Unmarshal(raw, &resp); err != nil {
-		log.Fatalf("unmarshal: %v", err)
+	resp := &frames.Response{}
+	if err := xml.Unmarshal(raw, resp); err != nil {
+		fmt.Printf("unmarshal error: %v\n", err)
+		return
 	}
-	fmt.Printf("Result: %d %s\n", resp.Result[0].Code, resp.Result[0].Message)
+
+	fmt.Printf("Result Code    : %d\n", resp.Result[0].Code)
+	fmt.Printf("Result Message : %s\n", resp.Result[0].Message)
 }

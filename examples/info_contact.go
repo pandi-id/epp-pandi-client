@@ -5,54 +5,67 @@ import (
 	"encoding/xml"
 	"fmt"
 
+	"github.com/al0fayz/epp-pandi-client/epp"
 	"github.com/al0fayz/epp-pandi-client/frames"
 )
 
-func InfoContact() {
-	contactId := "example-123456"
-	contact := frames.ContactInfoType{}
-	contact.SetContact(contactId)
-	// contact.SetAuthInfo("password")
-	client, err := Login()
-	if err != nil {
-		fmt.Println(err)
-	}
-	//check contact
-	resInfo, err := client.InfoContact(context.Background(), &contact)
-	if err != nil {
-		fmt.Println(err)
-	}
-	//response check contact
-	//print xml
-	// fmt.Println(string(resInfo))
+// InfoContact retrieves detailed information about a contact object.
+// RFC 5733 Section 3.1.2: https://www.rfc-editor.org/rfc/rfc5733.html#section-3.1.2
+func InfoContact(client *epp.Client) {
+	frame := &frames.ContactInfoType{}
+	frame.SetContact("example-123456")
+	// frame.SetAuthInfo("pandi123") // optional: include authInfo to retrieve sensitive fields
 
-	response := frames.Response{
+	raw, err := client.InfoContact(context.Background(), frame)
+	if err != nil {
+		fmt.Printf("InfoContact error: %v\n", err)
+		return
+	}
+
+	resp := &frames.Response{
 		ResultData: &frames.ContactInfoDataType{},
 	}
-	if err := xml.Unmarshal(resInfo, &response); err != nil {
-		fmt.Println(err)
+	if err := xml.Unmarshal(raw, resp); err != nil {
+		fmt.Printf("unmarshal error: %v\n", err)
+		return
 	}
-	//print
-	fmt.Println("code is", response.Result[0].Code)
-	fmt.Println("Message ", response.Result[0].Message)
-	//contact info data
-	infoData := response.ResultData.(*frames.ContactInfoDataType).InfoData
-	fmt.Println(infoData.Name)
-	fmt.Println(infoData.ROID) //contact id
-	fmt.Println(infoData.Email)
-	fmt.Println(infoData.ClientID)
-	fmt.Println(infoData.CreateID)
-	//status
-	fmt.Println(infoData.Status[0].ContactStatusType)
-	//authinfo
-	fmt.Println(infoData.AuthInfo.Password)
-	//phone and fax
-	fmt.Println(infoData.Fax.Value)
-	fmt.Println(infoData.Voice.Value)
-	//address
-	fmt.Println(infoData.PostalInfo[0].Address)
-	fmt.Println(infoData.PostalInfo[0].Name)
-	fmt.Println(infoData.PostalInfo[0].Organization)
 
-	client.Conn.Close() //close connection
+	fmt.Printf("Result Code    : %d\n", resp.Result[0].Code)
+	fmt.Printf("Result Message : %s\n", resp.Result[0].Message)
+
+	d := resp.ResultData.(*frames.ContactInfoDataType).InfoData
+	fmt.Printf("Contact ID     : %s\n", d.Name)
+	fmt.Printf("ROID           : %s\n", d.ROID)
+	fmt.Printf("Email          : %s\n", d.Email)
+	fmt.Printf("Voice          : %s\n", d.Voice.Value)
+	fmt.Printf("Fax            : %s\n", d.Fax.Value)
+	fmt.Printf("Client ID      : %s\n", d.ClientID)
+	fmt.Printf("Create ID      : %s\n", d.CreateID)
+	fmt.Printf("Created Date   : %s\n", d.CreateDate.Format("2006-01-02T15:04:05Z"))
+	if !d.UpdateDate.IsZero() {
+		fmt.Printf("Updated Date   : %s\n", d.UpdateDate.Format("2006-01-02T15:04:05Z"))
+	}
+
+	fmt.Println("Status:")
+	for _, s := range d.Status {
+		fmt.Printf("  %s\n", s.ContactStatusType)
+	}
+
+	fmt.Println("Postal Info:")
+	for _, p := range d.PostalInfo {
+		fmt.Printf("  Type         : %s\n", p.Type)
+		fmt.Printf("  Name         : %s\n", p.Name)
+		fmt.Printf("  Organization : %s\n", p.Organization)
+		fmt.Printf("  City         : %s\n", p.Address.City)
+		fmt.Printf("  Province     : %s\n", p.Address.StateProvince)
+		fmt.Printf("  Postal Code  : %s\n", p.Address.PostalCode)
+		fmt.Printf("  Country      : %s\n", p.Address.CountryCode)
+		for i, street := range p.Address.Street {
+			fmt.Printf("  Street[%d]    : %s\n", i+1, street)
+		}
+	}
+
+	if d.AuthInfo.Password != "" {
+		fmt.Printf("Auth Info      : %s\n", d.AuthInfo.Password)
+	}
 }

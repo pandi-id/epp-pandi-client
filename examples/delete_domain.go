@@ -4,7 +4,6 @@ import (
 	"context"
 	"encoding/xml"
 	"fmt"
-	"log"
 
 	"github.com/al0fayz/epp-pandi-client/epp"
 	"github.com/al0fayz/epp-pandi-client/frames"
@@ -16,17 +15,21 @@ import (
 // Note: deletion may not be immediate; the domain typically enters a
 // pendingDelete / redemptionPeriod grace period per RFC 3915.
 func DeleteDomain(client *epp.Client) {
-	cmd := &frames.DomainDeleteType{}
-	cmd.SetDomain("example.id")
+	frame := &frames.DomainDeleteType{}
+	frame.SetDomain("example.id")
 
-	raw, err := client.DeleteDomain(context.Background(), cmd)
+	raw, err := client.DeleteDomain(context.Background(), frame)
 	if err != nil {
-		log.Fatalf("delete domain: %v", err)
+		fmt.Printf("DeleteDomain error: %v\n", err)
+		return
 	}
 
-	var resp frames.Response
-	if err := xml.Unmarshal(raw, &resp); err != nil {
-		log.Fatalf("unmarshal: %v", err)
+	resp := &frames.Response{}
+	if err := xml.Unmarshal(raw, resp); err != nil {
+		fmt.Printf("unmarshal error: %v\n", err)
+		return
 	}
-	fmt.Printf("Result: %d %s\n", resp.Result[0].Code, resp.Result[0].Message)
+
+	fmt.Printf("Result Code    : %d\n", resp.Result[0].Code)
+	fmt.Printf("Result Message : %s\n", resp.Result[0].Message)
 }

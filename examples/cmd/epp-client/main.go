@@ -61,19 +61,22 @@ func main() {
 	// examples.Greeting(client)              // <hello> — re-fetch server greeting
 	// examples.ExampleLogin()                // full connect → login → logout demo
 
-	// ── Contact / Host Operations ────────────────────────────────────────────
+	// ── Contact Operations (RFC 5733) ───────────────────────────────────────
 
-	// examples.CheckContact()
-	// examples.CreateContact()
-	// examples.InfoContact()
-	// examples.UpdateContact()
-	// examples.DeleteContact()
-	// examples.TransferContact()
-	// examples.CheckHost()
-	// examples.CreateHost()
-	// examples.InfoHost()
-	// examples.UpdateHost()
-	// examples.DeleteHost()
+	// examples.CheckContact(client)      // §3.1.1 — availability check
+	// examples.InfoContact(client)       // §3.1.2 — contact info
+	// examples.CreateContact(client)     // §3.2.1 — register contact
+	// examples.UpdateContact(client)     // §3.2.5 — change voice/fax/email/address
+	// examples.DeleteContact(client)     // §3.2.2 — delete contact
+	// examples.TransferContact(client)   // §3.2.4 — initiate contact transfer
+
+	// ── Host Operations (RFC 5732) ───────────────────────────────────────────
+
+	// examples.CheckHost(client)         // §3.1.1 — availability check
+	// examples.InfoHost(client)          // §3.1.2 — host info with addresses
+	// examples.CreateHost(client)        // §3.2.1 — register host with IP addresses
+	// examples.UpdateHost(client)        // §3.2.5 — add/remove addresses and status
+	// examples.DeleteHost(client)        // §3.2.2 — delete host
 
 	// ── Benchmarks ───────────────────────────────────────────────────────────
 

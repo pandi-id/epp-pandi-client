@@ -4,7 +4,6 @@ import (
 	"context"
 	"encoding/xml"
 	"fmt"
-	"log"
 	"time"
 
 	"github.com/al0fayz/epp-pandi-client/epp"
@@ -19,27 +18,33 @@ import (
 func RenewDomain(client *epp.Client) {
 	curExpDate, err := time.Parse("2006-01-02", "2026-01-15")
 	if err != nil {
-		log.Fatalf("parse date: %v", err)
+		fmt.Printf("parse date error: %v\n", err)
+		return
 	}
 
-	cmd := &frames.DomainRenewType{}
-	cmd.SetDomain("example.id")
-	cmd.SetExpDate(curExpDate)
-	cmd.SetPeriod(frames.Period{Value: 1, Unit: frames.PeriodUnitYear})
+	frame := &frames.DomainRenewType{}
+	frame.SetDomain("example.id")
+	frame.SetExpDate(curExpDate)
+	frame.SetPeriod(frames.Period{Value: 1, Unit: frames.PeriodUnitYear})
 
-	raw, err := client.RenewDomain(context.Background(), cmd)
+	raw, err := client.RenewDomain(context.Background(), frame)
 	if err != nil {
-		log.Fatalf("renew domain: %v", err)
+		fmt.Printf("RenewDomain error: %v\n", err)
+		return
 	}
 
-	var resp frames.Response
-	resp.ResultData = &frames.DomainRenewDataType{}
-	if err := xml.Unmarshal(raw, &resp); err != nil {
-		log.Fatalf("unmarshal: %v", err)
+	resp := &frames.Response{
+		ResultData: &frames.DomainRenewDataType{},
+	}
+	if err := xml.Unmarshal(raw, resp); err != nil {
+		fmt.Printf("unmarshal error: %v\n", err)
+		return
 	}
 
-	fmt.Printf("Result: %d %s\n", resp.Result[0].Code, resp.Result[0].Message)
+	fmt.Printf("Result Code    : %d\n", resp.Result[0].Code)
+	fmt.Printf("Result Message : %s\n", resp.Result[0].Message)
+
 	data := resp.ResultData.(*frames.DomainRenewDataType).RenewData
-	fmt.Printf("Domain:     %s\n", data.Name)
-	fmt.Printf("New expiry: %s\n", data.ExpireDate.Format("2006-01-02"))
+	fmt.Printf("Domain Name    : %s\n", data.Name)
+	fmt.Printf("New Expire Date: %s\n", data.ExpireDate.Format("2006-01-02T15:04:05Z"))
 }

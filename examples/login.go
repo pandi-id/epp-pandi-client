@@ -2,8 +2,10 @@ package examples
 
 import (
 	"context"
+	"encoding/xml"
 	"fmt"
-	"log"
+
+	"github.com/al0fayz/epp-pandi-client/frames"
 )
 
 // ExampleLogin demonstrates a full connect → login → logout cycle.
@@ -11,15 +13,25 @@ import (
 func ExampleLogin() {
 	client, err := connect()
 	if err != nil {
-		log.Fatalf("connect: %v", err)
+		fmt.Printf("connect error: %v\n", err)
+		return
 	}
 	defer client.Close()
 
 	fmt.Println("Login successful")
 
-	resp, err := client.Logout(context.Background())
+	raw, err := client.Logout(context.Background())
 	if err != nil {
-		log.Fatalf("logout: %v", err)
+		fmt.Printf("logout error: %v\n", err)
+		return
 	}
-	fmt.Printf("Logout response:\n%s\n", resp)
+
+	resp := &frames.Response{}
+	if err := xml.Unmarshal(raw, resp); err != nil {
+		fmt.Printf("unmarshal error: %v\n", err)
+		return
+	}
+
+	fmt.Printf("Result Code    : %d\n", resp.Result[0].Code)
+	fmt.Printf("Result Message : %s\n", resp.Result[0].Message)
 }

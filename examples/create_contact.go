@@ -5,79 +5,50 @@ import (
 	"encoding/xml"
 	"fmt"
 
+	"github.com/al0fayz/epp-pandi-client/epp"
 	"github.com/al0fayz/epp-pandi-client/frames"
 )
 
-func CreateContact() {
-	contactFrame := frames.ContactCreateType{}
-	contactFrame.SetContactId("example-123456")
-	//add voice
-	voice := frames.E164Type{
-		Value: "+62.87804650415",
-	}
-	contactFrame.AddVoice(voice)
-	//add fax
-	fax := frames.E164Type{
-		Value: "+62.87804650415",
-	}
-	contactFrame.AddFax(fax)
-	//add address
-	postalInfo := frames.PostalInfo{
-		Name:         "alfa code",
-		Organization: "pandi",
-		Type:         frames.PostalInfoInternational, //this default value == int
-		// Type: frames.PostalInfoLocal, //this local == loc
+// CreateContact registers a new contact object.
+// RFC 5733 Section 3.2.1: https://www.rfc-editor.org/rfc/rfc5733.html#section-3.2.1
+func CreateContact(client *epp.Client) {
+	frame := &frames.ContactCreateType{}
+	frame.SetContactId("example-123456")
+	frame.AddVoice(frames.E164Type{Value: "+62.87804650415"})
+	frame.AddFax(frames.E164Type{Value: "+62.87804650415"})
+	frame.AddPostalInfo(frames.PostalInfo{
+		Name:         "Alfa Code",
+		Organization: "PANDI",
+		Type:         frames.PostalInfoInternational,
 		Address: frames.Address{
-			//required
-			City:        "indonesia",
-			CountryCode: "ID",
-			//optional
-			StateProvince: "Jawa Barat",
-			PostalCode:    "123456",
-			Street: []string{
-				"jln satu langkah",
-				"rt 01 rw 02",
-			},
+			City:          "Jakarta",
+			CountryCode:   "ID",
+			StateProvince: "DKI Jakarta",
+			PostalCode:    "12345",
+			Street:        []string{"Jln. Satu Langkah", "RT 01 RW 02"},
 		},
-	}
-	contactFrame.AddPostalInfo(postalInfo)
+	})
+	frame.SetAuthInfo("pandi123")
+	frame.SetEmail("alfa@example.com")
 
-	contactFrame.SetAuthInfo("pandi123")
-	contactFrame.SetEmail("alfa@me.com")
-	//add disclose (optional)
-	// disclose := frames.Disclose{
-	// 	Email: false,
-	// 	Voice: true,
-	// }
-	// contactFrame.AddDisclose(disclose)
-	//login
-	client, err := Login()
+	raw, err := client.CreateContact(context.Background(), frame)
 	if err != nil {
-		fmt.Println(err)
+		fmt.Printf("CreateContact error: %v\n", err)
+		return
 	}
-	//create contact
-	resCreate, err := client.CreateContact(context.Background(), &contactFrame)
-	if err != nil {
-		fmt.Println(err)
-	}
-	//response create
-	//print xml
-	// fmt.Println(string(resCreate))
 
-	response := frames.Response{
+	resp := &frames.Response{
 		ResultData: &frames.ContactCreateDataType{},
 	}
-	if err := xml.Unmarshal(resCreate, &response); err != nil {
-		fmt.Println(err)
+	if err := xml.Unmarshal(raw, resp); err != nil {
+		fmt.Printf("unmarshal error: %v\n", err)
+		return
 	}
 
-	//print
-	fmt.Println("code is", response.Result[0].Code)
-	fmt.Println("Message ", response.Result[0].Message)
-	createData := response.ResultData.(*frames.ContactCreateDataType).CreateData
-	fmt.Println(createData.Name)
-	fmt.Println(createData.CreateDate)
+	fmt.Printf("Result Code    : %d\n", resp.Result[0].Code)
+	fmt.Printf("Result Message : %s\n", resp.Result[0].Message)
 
-	//close connection
-	client.Conn.Close()
+	data := resp.ResultData.(*frames.ContactCreateDataType).CreateData
+	fmt.Printf("Contact ID     : %s\n", data.Name)
+	fmt.Printf("Created Date   : %s\n", data.CreateDate.Format("2006-01-02T15:04:05Z"))
 }
