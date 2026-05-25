@@ -1,0 +1,51 @@
+<?xml version="1.0" encoding="UTF-8" standalone="no"?>
+<!-- EPP Domain Renew Response with Fee extension charge confirmation -->
+<!-- RFC 5731 Section 3.2.3:              https://www.rfc-editor.org/rfc/rfc5731.html#section-3.2.3 -->
+<!-- draft-ietf-regext-epp-fees Section 3: https://datatracker.ietf.org/doc/html/draft-ietf-regext-epp-fees -->
+<!--
+  When a domain renew command includes a <fee:renew> element in the command
+  extension acknowledging the fee, the server confirms the transaction
+  by returning <fee:renData> in the response <extension> block.
+
+  <fee:renData> contains:
+    - <fee:currency>: the currency used for the transaction
+    - <fee:fee>: the actual amount charged for the renewal
+    - <fee:balance>: optional remaining account balance after the charge
+    - <fee:creditLimit>: optional credit limit on the account
+-->
+<epp xmlns="urn:ietf:params:xml:ns:epp-1.0"
+     xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance"
+     xsi:schemaLocation="urn:ietf:params:xml:ns:epp-1.0 epp-1.0.xsd">
+  <response>
+    <result code="1000">
+      <msg>Command completed successfully</msg>
+    </result>
+    <resData>
+      <domain:renData xmlns:domain="urn:ietf:params:xml:ns:domain-1.0">
+        <domain:name>premium.id</domain:name>
+        <!-- New expiry: previous exDate + renewal period -->
+        <domain:exDate>2028-03-31T08:00:00.0Z</domain:exDate>
+      </domain:renData>
+    </resData>
+    <extension>
+      <!--
+        fee:renData confirms the fee charged for the domain renew command.
+        The registrar should verify this matches the fee they acknowledged
+        in their <fee:renew> command extension.
+      -->
+      <fee:renData xmlns:fee="urn:ietf:params:xml:ns:epp:fee-0.21">
+        <fee:currency>IDR</fee:currency>
+        <!-- Actual renewal fee charged: IDR 5,000,000 for premium domain -->
+        <fee:fee description="Renewal Fee" refundable="1"
+                 grace-period="P5D">5000000.00</fee:fee>
+        <!-- Optional: remaining balance after the renewal charge -->
+        <fee:balance>40000000.00</fee:balance>
+        <fee:creditLimit>0.00</fee:creditLimit>
+      </fee:renData>
+    </extension>
+    <trID>
+      <clTRID>ABC-12345</clTRID>
+      <svTRID>54321-XYZ</svTRID>
+    </trID>
+  </response>
+</epp>

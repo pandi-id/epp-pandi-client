@@ -1,0 +1,30 @@
+<?xml version="1.0" encoding="UTF-8" standalone="no"?>
+<!-- EPP Domain Create Response
+     RFC 5731 Section 3.2.1: https://www.rfc-editor.org/rfc/rfc5731.html#section-3.2.1
+     The server returns a <domain:creData> element containing:
+       <domain:name>   - the registered domain name
+       <domain:crDate> - creation date/time
+       <domain:exDate> - registration expiry date/time
+     If the action cannot be completed immediately, the server returns code 1001
+     ("Command completed successfully; action pending") and the domain enters
+     pendingCreate status until the registry finalises the registration. -->
+<epp xmlns="urn:ietf:params:xml:ns:epp-1.0"
+     xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance"
+     xsi:schemaLocation="urn:ietf:params:xml:ns:epp-1.0 epp-1.0.xsd">
+  <response>
+    <result code="1000">
+      <msg>Command completed successfully</msg>
+    </result>
+    <resData>
+      <domain:creData xmlns:domain="urn:ietf:params:xml:ns:domain-1.0">
+        <domain:name>example.id</domain:name>
+        <domain:crDate>2026-05-25T08:00:00.0Z</domain:crDate>
+        <domain:exDate>2027-05-25T08:00:00.0Z</domain:exDate>
+      </domain:creData>
+    </resData>
+    <trID>
+      <clTRID>ABC-12345</clTRID>
+      <svTRID>54321-XYZ</svTRID>
+    </trID>
+  </response>
+</epp>

@@ -15,7 +15,7 @@ func TransferContact(client *epp.Client) {
 	frame := &frames.ContactTransferType{
 		Transfer: frames.ContactTransfer{
 			Name: "hello123s",
-			AuthInfo: frames.AuthInfo{
+			AuthInfo: &frames.AuthInfo{
 				Password: "pandi123",
 			},
 		},

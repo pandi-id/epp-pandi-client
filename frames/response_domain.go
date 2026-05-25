@@ -2,41 +2,37 @@ package frames
 
 import "time"
 
-/**
-response check domain
-*/
-// DomainChekDataType implements extension for chekData from domain-1.0.
+// DomainChekDataType wraps the <domain:chkData> response element.
+// RFC 5731 Section 3.1.1: https://www.rfc-editor.org/rfc/rfc5731.html#section-3.1.1
+//
+// Note: the type name "Chek" preserves the public API; future renames should
+// preserve backwards compatibility via an alias.
 type DomainChekDataType struct {
 	CheckData DomainCheckData `xml:"urn:ietf:params:xml:ns:domain-1.0 chkData"`
 }
 
-// DomainCheckData represents the response data for a domain check command.
+// DomainCheckData contains one <domain:cd> entry per queried domain.
 type DomainCheckData struct {
 	CheckDomain []CheckType `xml:"cd"`
 }
 
-/**
-Response create domain
-*/
-// DomainCreateDataType implements extension for createData from domain-1.0.
+// DomainCreateDataType wraps the <domain:creData> response element.
+// RFC 5731 Section 3.2.1: https://www.rfc-editor.org/rfc/rfc5731.html#section-3.2.1
 type DomainCreateDataType struct {
 	CreateData DomainCreateData `xml:"urn:ietf:params:xml:ns:domain-1.0 creData"`
 }
 
-// DomainCreateData represents the response data for a domain create command.
+// DomainCreateData contains the name, creation date, and expiry of a newly created domain.
 type DomainCreateData struct {
 	Name       string    `xml:"name"`
 	CreateDate time.Time `xml:"crDate"`
 	ExpireDate time.Time `xml:"exDate"`
 }
 
-/**
-response transfer domain
-*/
-// DomainTransferStatusType represents available transaction statuses.
+// DomainTransferStatusType represents the possible domain transfer status values.
+// RFC 5731 Section 3.2.4: https://www.rfc-editor.org/rfc/rfc5731.html#section-3.2.4
 type DomainTransferStatusType string
 
-// Constants representing the string value of transaction status types.
 const (
 	DomainTransferClientApproved  DomainTransferStatusType = "clientApproved"
 	DomainTransferClientCancelled DomainTransferStatusType = "clientCancelled"
@@ -46,12 +42,16 @@ const (
 	DomainTransferServerCancelled DomainTransferStatusType = "serverCancelled"
 )
 
-// DomainTransferDataType implements extension for transferData from domain-1.0.
+// DomainTransferDataType wraps the <domain:trnData> response element.
+// RFC 5731 Section 3.2.4: https://www.rfc-editor.org/rfc/rfc5731.html#section-3.2.4
 type DomainTransferDataType struct {
 	TransferData DomainTransferData `xml:"urn:ietf:params:xml:ns:domain-1.0 trnData"`
 }
 
-// DomainTransferData represents the response data for a domain transfer command.
+// DomainTransferData contains the audit trail for a domain transfer.
+//
+// Dates are kept as strings here because some registries emit non-RFC-3339
+// timestamps in transfer responses; callers can parse on demand if needed.
 type DomainTransferData struct {
 	Name           string                   `xml:"name"`
 	TransferStatus DomainTransferStatusType `xml:"trStatus"`
@@ -62,29 +62,28 @@ type DomainTransferData struct {
 	ExpireDate     string                   `xml:"exDate,omitempty"`
 }
 
-/**
-response renew domain
-*/
-// DomainRenewDataType implements extension for renewData from domain-1.0.
+// DomainRenewDataType wraps the <domain:renData> response element.
+// RFC 5731 Section 3.2.3: https://www.rfc-editor.org/rfc/rfc5731.html#section-3.2.3
 type DomainRenewDataType struct {
 	RenewData DomainRenewData `xml:"urn:ietf:params:xml:ns:domain-1.0 renData"`
 }
 
-// DomainRenewData represents the response data for a domain renew command.
+// DomainRenewData contains the domain name and new expiry after a renewal.
 type DomainRenewData struct {
 	Name       string    `xml:"name"`
 	ExpireDate time.Time `xml:"exDate"`
 }
 
-/**
-response info domain
-*/
-// DomainInfoDataType implements extension for infoData from domain-1.0.
+// DomainInfoDataType wraps the <domain:infData> response element.
+// RFC 5731 Section 3.1.2: https://www.rfc-editor.org/rfc/rfc5731.html#section-3.1.2
 type DomainInfoDataType struct {
 	InfoData DomainInfoData `xml:"urn:ietf:params:xml:ns:domain-1.0 infData"`
 }
 
-// DomainInfoData represents the response data for a domain info command.
+// DomainInfoData contains the full domain record returned by an info query.
+//
+// Optional fields are pointers so a missing element in the response is
+// distinguishable from a zero/empty value.
 type DomainInfoData struct {
 	Name         string         `xml:"name"`
 	ROID         string         `xml:"roid"`

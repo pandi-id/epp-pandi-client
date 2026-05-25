@@ -1,0 +1,60 @@
+<?xml version="1.0" encoding="UTF-8" standalone="no"?>
+<!-- EPP Contact Info Response
+     RFC 5733 Section 3.1.2: https://www.rfc-editor.org/rfc/rfc5733.html#section-3.1.2
+     The server returns a <contact:infData> element with the full contact record.
+     Sensitive fields (email, voice, fax, authInfo, postal address) may be withheld
+     from non-sponsoring registrars depending on the server's access control policy.
+     PANDI uses both "int" (internationalized) and "loc" (local) postal info.
+     <contact:disclose flag="0"> indicates the fields listed must NOT be disclosed in WHOIS. -->
+<epp xmlns="urn:ietf:params:xml:ns:epp-1.0"
+     xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance"
+     xsi:schemaLocation="urn:ietf:params:xml:ns:epp-1.0 epp-1.0.xsd">
+  <response>
+    <result code="1000">
+      <msg>Command completed successfully</msg>
+    </result>
+    <resData>
+      <contact:infData xmlns:contact="urn:ietf:params:xml:ns:contact-1.0">
+        <contact:id>pandi-contact-001</contact:id>
+        <contact:roid>C0001-PANDI</contact:roid>
+        <contact:status s="ok"/>
+        <!-- International (ASCII) postal info -->
+        <contact:postalInfo type="int">
+          <contact:name>Ahmad Registrant</contact:name>
+          <contact:org>PT Contoh Indonesia</contact:org>
+          <contact:addr>
+            <contact:street>Jl. Contoh No. 1</contact:street>
+            <contact:city>Jakarta</contact:city>
+            <contact:sp>DKI Jakarta</contact:sp>
+            <contact:pc>10110</contact:pc>
+            <contact:cc>ID</contact:cc>
+          </contact:addr>
+        </contact:postalInfo>
+        <!-- E.164 phone: x attribute is optional extension number -->
+        <contact:voice x="">+62.2112345678</contact:voice>
+        <contact:fax x="">+62.2112345679</contact:fax>
+        <contact:email>registrant@example.id</contact:email>
+        <!-- Sponsoring registrar -->
+        <contact:clID>pandi-registrar-001</contact:clID>
+        <contact:crID>pandi-registrar-001</contact:crID>
+        <contact:crDate>2024-01-15T08:00:00.0Z</contact:crDate>
+        <contact:upID>pandi-registrar-001</contact:upID>
+        <contact:upDate>2025-03-01T10:00:00.0Z</contact:upDate>
+        <!-- authInfo: only returned to sponsoring registrar -->
+        <contact:authInfo>
+          <contact:pw>s3cr3tP@ssw0rd</contact:pw>
+        </contact:authInfo>
+        <!-- Disclose policy: flag="0" means the listed fields must NOT be shown in WHOIS -->
+        <contact:disclose flag="0">
+          <contact:voice/>
+          <contact:fax/>
+          <contact:email/>
+        </contact:disclose>
+      </contact:infData>
+    </resData>
+    <trID>
+      <clTRID>ABC-12345</clTRID>
+      <svTRID>54321-XYZ</svTRID>
+    </trID>
+  </response>
+</epp>

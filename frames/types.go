@@ -1,18 +1,15 @@
+// Package frames defines the Go types corresponding to EPP XML elements
+// across the core RFCs (5730/5731/5732/5733/5734) and standard extensions
+// (RFC 3915 RGP, RFC 5910 DNSSEC, RFC 8334 Launch, the IETF Fee draft).
+//
+// The types map directly to XML via struct tags. They handle marshal /
+// unmarshal only and do not enforce protocol-level validity — that
+// responsibility lies with the EPP server (or the caller before sending).
 package frames
 
 import "fmt"
 
-/*
-This package defines all the types used from the RFCs used to implement EPP.
-Types are based of the XSDs based on the RFC but takes no
-considerationDictionary to validity or constraints. This package should be used
-to marshal or unmarshal EPP messages and not to veriy anything.
-
-The package may or may not add interfaces which could then be used to implement
-verification methods.
-*/
-
-// Name space constants for the default name spaces
+// XML namespaces defined by the core EPP RFCs.
 const (
 	NameSpaceContact = "urn:ietf:params:xml:ns:contact-1.0"
 	NameSpaceDomain  = "urn:ietf:params:xml:ns:domain-1.0"

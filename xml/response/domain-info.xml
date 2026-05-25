@@ -1,0 +1,63 @@
+<?xml version="1.0" encoding="UTF-8" standalone="no"?>
+<!-- EPP Domain Info Response
+     RFC 5731 Section 3.1.2: https://www.rfc-editor.org/rfc/rfc5731.html#section-3.1.2
+     The server returns a <domain:infData> element with full domain object details.
+     Fields present depend on the server's access-control policy; some fields
+     (authInfo, contact details) are only returned to the sponsoring registrar.
+     PANDI Extension: includes "billing" contact type in addition to RFC-standard
+                      "admin" and "tech" contact types. -->
+<epp xmlns="urn:ietf:params:xml:ns:epp-1.0"
+     xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance"
+     xsi:schemaLocation="urn:ietf:params:xml:ns:epp-1.0 epp-1.0.xsd">
+  <response>
+    <result code="1000">
+      <msg>Command completed successfully</msg>
+    </result>
+    <resData>
+      <domain:infData xmlns:domain="urn:ietf:params:xml:ns:domain-1.0">
+        <domain:name>example.id</domain:name>
+        <!-- ROID: registry object identifier (server-assigned, permanent) -->
+        <domain:roid>EXAMPLE-REG</domain:roid>
+        <!-- EPP status values (RFC 5731 Section 2.3) -->
+        <domain:status s="ok"/>
+        <domain:status s="clientTransferProhibited"/>
+        <!-- Registrant contact handle -->
+        <domain:registrant>pandi-registrant-001</domain:registrant>
+        <!-- Admin contact (RFC 5731) -->
+        <domain:contact type="admin">pandi-admin-001</domain:contact>
+        <!-- Tech contact (RFC 5731) -->
+        <domain:contact type="tech">pandi-tech-001</domain:contact>
+        <!-- Billing contact (PANDI Extension) -->
+        <domain:contact type="billing">pandi-billing-001</domain:contact>
+        <!-- Delegated nameservers -->
+        <domain:ns>
+          <domain:hostObj>ns1.example.id</domain:hostObj>
+          <domain:hostObj>ns2.example.id</domain:hostObj>
+        </domain:ns>
+        <!-- Subordinate hosts (in-bailiwick nameservers created under this domain) -->
+        <domain:host>ns1.example.id</domain:host>
+        <domain:host>ns2.example.id</domain:host>
+        <!-- Sponsoring registrar -->
+        <domain:clID>pandi-registrar-001</domain:clID>
+        <!-- Creating registrar -->
+        <domain:crID>pandi-registrar-001</domain:crID>
+        <domain:crDate>2024-01-15T08:00:00.0Z</domain:crDate>
+        <!-- Last updating registrar -->
+        <domain:upID>pandi-registrar-001</domain:upID>
+        <domain:upDate>2025-03-01T10:30:00.0Z</domain:upDate>
+        <!-- Registration expiry date -->
+        <domain:exDate>2027-01-15T08:00:00.0Z</domain:exDate>
+        <!-- Transfer date (only present if domain was transferred) -->
+        <domain:trDate>2025-06-01T00:00:00.0Z</domain:trDate>
+        <!-- authInfo: only returned to sponsoring registrar -->
+        <domain:authInfo>
+          <domain:pw>s3cr3tP@ssw0rd</domain:pw>
+        </domain:authInfo>
+      </domain:infData>
+    </resData>
+    <trID>
+      <clTRID>ABC-12345</clTRID>
+      <svTRID>54321-XYZ</svTRID>
+    </trID>
+  </response>
+</epp>

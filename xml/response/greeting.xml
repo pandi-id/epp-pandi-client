@@ -1,0 +1,50 @@
+<?xml version="1.0" encoding="UTF-8" standalone="no"?>
+<!-- EPP Server Greeting — sent immediately on connection or in response to <hello>
+     RFC 5730 Section 2.4: https://www.rfc-editor.org/rfc/rfc5730.html#section-2.4
+     The greeting carries:
+       svID   - server identity string
+       svDate - server date/time (RFC 3339 format)
+       svcMenu - supported protocol versions, languages, object and extension URIs
+       dcp     - Data Collection Policy describing how the server handles registrant data
+     The client MUST declare in its <login> svcExtension all extURIs listed here
+     that it intends to use during the session. -->
+<epp xmlns="urn:ietf:params:xml:ns:epp-1.0"
+     xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance"
+     xsi:schemaLocation="urn:ietf:params:xml:ns:epp-1.0 epp-1.0.xsd">
+  <greeting>
+    <!-- Registry server identity -->
+    <svID>PANDI EPP Server</svID>
+    <!-- Current server date and time (UTC) -->
+    <svDate>2026-05-25T08:00:00.0Z</svDate>
+    <svcMenu>
+      <!-- Supported EPP protocol version (RFC 5730) -->
+      <version>1.0</version>
+      <!-- Supported response language -->
+      <lang>en</lang>
+      <!-- Supported object namespaces -->
+      <objURI>urn:ietf:params:xml:ns:domain-1.0</objURI>
+      <objURI>urn:ietf:params:xml:ns:contact-1.0</objURI>
+      <objURI>urn:ietf:params:xml:ns:host-1.0</objURI>
+      <svcExtension>
+        <!-- DNSSEC (RFC 5910) -->
+        <extURI>urn:ietf:params:xml:ns:secDNS-1.1</extURI>
+        <!-- Launch Phase (RFC 8334) -->
+        <extURI>urn:ietf:params:xml:ns:launch-1.0</extURI>
+        <!-- Redemption Grace Period (RFC 3915) -->
+        <extURI>urn:ietf:params:xml:ns:rgp-1.0</extURI>
+        <!-- Fee Extension (draft-ietf-regext-epp-fees) -->
+        <extURI>urn:ietf:params:xml:ns:epp:fee-0.21</extURI>
+      </svcExtension>
+    </svcMenu>
+    <!-- Data Collection Policy: server collects data for provisioning only,
+         retains it for the life of the business relationship. -->
+    <dcp>
+      <access><all/></access>
+      <statement>
+        <purpose><prov/></purpose>
+        <recipient><ours/></recipient>
+        <retention><indefinite/></retention>
+      </statement>
+    </dcp>
+  </greeting>
+</epp>

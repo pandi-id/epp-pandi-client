@@ -1,71 +1,94 @@
 package frames
 
-/**
-created by ahmad ropai <akhmadrofai@gmail.com>
-see https://datatracker.ietf.org/doc/html/rfc5733 for more detail
-*/
-// ContactCheckType represents a contact check command.
+// ContactCheckType represents an EPP <check> command for contact objects.
+// RFC 5733 Section 3.1.1: https://www.rfc-editor.org/rfc/rfc5733.html#section-3.1.1
+//
+// The server responds with availability information for each contact identifier.
 type ContactCheckType struct {
 	Check ContactCheck `xml:"urn:ietf:params:xml:ns:contact-1.0 command>check>check"`
 }
 
-// ContactCheck represents a check for contact(s).
+// ContactCheck holds the list of contact IDs to be checked.
 type ContactCheck struct {
 	Names []string `xml:"id"`
 }
 
+// SetMultiContact sets the contact IDs to be checked.
 func (c *ContactCheckType) SetMultiContact(contacts []string) {
 	c.Check.Names = contacts
 }
 
-// ContactInfoType represents a contact info command.
+// ContactInfoType represents an EPP <info> command for contact objects.
+// RFC 5733 Section 3.1.2: https://www.rfc-editor.org/rfc/rfc5733.html#section-3.1.2
+//
+// Queries detailed information about a contact. AuthInfo may be supplied to
+// authorise access to sensitive fields by non-sponsoring registrars.
 type ContactInfoType struct {
 	Info ContactInfo `xml:"urn:ietf:params:xml:ns:contact-1.0 command>info>info"`
 }
 
-// ContactInfo represents a contact info command.
+// ContactInfo holds the contact ID and optional authentication info for an info query.
 type ContactInfo struct {
-	Name     string   `xml:"id"`
-	AuthInfo AuthInfo `xml:"authInfo,omitempty"`
+	Name     string    `xml:"id"`
+	AuthInfo *AuthInfo `xml:"authInfo,omitempty"`
 }
 
-// AuthInfo represents authentication information used when transferring domain.
+// AuthInfo represents the <authInfo> element used to authorise transfers and
+// privileged info queries.
+// RFC 5731 Section 2.6: https://www.rfc-editor.org/rfc/rfc5731.html#section-2.6
+// RFC 5733 Section 2.7: https://www.rfc-editor.org/rfc/rfc5733.html#section-2.7
 type AuthInfo struct {
 	Password  string `xml:"pw,omitempty"`
 	Extension string `xml:"ext,omitempty"`
 }
 
-func (c *ContactInfoType) SetContact(contactId string) {
-	c.Info.Name = contactId
-}
-func (c *ContactInfoType) SetAuthInfo(password string) {
-	c.Info.AuthInfo.Password = password
+// SetContact sets the contact ID to be queried.
+func (c *ContactInfoType) SetContact(contactID string) {
+	c.Info.Name = contactID
 }
 
-// ContactDeleteType represents a contact delete command.
+// SetAuthInfo sets the password used to authorise the info query.
+func (c *ContactInfoType) SetAuthInfo(password string) {
+	c.Info.AuthInfo = &AuthInfo{Password: password}
+}
+
+// ContactDeleteType represents an EPP <delete> command for contact objects.
+// RFC 5733 Section 3.2.2: https://www.rfc-editor.org/rfc/rfc5733.html#section-3.2.2
+//
+// The server rejects the delete if the contact is linked to any other object
+// (typically a domain) — RFC 5733 result code 2305.
 type ContactDeleteType struct {
 	Delete ContactDelete `xml:"urn:ietf:params:xml:ns:contact-1.0 command>delete>delete"`
 }
 
-// ContactDelete represents a contact delete command.
+// ContactDelete holds the contact ID to be deleted.
 type ContactDelete struct {
 	Name string `xml:"id"`
 }
 
-func (c *ContactDeleteType) SetContactId(id string) {
+// SetContactID sets the contact ID to be deleted.
+func (c *ContactDeleteType) SetContactID(id string) {
 	c.Delete.Name = id
 }
 
-/**
-Transfer Contact
-*/
-// ContactTransferType represents a contact transfer command.
+// SetContactId is a Go-idiomatic alias kept for backwards compatibility.
+//
+// Deprecated: use SetContactID.
+func (c *ContactDeleteType) SetContactId(id string) {
+	c.SetContactID(id)
+}
+
+// ContactTransferType represents an EPP <transfer> command for contact objects.
+// RFC 5733 Section 3.2.4: https://www.rfc-editor.org/rfc/rfc5733.html#section-3.2.4
+//
+// The op attribute on the parent <transfer> element selects request/query/approve/
+// reject/cancel; it is set on the wrapping command, not on this type.
 type ContactTransferType struct {
 	Transfer ContactTransfer `xml:"urn:ietf:params:xml:ns:contact-1.0 command>transfer>transfer"`
 }
 
-// ContactTransfer represents a contact transfer command.
+// ContactTransfer holds the contact ID and authInfo for a transfer operation.
 type ContactTransfer struct {
-	Name     string   `xml:"id"`
-	AuthInfo AuthInfo `xml:"authInfo,omitempty"`
+	Name     string    `xml:"id"`
+	AuthInfo *AuthInfo `xml:"authInfo,omitempty"`
 }

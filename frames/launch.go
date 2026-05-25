@@ -36,7 +36,7 @@ type LaunchExtensionCreateSunriseType struct {
 // LaunchCreateSunrise represents the <launch:create> element for the sunrise phase.
 type LaunchCreateSunrise struct {
 	Phase      LaunchPhase `xml:"phase"`
-	SignedMark string      `xml:"signedMark,omitempty"`
+	SignedMark string      `xml:"smd,omitempty"`
 }
 
 // ---- Launch Create — Claims Phase ----
@@ -91,8 +91,18 @@ type LaunchCheckData struct {
 
 // LaunchCD represents a single domain's claim check result.
 type LaunchCD struct {
-	Name     LaunchCDName `xml:"name"`
-	ClaimKey string       `xml:"claimKey,omitempty"`
+	Name     LaunchCDName   `xml:"name"`
+	ClaimKey *LaunchClaimKey `xml:"claimKey,omitempty"`
+}
+
+// LaunchClaimKey represents a <launch:claimKey> element with an optional validatorID attribute.
+// RFC 8334 Section 5.1: https://www.rfc-editor.org/rfc/rfc8334.html#section-5.1
+//
+// The Value is used to fetch the Claims Notice from the TMCH Claims Service (TCIS).
+// ValidatorID identifies which trademark validator issued the claim (default: "tmch").
+type LaunchClaimKey struct {
+	Value       string `xml:",chardata"`
+	ValidatorID string `xml:"validatorID,attr,omitempty"`
 }
 
 // LaunchCDName holds the domain name and whether a claim exists.

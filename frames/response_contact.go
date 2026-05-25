@@ -2,73 +2,69 @@ package frames
 
 import "time"
 
-/**
-Response Check Contact
-*/
-// ContactCheckDataType represents contact check data.
+// ContactCheckDataType wraps the <contact:chkData> response element.
+// RFC 5733 Section 3.1.1: https://www.rfc-editor.org/rfc/rfc5733.html#section-3.1.1
 type ContactCheckDataType struct {
 	CheckData ContactCheckData `xml:"urn:ietf:params:xml:ns:contact-1.0 chkData"`
 }
 
-// ContactCheckData represents the data returned from a contact check command.
+// ContactCheckData contains one <contact:cd> per queried contact.
 type ContactCheckData struct {
 	Name []CheckContact `xml:"cd"`
 }
 
-// CheckContact represents the data from a contact check command name.
+// CheckContact represents the availability result for a single contact.
 type CheckContact struct {
 	Name   CheckName `xml:"id"`
 	Reason string    `xml:"reason,omitempty"`
 }
 
-/**
-response create contact
-*/
-// ContactCreateDataType represents contact create data.
+// ContactCreateDataType wraps the <contact:creData> response element.
+// RFC 5733 Section 3.2.1: https://www.rfc-editor.org/rfc/rfc5733.html#section-3.2.1
 type ContactCreateDataType struct {
 	CreateData ContactCreateData `xml:"urn:ietf:params:xml:ns:contact-1.0 creData"`
 }
 
-// ContactCreateData represents the data returned from a contact create command.
+// ContactCreateData contains the ID and creation date of a newly created contact.
 type ContactCreateData struct {
 	Name       string    `xml:"id"`
 	CreateDate time.Time `xml:"crDate"`
 }
 
-/**
-response info contact
-*/
-// ContactInfoDataType represents  contact info data.
+// ContactInfoDataType wraps the <contact:infData> response element.
+// RFC 5733 Section 3.1.2: https://www.rfc-editor.org/rfc/rfc5733.html#section-3.1.2
 type ContactInfoDataType struct {
 	InfoData ContactInfoData `xml:"urn:ietf:params:xml:ns:contact-1.0 infData"`
 }
 
-// ContactInfoData represents the data returned from a contact info command.
+// ContactInfoData contains the full contact record returned by an info query.
+//
+// Optional fields (Voice, Fax, AuthInfo, Disclose, UpdateDate, TransferDate)
+// are pointers so a missing element in the response is distinguishable from
+// an empty/zero value. Sensitive fields are typically only returned to the
+// sponsoring registrar.
 type ContactInfoData struct {
 	Name         string          `xml:"id"`
 	ROID         string          `xml:"roid"`
 	Status       []ContactStatus `xml:"status"`
 	PostalInfo   []PostalInfo    `xml:"postalInfo"`
-	Voice        E164Type        `xml:"voice,omitempty"`
-	Fax          E164Type        `xml:"fax,omitempty"`
+	Voice        *E164Type       `xml:"voice,omitempty"`
+	Fax          *E164Type       `xml:"fax,omitempty"`
 	Email        string          `xml:"email"`
 	ClientID     string          `xml:"clID"`
 	CreateID     string          `xml:"crID"`
 	CreateDate   time.Time       `xml:"crDate"`
 	UpdateID     string          `xml:"upID,omitempty"`
-	UpdateDate   time.Time       `xml:"upDate,omitempty"`
-	TransferDate time.Time       `xml:"trDate,omitempty"`
-	AuthInfo     AuthInfo        `xml:"authInfo,omitempty"`
-	Disclose     Disclose        `xml:"disclose,omitempty"`
+	UpdateDate   *time.Time      `xml:"upDate,omitempty"`
+	TransferDate *time.Time      `xml:"trDate,omitempty"`
+	AuthInfo     *AuthInfo       `xml:"authInfo,omitempty"`
+	Disclose     *Disclose       `xml:"disclose,omitempty"`
 }
 
-/**
-response transfer contact
-*/
-// ContactTransferStatusType represents available transaction statuses.
+// ContactTransferStatusType represents the possible transfer status values.
+// RFC 5733 Section 3.2.4: https://www.rfc-editor.org/rfc/rfc5733.html#section-3.2.4
 type ContactTransferStatusType string
 
-// Constants representing the string value of transaction status types.
 const (
 	ContactTransferClientApproved  ContactTransferStatusType = "clientApproved"
 	ContactTransferClientCancelled ContactTransferStatusType = "clientCancelled"
@@ -78,13 +74,13 @@ const (
 	ContactTransferServerCancelled ContactTransferStatusType = "serverCancelled"
 )
 
-// ContactTransferDataType represents contact transfer data.
+// ContactTransferDataType wraps the <contact:trnData> response element.
+// RFC 5733 Section 3.2.4: https://www.rfc-editor.org/rfc/rfc5733.html#section-3.2.4
 type ContactTransferDataType struct {
 	TransferData ContactTransferData `xml:"urn:ietf:params:xml:ns:contact-1.0 trnData"`
 }
 
-// ContactTransferData represents the data returned from a contact transfer
-// cmomand.
+// ContactTransferData contains the status and audit info for a contact transfer.
 type ContactTransferData struct {
 	Name           string                    `xml:"id"`
 	TransferStatus ContactTransferStatusType `xml:"trStatus"`

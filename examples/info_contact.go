@@ -37,12 +37,16 @@ func InfoContact(client *epp.Client) {
 	fmt.Printf("Contact ID     : %s\n", d.Name)
 	fmt.Printf("ROID           : %s\n", d.ROID)
 	fmt.Printf("Email          : %s\n", d.Email)
-	fmt.Printf("Voice          : %s\n", d.Voice.Value)
-	fmt.Printf("Fax            : %s\n", d.Fax.Value)
+	if d.Voice != nil {
+		fmt.Printf("Voice          : %s\n", d.Voice.Value)
+	}
+	if d.Fax != nil {
+		fmt.Printf("Fax            : %s\n", d.Fax.Value)
+	}
 	fmt.Printf("Client ID      : %s\n", d.ClientID)
 	fmt.Printf("Create ID      : %s\n", d.CreateID)
 	fmt.Printf("Created Date   : %s\n", d.CreateDate.Format("2006-01-02T15:04:05Z"))
-	if !d.UpdateDate.IsZero() {
+	if d.UpdateDate != nil {
 		fmt.Printf("Updated Date   : %s\n", d.UpdateDate.Format("2006-01-02T15:04:05Z"))
 	}
 
@@ -65,7 +69,7 @@ func InfoContact(client *epp.Client) {
 		}
 	}
 
-	if d.AuthInfo.Password != "" {
+	if d.AuthInfo != nil && d.AuthInfo.Password != "" {
 		fmt.Printf("Auth Info      : %s\n", d.AuthInfo.Password)
 	}
 }

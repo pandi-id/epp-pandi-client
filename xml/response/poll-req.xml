@@ -1,0 +1,66 @@
+<?xml version="1.0" encoding="UTF-8" standalone="no"?>
+<!-- EPP Poll Request Response — server returns queued service messages
+     RFC 5730 Section 2.9.2.3: https://www.rfc-editor.org/rfc/rfc5730.html#section-2.9.2.3
+     When messages are queued:
+       Result code 1301 — "Command completed successfully; ack to dequeue"
+       <msgQ count="N" id="MSG-ID"> — count of remaining messages, ID of this message
+       <resData> — the message payload (e.g. domain transfer or pending action notification)
+     When no messages remain:
+       Result code 1300 — "Command completed successfully; no messages"
+       <msgQ count="0"> is absent or count=0
+     After reading each message the client MUST send <poll op="ack" msgID="..."> to remove it.
+     Common message payloads:
+       domain:trnData  — transfer approved/rejected/cancelled notification
+       domain:panData  — pending action notification (create/transfer approved or rejected)
+       contact:panData — pending contact action notification -->
+
+<!-- Example 1: queued transfer notification -->
+<?xml version="1.0" encoding="UTF-8" standalone="no"?>
+<epp xmlns="urn:ietf:params:xml:ns:epp-1.0"
+     xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance"
+     xsi:schemaLocation="urn:ietf:params:xml:ns:epp-1.0 epp-1.0.xsd">
+  <response>
+    <!-- 1301: message in queue, client must ack to dequeue -->
+    <result code="1301">
+      <msg>Command completed successfully; ack to dequeue</msg>
+    </result>
+    <!-- msgQ: count=3 messages remain; id="12345" is the ID of this message -->
+    <msgQ count="3" id="12345">
+      <qDate>2026-05-25T07:00:00.0Z</qDate>
+      <msg>Transfer requested</msg>
+    </msgQ>
+    <resData>
+      <!-- Transfer notification: losing registrar receives this when a transfer is requested -->
+      <domain:trnData xmlns:domain="urn:ietf:params:xml:ns:domain-1.0">
+        <domain:name>example.id</domain:name>
+        <domain:trStatus>pending</domain:trStatus>
+        <domain:reID>pandi-registrar-002</domain:reID>
+        <domain:reDate>2026-05-25T07:00:00.0Z</domain:reDate>
+        <domain:acID>pandi-registrar-001</domain:acID>
+        <domain:acDate>2026-05-30T07:00:00.0Z</domain:acDate>
+        <domain:exDate>2028-05-25T08:00:00.0Z</domain:exDate>
+      </domain:trnData>
+    </resData>
+    <trID>
+      <clTRID>ABC-12345</clTRID>
+      <svTRID>54321-XYZ</svTRID>
+    </trID>
+  </response>
+</epp>
+
+<!-- Example 2: no messages in queue -->
+<?xml version="1.0" encoding="UTF-8" standalone="no"?>
+<epp xmlns="urn:ietf:params:xml:ns:epp-1.0"
+     xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance"
+     xsi:schemaLocation="urn:ietf:params:xml:ns:epp-1.0 epp-1.0.xsd">
+  <response>
+    <!-- 1300: queue is empty -->
+    <result code="1300">
+      <msg>Command completed successfully; no messages</msg>
+    </result>
+    <trID>
+      <clTRID>ABC-12346</clTRID>
+      <svTRID>54322-XYZ</svTRID>
+    </trID>
+  </response>
+</epp>

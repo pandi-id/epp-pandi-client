@@ -45,7 +45,9 @@ EPP_HOST, EPP_PORT, EPP_USERNAME, EPP_PASSWORD, EPP_CERT_PATH, EPP_KEY_PATH, EPP
 
 - **`epp/`** — Core client. `Client` struct handles TLS connection, authentication, session management, rate limiting, and all EPP command dispatch. Key files:
   - `conn.go` — `Client` struct, TLS dial, `Connect()`, `Login()`, `Logout()`, `Send()`, `SendWithRetry()`
-  - `options.go` — `NewClient(opts ...ClientOption)` functional-options constructor
+  - `options.go` — `NewClient(opts ...ClientOption)` functional-options constructor; `WithDebug(true)` enables a `go.uber.org/zap` development logger; `WithLogger(l)` injects a custom zap logger; default is `zap.NewNop()`
+  - `command.go` — Internal `sendCommand` dispatcher: generates transaction ID, XML-encodes the frame, and calls `Send()`
+  - `read.go` — EPP message framing: reads the 4-byte big-endian length header then the body (RFC 5734 §4); 16 MB max message size
   - `domain.go`, `contact.go`, `host.go`, `poll.go` — Command implementations
   - `pool.go` — `SessionPool` (min/max sessions, keep-alive)
   - `interfaces.go` — `FullEPPClient` composite interface (use this for mocking/DI)
@@ -109,7 +111,7 @@ Unit tests in `epp/golden_test.go` validate XML parsing against fixtures in `tes
 
 ## RFC Commenting Standard (MANDATORY)
 
-All public functions and types in `epp/` and `frames/` that implement EPP protocol behavior **must** include an RFC reference comment. See [AGENTS.md](AGENTS.md) for full standards. Required format:
+All public functions and types in `epp/` and `frames/` that implement EPP protocol behavior **must** include an RFC reference comment. See [AGENTS.md](AGENTS.md) for the full standard including examples of good vs. bad comments, per-package requirements, and PANDI extension documentation format. Required format:
 
 ```go
 // CheckDomain implements the EPP <check> command for domain objects.

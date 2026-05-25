@@ -1,0 +1,118 @@
+<?xml version="1.0" encoding="UTF-8" standalone="no"?>
+<!-- EPP Error Response Examples
+     RFC 5730 Section 3: https://www.rfc-editor.org/rfc/rfc5730.html#section-3
+     EPP result codes use 4-digit numbers:
+       1xxx — Success
+       2xxx — Error (command failed)
+     Common error codes encountered with PANDI:
+       2000 — Unknown command
+       2001 — Command syntax error
+       2002 — Command use error (e.g. login before already authenticated)
+       2003 — Required parameter missing
+       2004 — Parameter value range error
+       2005 — Parameter value syntax error
+       2100 — Unimplemented protocol version
+       2101 — Unimplemented command
+       2102 — Unimplemented option
+       2103 — Unimplemented extension
+       2104 — Billing failure (prepaid account out of credit)
+       2105 — Object is not eligible for renewal
+       2106 — Object is not eligible for transfer
+       2200 — Authentication error (wrong password / expired session)
+       2201 — Authorization error (object belongs to another registrar)
+       2202 — Invalid authorization information (wrong authInfo)
+       2300 — Object pending transfer
+       2301 — Object not pending transfer
+       2302 — Object exists (duplicate create)
+       2303 — Object does not exist
+       2304 — Object status prohibits operation
+       2305 — Object association prohibits operation (e.g. contact linked to domain)
+       2306 — Parameter value policy error (violates registry policy)
+       2307 — Unimplemented object service
+       2308 — Data management policy violation
+       2400 — Command failed (server internal error)
+       2500 — Command failed; server closing connection (fatal)
+       2501 — Authentication error; server closing connection
+       2502 — Session limit exceeded; server closing connection -->
+
+<!-- Example: 2303 Object does not exist -->
+<?xml version="1.0" encoding="UTF-8" standalone="no"?>
+<epp xmlns="urn:ietf:params:xml:ns:epp-1.0">
+  <response>
+    <result code="2303">
+      <msg>Object does not exist</msg>
+      <value xmlns:domain="urn:ietf:params:xml:ns:domain-1.0">
+        <domain:name>notfound.id</domain:name>
+      </value>
+    </result>
+    <trID>
+      <clTRID>ABC-12345</clTRID>
+      <svTRID>54321-XYZ</svTRID>
+    </trID>
+  </response>
+</epp>
+
+<!-- Example: 2302 Object exists (duplicate) -->
+<?xml version="1.0" encoding="UTF-8" standalone="no"?>
+<epp xmlns="urn:ietf:params:xml:ns:epp-1.0">
+  <response>
+    <result code="2302">
+      <msg>Object exists</msg>
+      <value xmlns:domain="urn:ietf:params:xml:ns:domain-1.0">
+        <domain:name>taken.id</domain:name>
+      </value>
+    </result>
+    <trID>
+      <clTRID>ABC-12345</clTRID>
+      <svTRID>54321-XYZ</svTRID>
+    </trID>
+  </response>
+</epp>
+
+<!-- Example: 2200 Authentication error -->
+<?xml version="1.0" encoding="UTF-8" standalone="no"?>
+<epp xmlns="urn:ietf:params:xml:ns:epp-1.0">
+  <response>
+    <result code="2200">
+      <msg>Authentication error</msg>
+    </result>
+    <trID>
+      <clTRID>ABC-12345</clTRID>
+      <svTRID>54321-XYZ</svTRID>
+    </trID>
+  </response>
+</epp>
+
+<!-- Example: 2304 Object status prohibits operation -->
+<?xml version="1.0" encoding="UTF-8" standalone="no"?>
+<epp xmlns="urn:ietf:params:xml:ns:epp-1.0">
+  <response>
+    <result code="2304">
+      <msg>Object status prohibits operation</msg>
+      <extValue>
+        <value xmlns:domain="urn:ietf:params:xml:ns:domain-1.0">
+          <domain:status s="clientTransferProhibited"/>
+        </value>
+        <reason>Domain has clientTransferProhibited status</reason>
+      </extValue>
+    </result>
+    <trID>
+      <clTRID>ABC-12345</clTRID>
+      <svTRID>54321-XYZ</svTRID>
+    </trID>
+  </response>
+</epp>
+
+<!-- Example: 2400 Command failed (server internal error) -->
+<?xml version="1.0" encoding="UTF-8" standalone="no"?>
+<epp xmlns="urn:ietf:params:xml:ns:epp-1.0">
+  <response>
+    <result code="2400">
+      <msg>Command failed</msg>
+    </result>
+    <trID>
+      <clTRID>ABC-12345</clTRID>
+      <svTRID>54321-XYZ</svTRID>
+    </trID>
+  </response>
+</epp>

@@ -33,7 +33,8 @@ type RateLimitBenchmarkResult struct {
 func CompareRateLimits() {
 	fmt.Println("\n=== EPP Rate Limit Comparison Benchmark ===")
 	fmt.Println("Testing different rate limits with identical workload")
-	fmt.Println("Workload: 10 concurrent clients × 20 requests = 200 total requests\n")
+	fmt.Println("Workload: 10 concurrent clients × 20 requests = 200 total requests")
+	fmt.Println()
 
 	rateLimits := []float64{10, 50, 100, 200, 0} // 0 = no rate limit
 
@@ -218,7 +219,8 @@ func printRateLimitComparison(results []*RateLimitBenchmarkResult) {
 // BenchmarkRateLimitLight tests light workload with different rate limits.
 func BenchmarkRateLimitLight() {
 	fmt.Println("\n=== Light Workload Rate Limit Test ===")
-	fmt.Println("5 clients × 10 requests = 50 total requests\n")
+	fmt.Println("5 clients × 10 requests = 50 total requests")
+	fmt.Println()
 
 	rateLimits := []float64{5, 10, 20, 50}
 
@@ -232,7 +234,8 @@ func BenchmarkRateLimitLight() {
 // BenchmarkRateLimitHeavy tests heavy workload with different rate limits.
 func BenchmarkRateLimitHeavy() {
 	fmt.Println("\n=== Heavy Workload Rate Limit Test ===")
-	fmt.Println("20 clients × 50 requests = 1000 total requests\n")
+	fmt.Println("20 clients × 50 requests = 1000 total requests")
+	fmt.Println()
 
 	rateLimits := []float64{50, 100, 200}
 
