@@ -2,117 +2,146 @@ package examples
 
 import (
 	"context"
-	"encoding/xml"
 	"fmt"
 
 	"github.com/al0fayz/epp-pandi-client/epp"
 	"github.com/al0fayz/epp-pandi-client/frames"
 )
 
-// TransferDomainRequest initiates a transfer from the current registrar to this registrar.
-// RFC 5731 Section 3.2.4: https://www.rfc-editor.org/rfc/rfc5731.html#section-3.2.4
+// ───────────────────────────────────────────────────────────────────────────────
+// Domain transfer sub-operations (RFC 5731 §3.2.4):
 //
-// The gaining registrar submits a request with the domain's current authInfo.
-// The transfer enters pending state for up to 5 days awaiting losing-registrar action.
+//   request  — gaining registrar initiates a transfer (requires authInfo)
+//   query    — either party checks the status of a pending transfer
+//   approve  — losing registrar explicitly approves a pending transfer
+//   reject   — losing registrar denies a pending transfer
+//   cancel   — gaining registrar withdraws a pending transfer
+//
+// ICANN Transfer Policy: a pending transfer auto-approves after 5 calendar
+// days if the losing registrar takes no action, resulting in trStatus
+// "serverApproved". Refer to https://www.icann.org/resources/pages/policy
+// for full timing and consent rules.
+// ───────────────────────────────────────────────────────────────────────────────
+
+// TransferDomainRequest initiates an inbound transfer for the named domain.
+// The gaining registrar must supply the domain's current authInfo password.
 func TransferDomainRequest(client *epp.Client) {
+	ctx := context.Background()
+
+	// ─── 1. Build the request ─────────────────────────────────────────────
 	frame := &frames.DomainTransferTypeCommand{}
 	frame.SetDomain("example.id")
-	frame.SetAuthInfo("currentAuthPass")
+	frame.SetAuthInfo("currentAuthPass") // obtained from the registrant
 	frame.SetPeriod(frames.Period{Value: 1, Unit: frames.PeriodUnitYear})
 	frame.SetOperation(frames.TransferOpRequest)
 
-	raw, err := client.TransferDomain(context.Background(), frame)
-	if err != nil {
-		fmt.Printf("TransferDomainRequest error: %v\n", err)
-		return
-	}
-	printDomainTransferResponse(raw)
+	executeTransferDomain(ctx, client, frame, "TransferDomainRequest")
 }
 
-// TransferDomainQuery queries the current transfer status of a domain.
-// RFC 5731 Section 3.2.4: https://www.rfc-editor.org/rfc/rfc5731.html#section-3.2.4
+// TransferDomainQuery returns the status of a pending inbound or outbound
+// transfer without changing it.
 func TransferDomainQuery(client *epp.Client) {
+	ctx := context.Background()
+
 	frame := &frames.DomainTransferTypeCommand{}
 	frame.SetDomain("example.id")
 	frame.SetAuthInfo("currentAuthPass")
 	frame.SetOperation(frames.TransferOpQuery)
 
-	raw, err := client.TransferDomain(context.Background(), frame)
-	if err != nil {
-		fmt.Printf("TransferDomainQuery error: %v\n", err)
-		return
-	}
-	printDomainTransferResponse(raw)
+	executeTransferDomain(ctx, client, frame, "TransferDomainQuery")
 }
 
 // TransferDomainApprove approves a pending inbound transfer (losing registrar).
-// RFC 5731 Section 3.2.4: https://www.rfc-editor.org/rfc/rfc5731.html#section-3.2.4
+// Must be invoked by the registrar currently sponsoring the domain.
 func TransferDomainApprove(client *epp.Client) {
+	ctx := context.Background()
+
 	frame := &frames.DomainTransferTypeCommand{}
 	frame.SetDomain("example.id")
 	frame.SetOperation(frames.TransferOpApprove)
 
-	raw, err := client.TransferDomain(context.Background(), frame)
-	if err != nil {
-		fmt.Printf("TransferDomainApprove error: %v\n", err)
-		return
-	}
-	printDomainTransferResponse(raw)
+	executeTransferDomain(ctx, client, frame, "TransferDomainApprove")
 }
 
-// TransferDomainReject rejects a pending inbound transfer (losing registrar).
-// RFC 5731 Section 3.2.4: https://www.rfc-editor.org/rfc/rfc5731.html#section-3.2.4
+// TransferDomainReject denies a pending inbound transfer (losing registrar).
+// Reasons for rejection (e.g. authInfo mismatch, registrant dispute) are out
+// of band of EPP — the EPP layer only records the refusal.
 func TransferDomainReject(client *epp.Client) {
+	ctx := context.Background()
+
 	frame := &frames.DomainTransferTypeCommand{}
 	frame.SetDomain("example.id")
 	frame.SetOperation(frames.TransferOpReject)
 
-	raw, err := client.TransferDomain(context.Background(), frame)
-	if err != nil {
-		fmt.Printf("TransferDomainReject error: %v\n", err)
-		return
-	}
-	printDomainTransferResponse(raw)
+	executeTransferDomain(ctx, client, frame, "TransferDomainReject")
 }
 
-// TransferDomainCancel cancels a pending outbound transfer (gaining registrar).
-// RFC 5731 Section 3.2.4: https://www.rfc-editor.org/rfc/rfc5731.html#section-3.2.4
+// TransferDomainCancel withdraws an in-progress transfer the calling
+// registrar previously requested (gaining registrar only).
 func TransferDomainCancel(client *epp.Client) {
+	ctx := context.Background()
+
 	frame := &frames.DomainTransferTypeCommand{}
 	frame.SetDomain("example.id")
 	frame.SetOperation(frames.TransferOpCancel)
 
-	raw, err := client.TransferDomain(context.Background(), frame)
-	if err != nil {
-		fmt.Printf("TransferDomainCancel error: %v\n", err)
-		return
-	}
-	printDomainTransferResponse(raw)
+	executeTransferDomain(ctx, client, frame, "TransferDomainCancel")
 }
 
-func printDomainTransferResponse(raw []byte) {
-	resp := &frames.Response{
-		ResultData: &frames.DomainTransferDataType{},
-	}
-	if err := xml.Unmarshal(raw, resp); err != nil {
-		fmt.Printf("unmarshal error: %v\n", err)
+// executeTransferDomain implements the shared 4-step pipeline for every
+// transfer sub-operation, so each public function above stays focused on
+// the fields specific to its op.
+func executeTransferDomain(
+	ctx context.Context,
+	client *epp.Client,
+	frame *frames.DomainTransferTypeCommand,
+	label string,
+) {
+	printSection("Request XML")
+	previewRequest(frame)
+
+	raw, err := client.TransferDomain(ctx, frame)
+	if err != nil {
+		fmt.Printf("%s transport error: %v\n", label, err)
 		return
 	}
 
-	fmt.Printf("Result Code    : %d\n", resp.Result[0].Code)
-	fmt.Printf("Result Message : %s\n", resp.Result[0].Message)
+	printSection("Response XML")
+	printResponse(raw)
 
-	// Transfer data is present on codes 1000 (completed) and 1001 (pending).
-	if resp.Result[0].Code == 1000 || resp.Result[0].Code == 1001 {
-		d := resp.ResultData.(*frames.DomainTransferDataType).TransferData
-		fmt.Printf("Domain Name    : %s\n", d.Name)
-		fmt.Printf("Transfer Status: %s\n", d.TransferStatus)
-		fmt.Printf("Requesting ID  : %s\n", d.RequestingID)
-		fmt.Printf("Requesting Date: %s\n", d.RequestingDate)
-		fmt.Printf("Acting ID      : %s\n", d.ActingID)
-		fmt.Printf("Acting Date    : %s\n", d.ActingDate)
-		if d.ExpireDate != "" {
-			fmt.Printf("Expire Date    : %s\n", d.ExpireDate)
-		}
+	resp, err := parseResponse(raw, &frames.DomainTransferDataType{}, nil)
+	if err != nil {
+		fmt.Printf("%s error: %v\n", label, err)
+		return
+	}
+
+	printSection("Parsed Result")
+	printResult(resp)
+
+	d := resp.ResultData.(*frames.DomainTransferDataType).TransferData
+	if d.Name == "" {
+		return
+	}
+	fmt.Println("Transfer Data:")
+	fmt.Printf("  Domain        : %s\n", d.Name)
+	fmt.Printf("  Status        : %s\n", d.TransferStatus)
+	fmt.Printf("  Requesting ID : %s @ %s\n", d.RequestingID, d.RequestingDate)
+	fmt.Printf("  Acting ID     : %s @ %s\n", d.ActingID, d.ActingDate)
+	if d.ExpireDate != "" {
+		fmt.Printf("  New Expiry    : %s\n", d.ExpireDate)
+	}
+
+	// Help the caller reason about next steps.
+	switch d.TransferStatus {
+	case frames.DomainTransferPending:
+		fmt.Println("↳ Awaiting losing-registrar action. Auto-approves after ~5 days (ICANN policy).")
+	case frames.DomainTransferClientApproved, frames.DomainTransferServerApproved:
+		fmt.Println("↳ Transfer completed. Domain is now sponsored by the gaining registrar.")
+	case frames.DomainTransferClientRejected:
+		fmt.Println("↳ Transfer was rejected by the losing registrar.")
+	case frames.DomainTransferClientCancelled:
+		fmt.Println("↳ Transfer was cancelled by the gaining registrar.")
+	case frames.DomainTransferServerCancelled:
+		fmt.Println("↳ Transfer was cancelled by the registry.")
 	}
 }

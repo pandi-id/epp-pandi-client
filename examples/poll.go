@@ -2,74 +2,126 @@ package examples
 
 import (
 	"context"
-	"encoding/xml"
 	"fmt"
 
 	"github.com/al0fayz/epp-pandi-client/epp"
 	"github.com/al0fayz/epp-pandi-client/frames"
 )
 
-// PollRequest dequeues the next pending message from the server message queue.
+// ───────────────────────────────────────────────────────────────────────────────
+// The EPP message queue (RFC 5730 §2.9.2.3) is the server's way of pushing
+// asynchronous events to the client: transfer notifications, registrar
+// status changes, expiry reminders, etc.
+//
+// The client interacts with the queue in two operations:
+//
+//   <poll op="req">
+//       Retrieve the next pending message. Result code 1301 carries the
+//       message envelope in <msgQ> and the typed payload in <resData>.
+//       Result code 1300 means the queue is empty.
+//
+//   <poll op="ack" msgID="N">
+//       Acknowledge and remove a previously-retrieved message. Result code
+//       1000 with <msgQ count="X"> indicates how many messages remain.
+//
+// A typical drain loop calls req in a loop; for each 1301 response it
+// processes <resData> then calls ack with the msgID, stopping when 1300 is
+// returned.
+// ───────────────────────────────────────────────────────────────────────────────
+
+// PollRequest dequeues the next pending server-pushed message.
+//
 // RFC 5730 Section 2.9.2.3: https://www.rfc-editor.org/rfc/rfc5730.html#section-2.9.2.3
 //
-// Result code 1301 means a message was returned; 1300 means the queue is empty.
-// The ResultData is set to DomainTransferDataType as the most common poll payload;
-// adapt it to DomainRenewDataType, ContactTransferDataType, etc. for other message types.
-// After processing a message, call PollAck to acknowledge and dequeue it.
+// The result data destination is set to DomainTransferDataType as that is
+// the most common PANDI poll payload. To handle other message types — such
+// as DomainRenewDataType for auto-renew notifications — replace the
+// destination and switch on the parsed payload shape.
 func PollRequest(client *epp.Client) {
+	ctx := context.Background()
+
+	// ─── 1. Build the request ─────────────────────────────────────────────
 	frame := &frames.Poll{
 		Poll: frames.PollCommand{
 			Operation: frames.PollOperationRequest,
 		},
 	}
 
-	raw, err := client.Poll(context.Background(), frame)
+	printSection("Request XML")
+	previewRequest(frame)
+
+	// ─── 2. Send the command ──────────────────────────────────────────────
+	raw, err := client.Poll(ctx, frame)
+	if err != nil {
+		fmt.Printf("PollRequest transport error: %v\n", err)
+		return
+	}
+
+	printSection("Response XML")
+	printResponse(raw)
+
+	// ─── 3. Parse + validate the response ─────────────────────────────────
+	// Note: code 1300 (empty queue) and 1301 (message ready) are both success
+	// codes (1xxx), so parseResponse returns nil error in both cases. The
+	// distinction is made by inspecting resp.Result[0].Code below.
+	resp, err := parseResponse(raw, &frames.DomainTransferDataType{}, nil)
 	if err != nil {
 		fmt.Printf("PollRequest error: %v\n", err)
 		return
 	}
 
-	resp := &frames.Response{
-		ResultData: &frames.DomainTransferDataType{},
-	}
-	if err := xml.Unmarshal(raw, resp); err != nil {
-		fmt.Printf("unmarshal error: %v\n", err)
+	printSection("Parsed Result")
+	printResult(resp)
+
+	// ─── 4. Use the typed result data ─────────────────────────────────────
+	if resp.Result[0].Code == 1300 {
+		fmt.Println("Queue is empty — no pending messages.")
 		return
 	}
 
-	fmt.Printf("Result Code    : %d\n", resp.Result[0].Code)
-	fmt.Printf("Result Message : %s\n", resp.Result[0].Message)
-
-	if resp.Result[0].Code == 1301 && resp.MessageQ != nil {
-		q := resp.MessageQ
-		fmt.Printf("Queue Count    : %d\n", q.Count)
-		fmt.Printf("Message ID     : %s\n", q.ID)
-		if q.QueueDate != nil {
-			fmt.Printf("Queue Date     : %s\n", q.QueueDate.Format("2006-01-02T15:04:05Z"))
-		}
-		fmt.Printf("Message        : %s\n", q.Message)
-
-		// Display transfer data if this poll message is a domain transfer notification.
-		if d, ok := resp.ResultData.(*frames.DomainTransferDataType); ok && d.TransferData.Name != "" {
-			td := d.TransferData
-			fmt.Printf("Domain Name    : %s\n", td.Name)
-			fmt.Printf("Transfer Status: %s\n", td.TransferStatus)
-			fmt.Printf("Requesting ID  : %s\n", td.RequestingID)
-			fmt.Printf("Requesting Date: %s\n", td.RequestingDate)
-			fmt.Printf("Acting ID      : %s\n", td.ActingID)
-			fmt.Printf("Acting Date    : %s\n", td.ActingDate)
-			if td.ExpireDate != "" {
-				fmt.Printf("Expire Date    : %s\n", td.ExpireDate)
-			}
-		}
-
-		fmt.Printf("\nAcknowledge with: PollAck(client, %q)\n", q.ID)
+	if resp.Result[0].Code != 1301 || resp.MessageQ == nil {
+		// Unexpected — RFC says only 1300/1301 are valid for poll-req.
+		fmt.Println("Unexpected poll response shape.")
+		return
 	}
+
+	q := resp.MessageQ
+	fmt.Println("Message Envelope:")
+	fmt.Printf("  Message ID    : %s\n", q.ID)
+	fmt.Printf("  Queue Size    : %d\n", q.Count)
+	if q.QueueDate != nil {
+		fmt.Printf("  Queued        : %s\n", formatTimePtr(q.QueueDate))
+	}
+	if q.Message != "" {
+		fmt.Printf("  Description   : %s\n", q.Message)
+	}
+
+	if d, ok := resp.ResultData.(*frames.DomainTransferDataType); ok && d.TransferData.Name != "" {
+		td := d.TransferData
+		fmt.Println("Payload (domain transfer notification):")
+		fmt.Printf("  Domain        : %s\n", td.Name)
+		fmt.Printf("  Status        : %s\n", td.TransferStatus)
+		fmt.Printf("  Requesting ID : %s @ %s\n", td.RequestingID, td.RequestingDate)
+		fmt.Printf("  Acting ID     : %s @ %s\n", td.ActingID, td.ActingDate)
+		if td.ExpireDate != "" {
+			fmt.Printf("  New Expiry    : %s\n", td.ExpireDate)
+		}
+	}
+
+	fmt.Printf("\n↳ Acknowledge with: examples.PollAck(client, %q)\n", q.ID)
 }
 
-// PollAck acknowledges (dequeues) a specific message by its ID.
+// PollAck acknowledges and removes a previously-retrieved message.
+//
 // RFC 5730 Section 2.9.2.3: https://www.rfc-editor.org/rfc/rfc5730.html#section-2.9.2.3
+//
+// messageID is the value of the <msgQ id="..."> attribute from the
+// preceding poll-req response. After a successful ack the server returns
+// result code 1000 along with the new queue depth in <msgQ count="...">.
 func PollAck(client *epp.Client, messageID string) {
+	ctx := context.Background()
+
+	// ─── 1. Build the request ─────────────────────────────────────────────
 	frame := &frames.Poll{
 		Poll: frames.PollCommand{
 			Operation: frames.PollOperationAcknowledge,
@@ -77,21 +129,32 @@ func PollAck(client *epp.Client, messageID string) {
 		},
 	}
 
-	raw, err := client.Poll(context.Background(), frame)
+	printSection("Request XML")
+	previewRequest(frame)
+
+	// ─── 2. Send the command ──────────────────────────────────────────────
+	raw, err := client.Poll(ctx, frame)
+	if err != nil {
+		fmt.Printf("PollAck transport error: %v\n", err)
+		return
+	}
+
+	printSection("Response XML")
+	printResponse(raw)
+
+	// ─── 3. Parse + validate the response ─────────────────────────────────
+	resp, err := parseResponse(raw, nil, nil)
 	if err != nil {
 		fmt.Printf("PollAck error: %v\n", err)
 		return
 	}
 
-	resp := &frames.Response{}
-	if err := xml.Unmarshal(raw, resp); err != nil {
-		fmt.Printf("unmarshal error: %v\n", err)
-		return
-	}
+	printSection("Parsed Result")
+	printResult(resp)
 
-	fmt.Printf("Result Code    : %d\n", resp.Result[0].Code)
-	fmt.Printf("Result Message : %s\n", resp.Result[0].Message)
 	if resp.MessageQ != nil {
-		fmt.Printf("Remaining      : %d messages in queue\n", resp.MessageQ.Count)
+		fmt.Printf("Queue Remaining: %d message(s)\n", resp.MessageQ.Count)
+	} else {
+		fmt.Println("Queue Remaining: 0 messages")
 	}
 }

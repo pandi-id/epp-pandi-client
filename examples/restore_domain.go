@@ -2,20 +2,41 @@ package examples
 
 import (
 	"context"
-	"encoding/xml"
 	"fmt"
 
 	"github.com/al0fayz/epp-pandi-client/epp"
 	"github.com/al0fayz/epp-pandi-client/frames"
 )
 
-// RestoreDomain submits an RGP restore request (step 1 of 2).
+// ───────────────────────────────────────────────────────────────────────────────
+// RFC 3915 Redemption Grace Period (RGP) restore is a two-step protocol:
+//
+//   Step 1: RestoreDomain        — submit a restore request (op="request")
+//                                  The domain moves from "redemptionPeriod"
+//                                  to "pendingRestore" rgpStatus.
+//
+//   Step 2: RestoreReportDomain  — submit the restore report (op="report")
+//                                  within 5 calendar days. Contains pre/post
+//                                  WHOIS snapshots, restore reason, and the
+//                                  two attestation statements mandated by
+//                                  RFC 3915 §3.2.2.
+//
+// If step 2 is not submitted within the window the registry rolls the
+// domain back to redemptionPeriod (or pendingDelete, depending on policy).
+// ───────────────────────────────────────────────────────────────────────────────
+
+// RestoreDomain submits the RGP restore request (step 1 of 2).
+//
 // RFC 3915 Section 3.1: https://www.rfc-editor.org/rfc/rfc3915.html#section-3.1
 //
-// This is used when a domain is in the redemptionPeriod grace period after deletion.
-// After a successful request the domain enters pendingRestore; the registrar then
-// has five days to submit a restore report (step 2) via RestoreReportDomain.
+// Common errors
+//
+//	2304 Object status prohibits — domain is not in redemptionPeriod
+//	2105 Object is not eligible  — outside the restore window
 func RestoreDomain(client *epp.Client) {
+	ctx := context.Background()
+
+	// ─── 1. Build the request ─────────────────────────────────────────────
 	frame := &frames.DomainRestoreType{}
 	frame.SetDomain("example.id")
 	frame.Extension = &frames.RgpUpdateType{
@@ -24,28 +45,56 @@ func RestoreDomain(client *epp.Client) {
 		},
 	}
 
-	raw, err := client.RestoreDomain(context.Background(), frame)
+	printSection("Request XML")
+	previewRequest(frame)
+
+	// ─── 2. Send the command ──────────────────────────────────────────────
+	raw, err := client.RestoreDomain(ctx, frame)
+	if err != nil {
+		fmt.Printf("RestoreDomain transport error: %v\n", err)
+		return
+	}
+
+	printSection("Response XML")
+	printResponse(raw)
+
+	// ─── 3. Parse + validate the response ─────────────────────────────────
+	resp, err := parseResponse(raw, nil, nil)
 	if err != nil {
 		fmt.Printf("RestoreDomain error: %v\n", err)
 		return
 	}
 
-	resp := &frames.Response{}
-	if err := xml.Unmarshal(raw, resp); err != nil {
-		fmt.Printf("unmarshal error: %v\n", err)
-		return
-	}
+	printSection("Parsed Result")
+	printResult(resp)
 
-	fmt.Printf("Result Code    : %d\n", resp.Result[0].Code)
-	fmt.Printf("Result Message : %s\n", resp.Result[0].Message)
+	fmt.Println("Restore request acknowledged.")
+	fmt.Println("↳ Domain status is now 'pendingRestore'. You have 5 days to submit")
+	fmt.Println("  the restore report via RestoreReportDomain (RFC 3915 §3.2).")
 }
 
 // RestoreReportDomain submits the RGP restore report (step 2 of 2).
+//
 // RFC 3915 Section 3.2: https://www.rfc-editor.org/rfc/rfc3915.html#section-3.2
 //
-// Must be submitted within five days of the restore request. Requires pre/post WHOIS
-// snapshots, delete/restore timestamps, restoration reason, and at least one statement.
+// The report is a multi-field justification block:
+//
+//   preData       — WHOIS-style snapshot of the domain BEFORE deletion
+//   postData      — WHOIS-style snapshot AFTER restoration
+//   delTime       — UTC timestamp of the original delete
+//   resTime       — UTC timestamp of the restore request (step 1)
+//   resReason     — free-text explanation of why restore is being requested
+//   statements    — at least one boilerplate attestation; RFC 3915 §3.2.2
+//                   shows the recommended two-statement pattern (registrar
+//                   did not delete-to-restore as a sales trick, and report
+//                   contents are accurate)
+//   other         — optional free-text notes
+//
+// The server uses the snapshots to verify integrity and audit the operation.
 func RestoreReportDomain(client *epp.Client) {
+	ctx := context.Background()
+
+	// ─── 1. Build the request ─────────────────────────────────────────────
 	frame := &frames.DomainRestoreReportType{}
 	frame.SetDomain("example.id")
 	frame.Extension = &frames.RgpReportExtension{
@@ -64,25 +113,37 @@ func RestoreReportDomain(client *epp.Client) {
 				RestoreTime:   "2026-04-05T10:00:00.0Z",
 				RestoreReason: "Domain was inadvertently deleted by registrar staff.",
 				Statements: []string{
-					"The information in this report is true to the best of our knowledge.",
-					"The registrar has verified the registrant identity and restoration consent.",
+					"This registrar has not restored the registered name in order to assume control of " +
+						"a domain that had been registered by another party.",
+					"The information in this report is true to the best of our knowledge and the " +
+						"registrar has verified the registrant's restoration consent.",
 				},
 			},
 		},
 	}
 
-	raw, err := client.RestoreReportDomain(context.Background(), frame)
+	printSection("Request XML")
+	previewRequest(frame)
+
+	// ─── 2. Send the command ──────────────────────────────────────────────
+	raw, err := client.RestoreReportDomain(ctx, frame)
+	if err != nil {
+		fmt.Printf("RestoreReportDomain transport error: %v\n", err)
+		return
+	}
+
+	printSection("Response XML")
+	printResponse(raw)
+
+	// ─── 3. Parse + validate the response ─────────────────────────────────
+	resp, err := parseResponse(raw, nil, nil)
 	if err != nil {
 		fmt.Printf("RestoreReportDomain error: %v\n", err)
 		return
 	}
 
-	resp := &frames.Response{}
-	if err := xml.Unmarshal(raw, resp); err != nil {
-		fmt.Printf("unmarshal error: %v\n", err)
-		return
-	}
+	printSection("Parsed Result")
+	printResult(resp)
 
-	fmt.Printf("Result Code    : %d\n", resp.Result[0].Code)
-	fmt.Printf("Result Message : %s\n", resp.Result[0].Message)
+	fmt.Println("Restore report accepted. Domain is now active again.")
 }

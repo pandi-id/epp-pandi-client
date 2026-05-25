@@ -2,7 +2,6 @@ package examples
 
 import (
 	"context"
-	"encoding/xml"
 	"fmt"
 
 	"github.com/al0fayz/epp-pandi-client/epp"
@@ -10,10 +9,30 @@ import (
 )
 
 // CreateContact registers a new contact object.
+//
 // RFC 5733 Section 3.2.1: https://www.rfc-editor.org/rfc/rfc5733.html#section-3.2.1
+//
+// Required: id, at least one postalInfo, email, authInfo.
+// Optional: voice, fax, additional postalInfo (one each of "int" and "loc"),
+//           disclose.
+//
+// postalInfo
+//
+// PANDI accepts both an internationalised (ASCII) entry and a local-script
+// (Latin or Unicode) entry. Including both is recommended for non-ASCII
+// registrants because WHOIS and RDAP consumers may request a specific form.
+//
+//   type="int"  ASCII-only — required for most TLDs
+//   type="loc"  Local script — additional / alternate entry
+//
+// Phone numbers use the E.164 dotted format ("+CC.NUMBER") with an optional
+// extension via the x attribute. See RFC 5733 §2.5.
 func CreateContact(client *epp.Client) {
+	ctx := context.Background()
+
+	// ─── 1. Build the request ─────────────────────────────────────────────
 	frame := &frames.ContactCreateType{}
-	frame.SetContactId("example-123456")
+	frame.SetContactID("example-123456")
 	frame.AddVoice(frames.E164Type{Value: "+62.87804650415"})
 	frame.AddFax(frames.E164Type{Value: "+62.87804650415"})
 	frame.AddPostalInfo(frames.PostalInfo{
@@ -28,27 +47,42 @@ func CreateContact(client *epp.Client) {
 			Street:        []string{"Jln. Satu Langkah", "RT 01 RW 02"},
 		},
 	})
-	frame.SetAuthInfo("pandi123")
 	frame.SetEmail("alfa@example.com")
+	frame.SetAuthInfo("pandi123")
 
-	raw, err := client.CreateContact(context.Background(), frame)
+	// Optional: opt the voice/email out of public WHOIS disclosure.
+	frame.AddDisclose(frames.Disclose{
+		Flag:  false, // false → fields listed MUST NOT be disclosed
+		Voice: frames.Empty(),
+		Email: frames.Empty(),
+	})
+
+	printSection("Request XML")
+	previewRequest(frame)
+
+	// ─── 2. Send the command ──────────────────────────────────────────────
+	raw, err := client.CreateContact(ctx, frame)
+	if err != nil {
+		fmt.Printf("CreateContact transport error: %v\n", err)
+		return
+	}
+
+	printSection("Response XML")
+	printResponse(raw)
+
+	// ─── 3. Parse + validate the response ─────────────────────────────────
+	resp, err := parseResponse(raw, &frames.ContactCreateDataType{}, nil)
 	if err != nil {
 		fmt.Printf("CreateContact error: %v\n", err)
 		return
 	}
 
-	resp := &frames.Response{
-		ResultData: &frames.ContactCreateDataType{},
-	}
-	if err := xml.Unmarshal(raw, resp); err != nil {
-		fmt.Printf("unmarshal error: %v\n", err)
-		return
-	}
+	printSection("Parsed Result")
+	printResult(resp)
 
-	fmt.Printf("Result Code    : %d\n", resp.Result[0].Code)
-	fmt.Printf("Result Message : %s\n", resp.Result[0].Message)
-
+	// ─── 4. Use the typed result data ─────────────────────────────────────
 	data := resp.ResultData.(*frames.ContactCreateDataType).CreateData
-	fmt.Printf("Contact ID     : %s\n", data.Name)
-	fmt.Printf("Created Date   : %s\n", data.CreateDate.Format("2006-01-02T15:04:05Z"))
+	fmt.Println("Contact Created:")
+	fmt.Printf("  ID      : %s\n", data.Name)
+	fmt.Printf("  Created : %s\n", formatTime(data.CreateDate))
 }
