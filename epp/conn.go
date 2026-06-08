@@ -181,7 +181,7 @@ func (client *Client) Connect(addr string) ([]byte, error) {
 	}
 
 	client.TLSConfig.ServerName = host
-	client.TLSConfig.MinVersion = tls.VersionTLS13
+	client.TLSConfig.MinVersion = tls.VersionTLS12
 	client.TLSConfig.InsecureSkipVerify = client.InsecureSkipVerify
 
 	if client.InsecureSkipVerify {
@@ -204,6 +204,7 @@ func (client *Client) Connect(addr string) ([]byte, error) {
 	if tlsConn, ok := conn.(*tls.Conn); ok {
 		if err := tlsConn.HandshakeContext(ctx); err != nil {
 			conn.Close()
+			fmt.Printf("error lagi %v\n", err)
 			return nil, fmt.Errorf("handshake failed: %w", err)
 		}
 
