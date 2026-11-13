@@ -145,6 +145,23 @@ var DefaultExtensionURIs = []string{
 	frames.NameSpaceDNSSEC11,
 	frames.NameSpaceRGP10,
 	frames.NameSpaceLaunch10,
+	frames.NameSpaceFee10,
+}
+
+// resultCodeRegex extracts the first <result code="NNNN"> of a response.
+var resultCodeRegex = regexp.MustCompile(`<result[^>]*\scode="(\d{4})"`)
+
+// resultCode returns the first result code in raw, or 0 if none is found.
+func resultCode(raw []byte) int {
+	m := resultCodeRegex.FindSubmatch(raw)
+	if m == nil {
+		return 0
+	}
+	n := 0
+	for _, b := range m[1] {
+		n = n*10 + int(b-'0')
+	}
+	return n
 }
 
 // Client represents one EPP session: a TLS connection plus the login state on it.
@@ -426,6 +443,14 @@ func (c *Client) Send(ctx context.Context, data []byte) ([]byte, error) {
 		return nil, fmt.Errorf("read message failed: %w", err)
 	}
 	c.Logger.Sugar().Debugf("EPP response:\n%s", prettyXML(string(msg)))
+
+	// RFC 5730 Section 3: results 1500, 2500, 2501 and 2502 mean the server is
+	// closing the connection. Drop ours too so IsConnected reflects reality and
+	// SessionPool discards the session on Release.
+	if code := resultCode(msg); frames.CodeClosesSession(code) {
+		c.Logger.Info("Server is ending the session", zap.Int("code", code))
+		_ = c.closeLocked()
+	}
 	return msg, nil
 }
 

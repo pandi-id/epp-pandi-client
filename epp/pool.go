@@ -265,6 +265,33 @@ func (s *PooledSession) discardLocked() {
 	}
 }
 
+// Do acquires a session, runs fn with it, and releases it. If fn fails and the
+// session was lost meanwhile (transport error, or a 1500/2500/2501/2502
+// result that made the server close the connection), the session is discarded
+// and fn is retried once on a fresh session. Only use Do for operations that
+// are safe to repeat, or make fn idempotent (e.g. check/info/poll).
+func (p *SessionPool) Do(ctx context.Context, fn func(ctx context.Context, c *Client) error) error {
+	const attempts = 2
+	var lastErr error
+	for i := 0; i < attempts; i++ {
+		session, err := p.Acquire(ctx)
+		if err != nil {
+			return err
+		}
+		err = fn(ctx, session.Client)
+		lost := !session.Client.IsConnected()
+		_ = session.Release() // discards the session automatically when lost
+		if err == nil {
+			return nil
+		}
+		lastErr = err
+		if !lost || ctx.Err() != nil {
+			return err
+		}
+	}
+	return fmt.Errorf("session lost twice: %w", lastErr)
+}
+
 // Close logs out and closes every idle session and marks the pool closed.
 // Sessions still checked out are closed when they are released.
 func (p *SessionPool) Close() error {

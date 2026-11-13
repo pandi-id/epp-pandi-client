@@ -1,8 +1,10 @@
 package frames
 
 import (
+	"bytes"
 	"encoding/xml"
 	"fmt"
+	"io"
 )
 
 // DomainCreateType implements the EPP <create> command for domain objects.
@@ -32,16 +34,122 @@ func (e ExtensionBlock) MarshalXML(enc *xml.Encoder, start xml.StartElement) err
 	if e.Value == nil {
 		return nil
 	}
+	if multi, ok := e.Value.(Extensions); ok {
+		// Extensions renders itself as the <extension> element.
+		return enc.EncodeElement(multi, start)
+	}
+	if _, ok := e.Value.(xml.Marshaler); ok {
+		// The value writes its own root element (e.g. <fee:check>); wrap it.
+		if err := enc.EncodeToken(start); err != nil {
+			return err
+		}
+		if err := enc.Encode(e.Value); err != nil {
+			return err
+		}
+		return enc.EncodeToken(start.End())
+	}
+	// Plain wrapper struct (e.g. DNSSECExtensionCreateType{Create ...}):
+	// its fields become the children of <extension>.
 	return enc.EncodeElement(e.Value, start)
 }
 
+// encodeUnwrapped writes v's XML without the element named after its Go type,
+// so a wrapper struct such as RgpUpdateType{Rgp ...} contributes only its
+// field elements. Values implementing xml.Marshaler are encoded as-is.
+func encodeUnwrapped(enc *xml.Encoder, v interface{}) error {
+	if _, ok := v.(xml.Marshaler); ok {
+		return enc.Encode(v)
+	}
+	b, err := xml.Marshal(v)
+	if err != nil {
+		return err
+	}
+	dec := xml.NewDecoder(bytes.NewReader(b))
+	depth := 0
+	for {
+		tok, err := dec.Token()
+		if err == io.EOF {
+			return nil
+		}
+		if err != nil {
+			return err
+		}
+		switch t := tok.(type) {
+		case xml.StartElement:
+			depth++
+			if depth == 1 {
+				continue // skip the Go type wrapper
+			}
+			// Drop xmlns attributes; the encoder re-declares namespaces itself.
+			attrs := t.Attr[:0]
+			for _, a := range t.Attr {
+				if a.Name.Local != "xmlns" && a.Name.Space != "xmlns" {
+					attrs = append(attrs, a)
+				}
+			}
+			t.Attr = attrs
+			if err := enc.EncodeToken(t); err != nil {
+				return err
+			}
+		case xml.EndElement:
+			depth--
+			if depth == 0 {
+				continue
+			}
+			if err := enc.EncodeToken(t); err != nil {
+				return err
+			}
+		case xml.CharData:
+			if depth >= 2 {
+				if err := enc.EncodeToken(xml.CopyToken(t)); err != nil {
+					return err
+				}
+			}
+		}
+	}
+}
+
 // Validate runs the wrapped extension's Validate method, if it has one.
+// An Extensions value validates each member.
 func (e *ExtensionBlock) Validate() error {
 	if e == nil || e.Value == nil {
 		return nil
 	}
 	if v, ok := e.Value.(interface{ Validate() error }); ok {
 		return v.Validate()
+	}
+	return nil
+}
+
+// Extensions bundles several extension payloads into one <extension> block,
+// e.g. an RGP restore plus a fee acknowledgement.
+// RFC 5730 Section 2.7.3: https://www.rfc-editor.org/rfc/rfc5730.html#section-2.7.3
+type Extensions []interface{}
+
+// MarshalXML encodes each member in order as a child of <extension>.
+func (x Extensions) MarshalXML(enc *xml.Encoder, start xml.StartElement) error {
+	if err := enc.EncodeToken(start); err != nil {
+		return err
+	}
+	for _, v := range x {
+		if v == nil {
+			continue
+		}
+		if err := encodeUnwrapped(enc, v); err != nil {
+			return err
+		}
+	}
+	return enc.EncodeToken(start.End())
+}
+
+// Validate validates every member that implements Validate.
+func (x Extensions) Validate() error {
+	for _, v := range x {
+		if val, ok := v.(interface{ Validate() error }); ok {
+			if err := val.Validate(); err != nil {
+				return err
+			}
+		}
 	}
 	return nil
 }

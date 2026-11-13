@@ -55,11 +55,61 @@ func TestClientSessionAgainstFakeServer(t *testing.T) {
 	if !strings.Contains(string(raw), `code="1500"`) {
 		t.Fatalf("logout response: %s", raw)
 	}
+	// RFC 5730 §2.9.1.2: 1500 ends the session; the client drops the connection itself.
+	if c.IsConnected() {
+		t.Error("IsConnected should be false after a 1500 logout response")
+	}
 	if err := c.Close(); err != nil {
 		t.Fatal(err)
 	}
-	if c.IsConnected() {
-		t.Error("IsConnected should be false after Close")
+	if _, err := c.Send(ctx, []byte("<x/>")); !errors.Is(err, ErrNotConnected) {
+		t.Errorf("Send after close: %v", err)
+	}
+}
+
+// TestSessionPoolDoRetriesLostSession verifies Do replaces a session the
+// server closed (here via logout → 1500) and retries once.
+func TestSessionPoolDoRetriesLostSession(t *testing.T) {
+	srv := newFakeEPPServer(t)
+	pool, err := NewSessionPool(srv.Addr, "user", "pass", PoolConfig{MinSessions: 1, MaxSessions: 1}, srv.clientOpts()...)
+	if err != nil {
+		t.Fatal(err)
+	}
+	defer pool.Close()
+
+	calls := 0
+	err = pool.Do(context.Background(), func(ctx context.Context, c *Client) error {
+		calls++
+		if calls == 1 {
+			// Simulate the server ending the session mid-work.
+			if _, err := c.Logout(ctx); err != nil {
+				return err
+			}
+			return errors.New("session dropped")
+		}
+		check := &frames.DomainCheckType{}
+		check.SetMultiDomain([]string{"x.id"})
+		_, err := c.CheckDomain(ctx, check)
+		return err
+	})
+	if err != nil {
+		t.Fatalf("Do: %v", err)
+	}
+	if calls != 2 {
+		t.Fatalf("fn called %d times, want 2", calls)
+	}
+	if srv.Sessions.Load() != 2 {
+		t.Fatalf("server saw %d sessions, want 2 (one replaced)", srv.Sessions.Load())
+	}
+
+	// A plain error on a healthy session is not retried.
+	calls = 0
+	err = pool.Do(context.Background(), func(ctx context.Context, c *Client) error {
+		calls++
+		return errors.New("business error")
+	})
+	if err == nil || calls != 1 {
+		t.Fatalf("expected single failing call, got err=%v calls=%d", err, calls)
 	}
 }
 

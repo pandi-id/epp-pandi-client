@@ -1,5 +1,7 @@
 package frames
 
+import "fmt"
+
 // NameSpaceRGP10 is the XML namespace for the EPP RGP (Registry Grace Period) extension.
 // Defined in RFC 3915: urn:ietf:params:xml:ns:rgp-1.0
 const (
@@ -13,8 +15,42 @@ const (
 // a domain that is in the redemptionPeriod grace period. The server returns
 // pendingRestore status and waits for the restore report (step 2).
 type DomainRestoreType struct {
-	Update    DomainRestore  `xml:"urn:ietf:params:xml:ns:domain-1.0 command>update>update"`
-	Extension *RgpUpdateType `xml:"command>extension"`
+	Update    DomainRestore   `xml:"urn:ietf:params:xml:ns:domain-1.0 command>update>update"`
+	Extension *ExtensionBlock `xml:"command>extension"`
+}
+
+// NewDomainRestore builds a restore request (op="request") for name.
+// RFC 3915 Section 3.1: https://www.rfc-editor.org/rfc/rfc3915.html#section-3.1
+func NewDomainRestore(name string) *DomainRestoreType {
+	d := &DomainRestoreType{}
+	d.SetDomain(name)
+	return d
+}
+
+// AddExtension appends another extension (e.g. FeeUpdateExtensionType for a
+// restore fee) next to the RGP restore request.
+func (d *DomainRestoreType) AddExtension(ext interface{}) {
+	rgp := RgpUpdateType{Rgp: RgpType{Restore: Restore{Op: RestoreOpRequest}}}
+	if d.Extension == nil {
+		d.Extension = &ExtensionBlock{Value: Extensions{rgp}}
+	}
+	switch v := d.Extension.Value.(type) {
+	case Extensions:
+		d.Extension.Value = append(v, ext)
+	default:
+		d.Extension.Value = Extensions{v, ext}
+	}
+}
+
+// Validate ensures the RGP restore request is present.
+func (d *DomainRestoreType) Validate() error {
+	if d.Update.Name == "" {
+		return fmt.Errorf("domain restore: name is required")
+	}
+	if d.Extension == nil || d.Extension.Value == nil {
+		return fmt.Errorf("domain restore: rgp restore extension is required (RFC 3915 Section 3.1)")
+	}
+	return d.Extension.Validate()
 }
 
 // DomainRestore represents the <domain:update> element body for a restore request.
@@ -51,9 +87,13 @@ type Restore struct {
 	Report *RgpRestoreReport `xml:"report,omitempty"`
 }
 
-// SetDomain sets the domain name to be restored.
+// SetDomain sets the domain name to be restored and installs the
+// <rgp:restore op="request"/> extension.
 func (d *DomainRestoreType) SetDomain(domain string) {
 	d.Update.Name = domain
+	if d.Extension == nil {
+		d.Extension = &ExtensionBlock{Value: RgpUpdateType{Rgp: RgpType{Restore: Restore{Op: RestoreOpRequest}}}}
+	}
 }
 
 // ---- RGP Restore Report (Step 2) ----
@@ -67,6 +107,28 @@ func (d *DomainRestoreType) SetDomain(domain string) {
 type DomainRestoreReportType struct {
 	Update    DomainRestoreReport `xml:"urn:ietf:params:xml:ns:domain-1.0 command>update>update"`
 	Extension *RgpReportExtension `xml:"command>extension"`
+}
+
+// SetReport installs the <rgp:restore op="report"> extension with the given report.
+// RFC 3915 Section 3.2: https://www.rfc-editor.org/rfc/rfc3915.html#section-3.2
+func (d *DomainRestoreReportType) SetReport(report RgpRestoreReport) {
+	report.Op = RestoreOpReport
+	d.Extension = &RgpReportExtension{Rgp: RgpReportUpdateType{Restore: report}}
+}
+
+// Validate ensures the report and its required fields are present.
+func (d *DomainRestoreReportType) Validate() error {
+	if d.Update.Name == "" {
+		return fmt.Errorf("domain restore report: name is required")
+	}
+	if d.Extension == nil {
+		return fmt.Errorf("domain restore report: rgp report extension is required (RFC 3915 Section 3.2)")
+	}
+	r := d.Extension.Rgp.Restore
+	if r.PreData == "" || r.PostData == "" || r.DeleteTime == "" || r.RestoreTime == "" || r.RestoreReason == "" || len(r.Statements) < 2 {
+		return fmt.Errorf("domain restore report: preData, postData, delTime, resTime, resReason and two statements are required (RFC 3915 Section 3.2)")
+	}
+	return nil
 }
 
 // DomainRestoreReport represents the <domain:update> element body for a restore report.

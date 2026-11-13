@@ -1933,7 +1933,7 @@ func TestEncodeDomainCreate(t *testing.T) {
 	<epp xmlns="urn:ietf:params:xml:ns:epp-1.0">
 	<command>
 		<create>
-		<domain:create xmlns:domain="urn:ietf:params:xml:ns:domain-1.0" xmlns="urn:ietf:params:xml:ns:domain-1.0">
+		<domain:create xmlns:domain="urn:ietf:params:xml:ns:domain-1.0">
 			<domain:name>example.net</domain:name>
 			<domain:period unit="m">12</domain:period>
 			<domain:ns>
@@ -1968,7 +1968,7 @@ func TestEncodeDomainCreate(t *testing.T) {
 	<epp xmlns="urn:ietf:params:xml:ns:epp-1.0">
 	<command>
 		<create>
-		<domain:create xmlns:domain="urn:ietf:params:xml:ns:domain-1.0" xmlns="urn:ietf:params:xml:ns:domain-1.0">
+		<domain:create xmlns:domain="urn:ietf:params:xml:ns:domain-1.0">
 			<domain:name>minimal.com</domain:name>
 			<domain:period unit="y">1</domain:period>
 			<domain:registrant>registrant-00001</domain:registrant>

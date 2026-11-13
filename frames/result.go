@@ -69,6 +69,11 @@ func (e *Error) Transient() bool {
 	return e.Code == CodeCommandFailed || e.Code == CodeCommandFailedClosing || e.Code == CodeSessionLimitExceeded
 }
 
+// CodeClosesSession reports whether a result code means the server closes
+// the connection after the response (1500, 2500, 2501, 2502).
+// RFC 5730 Section 3: https://www.rfc-editor.org/rfc/rfc5730.html#section-3
+func CodeClosesSession(code int) bool { return closesSession(code) }
+
 func closesSession(code int) bool {
 	return code == CodeSuccessEndingSession || code == CodeCommandFailedClosing ||
 		code == CodeAuthErrorClosing || code == CodeSessionLimitExceeded

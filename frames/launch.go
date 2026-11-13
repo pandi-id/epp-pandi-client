@@ -75,6 +75,22 @@ type LaunchNotice struct {
 	AcceptedDate string `xml:"acceptedDate"`
 }
 
+// ---- Launch Info ----
+
+// LaunchInfoExtensionType carries the launch phase (and optional application
+// ID) in a domain <info> command, to query a pending sunrise application.
+// RFC 8334 Section 3.2: https://www.rfc-editor.org/rfc/rfc8334.html#section-3.2
+type LaunchInfoExtensionType struct {
+	Info LaunchInfo `xml:"urn:ietf:params:xml:ns:launch-1.0 info"`
+}
+
+// LaunchInfo represents the <launch:info> element.
+type LaunchInfo struct {
+	IncludeMark   *bool       `xml:"includeMark,attr,omitempty"`
+	Phase         LaunchPhase `xml:"phase"`
+	ApplicationID string      `xml:"applicationID,omitempty"`
+}
+
 // ---- Launch Check Response ----
 
 // LaunchCheckDataType represents the launch extension data in a <check> response.

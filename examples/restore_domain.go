@@ -16,13 +16,8 @@ import (
 // After a successful request the domain enters pendingRestore; the registrar then
 // has five days to submit a restore report (step 2) via RestoreReportDomain.
 func RestoreDomain(client *epp.Client) error {
-	cmd := &frames.DomainRestoreType{}
-	cmd.SetDomain("example.id")
-	cmd.Extension = &frames.RgpUpdateType{
-		Rgp: frames.RgpType{
-			Restore: frames.Restore{Op: frames.RestoreOpRequest},
-		},
-	}
+	// SetDomain installs <rgp:restore op="request"/> automatically.
+	cmd := frames.NewDomainRestore("example.id")
 
 	raw, err := client.RestoreDomain(context.Background(), cmd)
 	if err != nil {
@@ -45,28 +40,23 @@ func RestoreDomain(client *epp.Client) error {
 func RestoreReportDomain(client *epp.Client) error {
 	cmd := &frames.DomainRestoreReportType{}
 	cmd.SetDomain("example.id")
-	cmd.Extension = &frames.RgpReportExtension{
-		Rgp: frames.RgpReportUpdateType{
-			Restore: frames.RgpRestoreReport{
-				Op: frames.RestoreOpReport,
-				PreData: "Domain Name: EXAMPLE.ID\r\n" +
-					"Registrar: PT Example Registrar\r\n" +
-					"Creation Date: 2024-01-15T10:00:00.0Z\r\n" +
-					"Expiry Date: 2026-01-15T10:00:00.0Z",
-				PostData: "Domain Name: EXAMPLE.ID\r\n" +
-					"Registrar: PT Example Registrar\r\n" +
-					"Creation Date: 2024-01-15T10:00:00.0Z\r\n" +
-					"Expiry Date: 2027-01-15T10:00:00.0Z",
-				DeleteTime:    "2026-04-01T10:00:00.0Z",
-				RestoreTime:   "2026-04-05T10:00:00.0Z",
-				RestoreReason: "Domain was inadvertently deleted by registrar staff.",
-				Statements: []string{
-					"The information in this report is true to the best of our knowledge.",
-					"The registrar has verified the registrant identity and restoration consent.",
-				},
-			},
+	cmd.SetReport(frames.RgpRestoreReport{
+		PreData: "Domain Name: EXAMPLE.ID\r\n" +
+			"Registrar: PT Example Registrar\r\n" +
+			"Creation Date: 2024-01-15T10:00:00.0Z\r\n" +
+			"Expiry Date: 2026-01-15T10:00:00.0Z",
+		PostData: "Domain Name: EXAMPLE.ID\r\n" +
+			"Registrar: PT Example Registrar\r\n" +
+			"Creation Date: 2024-01-15T10:00:00.0Z\r\n" +
+			"Expiry Date: 2027-01-15T10:00:00.0Z",
+		DeleteTime:    "2026-04-01T10:00:00.0Z",
+		RestoreTime:   "2026-04-05T10:00:00.0Z",
+		RestoreReason: "Domain was inadvertently deleted by registrar staff.",
+		Statements: []string{
+			"The information in this report is true to the best of our knowledge.",
+			"The registrar has verified the registrant identity and restoration consent.",
 		},
-	}
+	})
 
 	raw, err := client.RestoreReportDomain(context.Background(), cmd)
 	if err != nil {

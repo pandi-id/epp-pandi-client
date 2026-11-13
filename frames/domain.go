@@ -39,9 +39,26 @@ func (d *DomainCheckType) Validate() error {
 	return d.Extension.Validate()
 }
 
-// DomainInfoType implements extension for info from domain-1.0.
+// DomainInfoType implements the EPP <info> command for domain objects.
+// RFC 5731 Section 3.1.2: https://www.rfc-editor.org/rfc/rfc5731.html#section-3.1.2
+//
+// The optional Extension carries e.g. LaunchInfoExtensionType (RFC 8334 Section 3.2).
 type DomainInfoType struct {
-	Info DomainInfo `xml:"urn:ietf:params:xml:ns:domain-1.0 command>info>info"`
+	Info      DomainInfo      `xml:"urn:ietf:params:xml:ns:domain-1.0 command>info>info"`
+	Extension *ExtensionBlock `xml:"command>extension,omitempty"`
+}
+
+// SetExtension attaches an extension payload (e.g. LaunchInfoExtensionType) to the info command.
+func (d *DomainInfoType) SetExtension(ext interface{}) {
+	d.Extension = &ExtensionBlock{Value: ext}
+}
+
+// Validate requires a name and validates any extension.
+func (d *DomainInfoType) Validate() error {
+	if d.Info.Name.Name == "" {
+		return fmt.Errorf("domain info: name is required")
+	}
+	return d.Extension.Validate()
 }
 
 // DomainInfo represents a domain info command.
@@ -78,9 +95,18 @@ func (d *DomainInfoType) SetAuthInfo(password string) {
 Renew Domain
 see https://datatracker.ietf.org/doc/html/rfc5731#section-3.2.3 for more detail
 */
-// DomainRenewType implements extension for renew from domain-1.0.
+// DomainRenewType implements the EPP <renew> command for domain objects.
+// RFC 5731 Section 3.2.3: https://www.rfc-editor.org/rfc/rfc5731.html#section-3.2.3
+//
+// The optional Extension carries e.g. FeeRenewExtensionType (RFC 8748 Section 5.2.3).
 type DomainRenewType struct {
-	Renew DomainRenew `xml:"urn:ietf:params:xml:ns:domain-1.0 command>renew>renew"`
+	Renew     DomainRenew     `xml:"urn:ietf:params:xml:ns:domain-1.0 command>renew>renew"`
+	Extension *ExtensionBlock `xml:"command>extension,omitempty"`
+}
+
+// SetExtension attaches an extension payload (e.g. FeeRenewExtensionType) to the renew command.
+func (d *DomainRenewType) SetExtension(ext interface{}) {
+	d.Extension = &ExtensionBlock{Value: ext}
 }
 
 // DomainRenew represents a domain renew command.
@@ -133,10 +159,18 @@ const (
 /**
 TRANSFER DOMAIN
 */
-// DomainTransferTypeCommand implements extension for transfer from domain-1.0.
+// DomainTransferTypeCommand implements the EPP <transfer> command for domain objects.
 // RFC 5731 Section 3.2.4: https://www.rfc-editor.org/rfc/rfc5731.html#section-3.2.4
+//
+// The optional Extension carries e.g. FeeTransferExtensionType (RFC 8748 Section 5.2.4).
 type DomainTransferTypeCommand struct {
-	Command DomainTransferType `xml:"command>transfer"`
+	Command   DomainTransferType `xml:"command>transfer"`
+	Extension *ExtensionBlock    `xml:"command>extension,omitempty"`
+}
+
+// SetExtension attaches an extension payload (e.g. FeeTransferExtensionType) to the transfer command.
+func (d *DomainTransferTypeCommand) SetExtension(ext interface{}) {
+	d.Extension = &ExtensionBlock{Value: ext}
 }
 
 // DomainTransferType wraps the domain transfer element with its op attribute.

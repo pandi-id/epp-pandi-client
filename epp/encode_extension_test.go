@@ -2,6 +2,8 @@ package epp
 
 import (
 	"errors"
+	"os"
+	"path/filepath"
 	"regexp"
 	"strings"
 	"testing"
@@ -37,9 +39,21 @@ func TestEncodeExtensionsHaveNoValueWrapper(t *testing.T) {
 	check.SetMultiDomain([]string{"example.id", "trademark.id"})
 	check.SetExtension(frames.LaunchCheckExtensionType{Check: frames.LaunchCheck{Type: "claims", Phase: "claims"}})
 
-	restore := &frames.DomainRestoreType{}
-	restore.SetDomain("example.id")
-	restore.Extension = &frames.RgpUpdateType{Rgp: frames.RgpType{Restore: frames.Restore{Op: frames.RestoreOpRequest}}}
+	restore := frames.NewDomainRestore("example.id")
+	restore.AddExtension(frames.FeeUpdateExtensionType{FeeTransform: frames.NewFeeAck("IDR", 2500000, "Restore Fee")})
+
+	feeCheck := &frames.DomainCheckType{}
+	feeCheck.SetMultiDomain([]string{"premium.id"})
+	feeCheck.SetExtension(frames.NewFeeCheck("IDR", frames.FeeCommandCreate, &frames.Period{Value: 1, Unit: frames.PeriodUnitYear}))
+
+	feeCreate := &frames.DomainCreateType{}
+	feeCreate.SetDomain("premium.id")
+	feeCreate.SetRegistrant("reg-1")
+	feeCreate.SetExtension(frames.FeeCreateExtensionType{FeeTransform: frames.NewFeeAck("IDR", 5000000, "Registration Fee")})
+
+	launchInfo := &frames.DomainInfoType{}
+	launchInfo.SetDomain("example.id")
+	launchInfo.SetExtension(frames.LaunchInfoExtensionType{Info: frames.LaunchInfo{Phase: frames.LaunchPhase{Name: "sunrise"}, ApplicationID: "2393-9323"}})
 
 	tests := []struct {
 		name  string
@@ -72,17 +86,42 @@ func TestEncodeExtensionsHaveNoValueWrapper(t *testing.T) {
 			name:  "launch claims check (RFC 8334 §3.1)",
 			frame: check,
 			want: []string{
-				`<extension><launch:check type="claims" xmlns:launch="urn:ietf:params:xml:ns:launch-1.0"`,
+				`<extension><launch:check xmlns:launch="urn:ietf:params:xml:ns:launch-1.0" type="claims">`,
 				`<launch:phase>claims</launch:phase>`,
 			},
 			deny: []string{"<Value>"},
 		},
 		{
-			name:  "rgp restore request (RFC 3915 §3.1)",
+			name:  "rgp restore request + fee (RFC 3915 §3.1, RFC 8748 §5.2.5)",
 			frame: restore,
 			want: []string{
 				`<extension><rgp:update xmlns:rgp="urn:ietf:params:xml:ns:rgp-1.0"`,
 				`<rgp:restore op="request" />`,
+				`</rgp:update><fee:update xmlns:fee="urn:ietf:params:xml:ns:epp:fee-1.0"><fee:currency>IDR</fee:currency><fee:fee description="Restore Fee">2500000.00</fee:fee></fee:update></extension>`,
+			},
+			deny: []string{"<Value>", "<Extensions>"},
+		},
+		{
+			name:  "fee check (RFC 8748 §5.1.1)",
+			frame: feeCheck,
+			want: []string{
+				`<extension><fee:check xmlns:fee="urn:ietf:params:xml:ns:epp:fee-1.0"><fee:currency>IDR</fee:currency><fee:command name="create"><fee:period unit="y">1</fee:period></fee:command></fee:check></extension>`,
+			},
+			deny: []string{"<Value>"},
+		},
+		{
+			name:  "fee create (RFC 8748 §5.2.1)",
+			frame: feeCreate,
+			want: []string{
+				`<extension><fee:create xmlns:fee="urn:ietf:params:xml:ns:epp:fee-1.0"><fee:currency>IDR</fee:currency><fee:fee description="Registration Fee">5000000.00</fee:fee></fee:create></extension>`,
+			},
+			deny: []string{"<Value>"},
+		},
+		{
+			name:  "launch info (RFC 8334 §3.2)",
+			frame: launchInfo,
+			want: []string{
+				`<extension><launch:info xmlns:launch="urn:ietf:params:xml:ns:launch-1.0"><launch:phase>sunrise</launch:phase><launch:applicationID>2393-9323</launch:applicationID></launch:info></extension>`,
 			},
 			deny: []string{"<Value>"},
 		},
@@ -146,6 +185,70 @@ func TestEncodeUnknownNamespace(t *testing.T) {
 	_, err := Encode(bogus{X: "x"}, ClientXMLAttributes())
 	if !errors.Is(err, ErrUnknownNamespace) {
 		t.Fatalf("expected ErrUnknownNamespace, got %v", err)
+	}
+}
+
+// TestFeeNamespaceSwitch verifies FeeNamespace selects the draft namespace.
+func TestFeeNamespaceSwitch(t *testing.T) {
+	old := frames.FeeNamespace
+	frames.FeeNamespace = frames.NameSpaceFee021
+	defer func() { frames.FeeNamespace = old }()
+
+	c := &frames.DomainCheckType{}
+	c.SetMultiDomain([]string{"x.id"})
+	c.SetExtension(frames.NewFeeCheck("IDR", frames.FeeCommandCreate, nil))
+	out, err := Encode(c, ClientXMLAttributes())
+	if err != nil {
+		t.Fatal(err)
+	}
+	if !strings.Contains(collapse(out), `<fee:check xmlns:fee="urn:ietf:params:xml:ns:epp:fee-0.21">`) {
+		t.Fatalf("expected fee-0.21 namespace in:\n%s", out)
+	}
+}
+
+// TestDecodeFeeCheckResponse decodes the repo's fee-0.21 check template and a
+// fee-1.0 shaped payload with the same response types.
+func TestDecodeFeeCheckResponse(t *testing.T) {
+	raw, err := os.ReadFile(filepath.Join("..", "xml", "response", "extensions", "fee-check-domain.xml"))
+	if err != nil {
+		t.Fatal(err)
+	}
+	ext := &frames.FeeCheckDataType{}
+	resp, data, err := Decode[frames.DomainCheckDataType](raw, ext)
+	if err != nil {
+		t.Fatal(err)
+	}
+	if resp.Code() != frames.CodeSuccess || len(data.CheckData.CheckDomain) != 3 {
+		t.Fatalf("unexpected resData: code=%d cds=%d", resp.Code(), len(data.CheckData.CheckDomain))
+	}
+	if len(ext.CheckData.CD) != 3 {
+		t.Fatalf("want 3 fee:cd, got %d", len(ext.CheckData.CD))
+	}
+	premium := ext.CheckData.CD[0]
+	if premium.ObjectID != "premium.id" || premium.Currency != "IDR" || len(premium.Commands) != 4 {
+		t.Fatalf("unexpected premium cd: %+v", premium)
+	}
+	if premium.Commands[0].Name != frames.FeeCommandCreate || premium.Commands[0].Class != "premium" {
+		t.Fatalf("unexpected create quote: %+v", premium.Commands[0])
+	}
+	if total, _ := premium.Commands[0].Total(); total != 5000000 {
+		t.Fatalf("total = %v, want 5000000", total)
+	}
+	if premium.Commands[0].Fees[0].GracePeriod != "P5D" || premium.Commands[0].Fees[0].Refundable == nil || !*premium.Commands[0].Fees[0].Refundable {
+		t.Fatalf("fee attributes not decoded: %+v", premium.Commands[0].Fees[0])
+	}
+	if ext.CheckData.CD[2].Reason == "" {
+		t.Fatal("expected reason on unavailable name")
+	}
+
+	// fee-1.0 shape: currency once at chkData level, avail attr on cd.
+	raw10 := []byte(`<?xml version="1.0"?><epp xmlns="urn:ietf:params:xml:ns:epp-1.0"><response><result code="1000"><msg>OK</msg></result><extension><fee:chkData xmlns:fee="urn:ietf:params:xml:ns:epp:fee-1.0"><fee:currency>USD</fee:currency><fee:cd avail="1"><fee:objID>a.id</fee:objID><fee:command name="create"><fee:period unit="y">1</fee:period><fee:fee>10.00</fee:fee></fee:command></fee:cd></fee:chkData></extension><trID><svTRID>1</svTRID></trID></response></epp>`)
+	ext10 := &frames.FeeCheckDataType{}
+	if _, _, err := Decode[frames.DomainCheckDataType](raw10, ext10); err != nil {
+		t.Fatal(err)
+	}
+	if ext10.CheckData.Currency != "USD" || ext10.CheckData.CD[0].Available == nil || !*ext10.CheckData.CD[0].Available {
+		t.Fatalf("fee-1.0 decode failed: %+v", ext10.CheckData)
 	}
 }
 

@@ -27,7 +27,7 @@ Legenda: `[x]` selesai dan tercakup test, `[ ]` belum dikerjakan.
 - [x] `Client.Send` diserialisasi dengan mutex (RFC 5734 §4). Test: `TestSendIsSerialized`. Keep-alive kini aman berbagi koneksi.
 - [x] `<hello>` lewat `frames.Hello` dan satu jalur encode.
 - [x] `Close()` men-nil-kan `Conn`; `IsConnected()` benar setelah close/logout.
-- [ ] **Reconnect otomatis pada 2500/2502** (`Command failed; server closing connection`, `Session limit exceeded`). Sekarang tersedia `frames.Error.Transient()`/`ClosesSession()` untuk dideteksi pemanggil; retry sesi otomatis sebaiknya diimplementasikan di `SessionPool` (buang sesi + `Acquire` ulang dengan backoff).
+- [x] **Sesi yang ditutup server (1500/2500/2501/2502) terdeteksi** di `Send` (koneksi ditutup, `IsConnected()` false) dan `SessionPool.Do(ctx, fn)` membuang sesi tersebut lalu mengulang `fn` sekali di sesi baru. Test: `TestSessionPoolDoRetriesLostSession`. Catatan: hanya untuk operasi yang aman diulang.
 
 ### Kode hasil & respons
 - [x] Konstanta result code (`frames.CodeSuccess` … `CodeSessionLimitExceeded`), `frames.Error`, `Response.Code/Message/IsSuccess/Err/ClosesSession`.
@@ -47,9 +47,10 @@ Legenda: `[x]` selesai dan tercakup test, `[ ]` belum dikerjakan.
 - [x] Helper `DNSSECExtensionUpdateType.RemoveAll/RemoveDS/AddDS/AddKeyData/SetMaxSigLife`.
 
 ### Ekstensi yang belum ada frame-nya
-- [ ] Fee extension (RFC 8748, `urn:ietf:params:xml:ns:epp:fee-1.0`; template di `xml/commands/extensions/fee-*.xml` memakai `fee-0.21`). Wajib di banyak gTLD ICANN untuk check/create/renew/transfer/restore.
+- [x] Fee extension RFC 8748 (`frames/fee.go`): `FeeCheckExtensionType`, `FeeCreate/Renew/Transfer/UpdateExtensionType`, tipe respons `FeeCheckDataType`, `FeeCreate/Renew/Transfer/Update/DeleteDataType`. Namespace dipilih lewat `frames.FeeNamespace` (default `fee-1.0`, bisa `fee-0.21`); tipe respons mendekode keduanya (test memakai template `fee-0.21` di repo). `fee-1.0` ditambahkan ke `DefaultExtensionURIs` dan hanya diminta bila server mengiklankannya. Contoh: `examples/fee_domain.go`.
 - [ ] TMCH signed mark `mark-1.0` (RFC 7848) untuk validasi SMD.
-- [ ] Launch info (RFC 8334 §3.2), launch delete/update.
+- [x] Launch info (RFC 8334 §3.2): `LaunchInfoExtensionType` + `DomainInfoType.SetExtension`; contoh `examples/launch_info_domain.go`.
+- [ ] Launch delete/update (RFC 8334 §3.4–3.5) — jarang dipakai; tambahkan bila PANDI menjalankan fase sunrise dengan aplikasi yang bisa dibatalkan.
 - [ ] IDN (`idn-1.0`) bila PANDI mendukung IDN.
 
 ## P2 — Kebersihan kode & pemeliharaan
@@ -57,7 +58,7 @@ Legenda: `[x]` selesai dan tercakup test, `[ ]` belum dikerjakan.
 ### Modul & dependensi
 - [x] `go mod tidy` (zap, godotenv kini direct).
 - [x] Shim deprecated `ReadMessage`/`ReadEPPMessage` dan `MaxReadLimit` dihapus.
-- [ ] `aqwari.net/xml` (tidak dipelihara sejak 2021) hanya dipakai untuk menyisipkan prefix namespace dan clTRID. Ganti dengan implementasi `encoding/xml` Token API (~100 baris) — sudah ada test encode yang cukup untuk menjaga perilakunya.
+- [x] `aqwari.net/xml` dihapus; encoder di `epp/utils.go` kini murni `encoding/xml` (parse token → pohon → alias namespace → tulis dengan indentasi). Perbedaan output: deklarasi `xmlns="…"` default yang redundan tidak lagi ditulis, hanya `xmlns:prefix`; dan `xmlns:prefix` kini atribut pertama. Ekstensi bersarang dengan namespace berbeda mendapat deklarasinya sendiri.
 
 ### `epp/`
 - [x] Komentar RFC di semua method perintah (`domain.go`, `contact.go`, `host.go`, `poll.go`, `conn.go`).
@@ -73,6 +74,7 @@ Legenda: `[x]` selesai dan tercakup test, `[ ]` belum dikerjakan.
 ### `examples/`
 - [x] Semua contoh seragam: `func X(client *epp.Client) error`, decode lewat `epp.Decode`, tidak ada `log.Fatalf`/`client.Conn.Close()`; contact/host tidak lagi login sendiri tanpa logout.
 - [x] `examples/session.go` (`WithSession`), `examples/multi_session.go`, `examples/cmd/eppctl` (satu perintah per eksekusi), `examples/cmd/epp-client` memakai `WithSession` + `must`.
+- [x] `frames.Extensions` untuk beberapa ekstensi dalam satu `<extension>` (mis. RGP restore + fee); `NewDomainRestore`, `DomainRestoreType.AddExtension`, `DomainRestoreReportType.SetReport` + validasi field wajib laporan.
 - [x] `poll_ack.go` kosong dihapus; `gofmt` dan `go vet` bersih.
 
 ### Dokumentasi & tooling
@@ -90,4 +92,5 @@ Seluruh perubahan diverifikasi dengan unit test dan server EPP tiruan, bukan den
 1. `EPP_DEBUG=true go run ./examples/cmd/eppctl hello` — pastikan greeting ter-parse (lihat log `Connected to EPP server` berisi `objURI`/`extURI`).
 2. `eppctl check-domain <nama>` — pastikan login diterima dengan daftar layanan hasil irisan greeting. Bila PANDI tidak mengiklankan `launch-1.0`/`rgp-1.0`, ekstensi itu otomatis tidak diminta.
 3. Create domain dengan DNSSEC (`examples.CreateDomainWithDNSSEC`) — ini jalur yang sebelumnya pasti ditolak karena `<Value>`.
+5. Fee: cek greeting PANDI untuk `fee-1.0` vs `fee-0.21`; bila hanya 0.21, set `frames.FeeNamespace = frames.NameSpaceFee021` dan tambahkan URI itu lewat `WithLoginServices` (default hanya meminta 1.0).
 4. `eppctl multi-session -sessions 2 -workers 4 …` — pastikan batas sesi PANDI tidak terlampaui (2502).

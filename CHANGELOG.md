@@ -67,6 +67,27 @@ schema-valid XML. See "Changed" for the migration notes.
 - Example functions take `*epp.Client` and return `error` instead of calling
   `log.Fatalf` or logging in on their own.
 
+### Added (second pass, same day)
+- Fee extension (RFC 8748): `frames/fee.go` command and response types,
+  `frames.FeeNamespace` switch (fee-1.0 default, fee-0.21 supported),
+  `NewFeeCheck`, `NewFeeAck`; `fee-1.0` added to `DefaultExtensionURIs`.
+- Launch info (RFC 8334 §3.2): `LaunchInfoExtensionType`; `DomainInfoType`,
+  `DomainRenewType` and `DomainTransferTypeCommand` gained `SetExtension`.
+- `frames.Extensions` to send several extensions in one `<extension>` block;
+  `NewDomainRestore`, `DomainRestoreType.AddExtension`,
+  `DomainRestoreReportType.SetReport` with required-field validation.
+- `Send` closes the connection after 1500/2500/2501/2502 results
+  (`frames.CodeClosesSession`); `SessionPool.Do` runs a function on a pooled
+  session and retries once on a fresh session when the previous one was lost.
+- Examples `fee_domain.go`, `launch_info_domain.go`.
+
+### Changed (second pass)
+- `aqwari.net/xml` dependency removed; the encoder is stdlib only. Output no
+  longer carries the redundant default `xmlns="…"` next to `xmlns:prefix`, and
+  `xmlns:prefix` is now the first attribute.
+- `DomainRestoreType.Extension` is `*ExtensionBlock` (was `*RgpUpdateType`);
+  `SetDomain` installs the RGP restore request automatically.
+
 ### Deprecated
 - `frames.DomainChekDataType` (alias of `DomainCheckDataType`),
   `DomainCreateType.AddAddr` (use `AddHostObj`), `DomainCreateType.AddHostObject`

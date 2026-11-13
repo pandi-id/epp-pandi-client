@@ -43,6 +43,12 @@ func main() {
 		// must(examples.CreateDomainLaunchSunrise(client)) // §3.3 — sunrise create with SMD
 		// must(examples.CreateDomainLaunchClaims(client))  // §3.3 — claims create with notice
 
+		// ── Fee (RFC 8748) ───────────────────────────────────────────────────
+		// must(examples.FeeCheckDomain(client))        // §5.1.1 — quote create fee
+		// must(examples.CreateDomainWithFee(client))   // §5.2.1 — create with fee ack
+		// must(examples.RestoreDomainWithFee(client))  // §5.2.5 + RFC 3915 — restore with fee
+		// must(examples.LaunchInfoDomain(client))      // RFC 8334 §3.2 — sunrise application status
+
 		// ── Poll (RFC 5730 §2.9.2.3) ────────────────────────────────────────
 		// must(examples.PollRequest(client))           // dequeue next message
 		// must(examples.PollAck(client, "1548"))       // acknowledge message by ID
