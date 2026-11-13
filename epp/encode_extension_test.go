@@ -440,3 +440,40 @@ func TestEncodeContactDisclose(t *testing.T) {
 		t.Error("disclose with no elements should be invalid")
 	}
 }
+
+// TestEncodeRenewCurExpDateIsXSDate pins RFC 5731 §3.2.3: <curExpDate> is an
+// xs:date, never a timestamp.
+func TestEncodeRenewCurExpDateIsXSDate(t *testing.T) {
+	r := &frames.DomainRenewType{}
+	r.SetDomain("example.id")
+	r.SetExpDate(time.Date(2026, 1, 15, 17, 30, 0, 0, time.FixedZone("WIB", 7*3600)))
+	r.SetPeriod(frames.Period{Value: 1, Unit: frames.PeriodUnitYear})
+	if err := r.Validate(); err != nil {
+		t.Fatal(err)
+	}
+	out, err := Encode(r, ClientXMLAttributes())
+	if err != nil {
+		t.Fatal(err)
+	}
+	got := collapse(out)
+	if !strings.Contains(got, `<domain:curExpDate>2026-01-15</domain:curExpDate>`) {
+		t.Fatalf("curExpDate must be YYYY-MM-DD, got:\n%s", out)
+	}
+
+	var fromString frames.DomainRenewType
+	if err := fromString.SetCurExpDate("2027-03-31"); err != nil {
+		t.Fatal(err)
+	}
+	if fromString.Renew.ExpireDate.String() != "2027-03-31" {
+		t.Errorf("SetCurExpDate: %s", fromString.Renew.ExpireDate)
+	}
+	if _, err := frames.ParseDate("2027-03-31T08:00:00.0Z"); err != nil {
+		t.Errorf("timestamps should be accepted on input: %v", err)
+	}
+	if _, err := frames.ParseDate("31/03/2027"); err == nil {
+		t.Error("non-ISO date should be rejected")
+	}
+	if err := (&frames.DomainRenewType{Renew: frames.DomainRenew{Name: "x.id"}}).Validate(); err == nil {
+		t.Error("missing curExpDate should fail validation")
+	}
+}

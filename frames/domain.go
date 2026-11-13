@@ -110,17 +110,49 @@ func (d *DomainRenewType) SetExtension(ext interface{}) {
 }
 
 // DomainRenew represents a domain renew command.
+//
+// ExpireDate is an xs:date (YYYY-MM-DD) per RFC 5731 Section 3.2.3; it MUST
+// equal the registry's current expiry date so that duplicate renewals are
+// rejected. Period is optional (server default applies when omitted).
 type DomainRenew struct {
-	Name       string    `xml:"name"`
-	ExpireDate time.Time `xml:"curExpDate"`
-	Period     *Period   `xml:"period,omitempty"`
+	Name       string  `xml:"name"`
+	ExpireDate Date    `xml:"curExpDate"`
+	Period     *Period `xml:"period,omitempty"`
 }
 
 func (d *DomainRenewType) SetDomain(domain string) {
 	d.Renew.Name = domain
 }
+
+// SetExpDate sets <curExpDate> from a time value; only the calendar date (UTC)
+// is sent, as the element is an xs:date.
 func (d *DomainRenewType) SetExpDate(exp time.Time) {
-	d.Renew.ExpireDate = exp
+	d.Renew.ExpireDate = DateOf(exp)
+}
+
+// SetCurExpDate sets <curExpDate> from a "YYYY-MM-DD" string.
+func (d *DomainRenewType) SetCurExpDate(date string) error {
+	p, err := ParseDate(date)
+	if err != nil {
+		return err
+	}
+	d.Renew.ExpireDate = p
+	return nil
+}
+
+// Validate requires name and curExpDate.
+// RFC 5731 Section 3.2.3: https://www.rfc-editor.org/rfc/rfc5731.html#section-3.2.3
+func (d *DomainRenewType) Validate() error {
+	if d.Renew.Name == "" {
+		return fmt.Errorf("domain renew: name is required")
+	}
+	if d.Renew.ExpireDate.IsZero() {
+		return fmt.Errorf("domain renew: curExpDate is required (RFC 5731 Section 3.2.3)")
+	}
+	if d.Renew.Period != nil && (d.Renew.Period.Value < 1 || d.Renew.Period.Value > 99) {
+		return fmt.Errorf("domain renew: period must be 1..99, got %d", d.Renew.Period.Value)
+	}
+	return d.Extension.Validate()
 }
 func (d *DomainRenewType) SetPeriod(period Period) {
 	d.Renew.Period = &period

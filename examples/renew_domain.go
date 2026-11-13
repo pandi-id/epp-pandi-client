@@ -4,7 +4,6 @@ import (
 	"context"
 	"encoding/xml"
 	"fmt"
-	"time"
 
 	"github.com/al0fayz/epp-pandi-client/v2/epp"
 	"github.com/al0fayz/epp-pandi-client/v2/frames"
@@ -16,14 +15,12 @@ import (
 // curExpDate must match the domain's current expiry date exactly; the registry
 // uses it as an optimistic-concurrency guard against duplicate renew requests.
 func RenewDomain(client *epp.Client) error {
-	curExpDate, err := time.Parse("2006-01-02", "2026-01-15")
-	if err != nil {
-		return fmt.Errorf("parse date: %w", err)
-	}
-
 	cmd := &frames.DomainRenewType{}
 	cmd.SetDomain("example.id")
-	cmd.SetExpDate(curExpDate)
+	// <curExpDate> is an xs:date; pass the value shown by <info> as YYYY-MM-DD.
+	if err := cmd.SetCurExpDate("2026-01-15"); err != nil {
+		return err
+	}
 	cmd.SetPeriod(frames.Period{Value: 1, Unit: frames.PeriodUnitYear})
 
 	raw, err := client.RenewDomain(context.Background(), cmd)

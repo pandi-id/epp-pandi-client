@@ -113,6 +113,12 @@ the migration notes. Earlier tags (`v1.0.x`, `v1.1.0`) keep the old path.
 - `DomainRestoreType.Extension` is `*ExtensionBlock` (was `*RgpUpdateType`);
   `SetDomain` installs the RGP restore request automatically.
 
+### Fixed (merge follow-up)
+- `DomainRenew.ExpireDate` is now `frames.Date` and marshals as `YYYY-MM-DD`
+  (`xs:date`, RFC 5731 §3.2.3) instead of an RFC 3339 timestamp, which
+  schema-validating registries rejected. `SetExpDate(time.Time)` keeps working;
+  `SetCurExpDate("YYYY-MM-DD")` was added.
+
 ### Migrating from v1.1.1 / v1.1.2
 Those tags (published between the audit and this release) shipped early
 versions of some of the same features under different names:
