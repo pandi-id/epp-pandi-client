@@ -91,13 +91,13 @@ type RgpReportUpdateType struct {
 // Optional: Other (free-form field for additional info).
 type RgpRestoreReport struct {
 	Op            RestoreOp `xml:"op,attr"`
-	PreData       string   `xml:"preData"`
-	PostData      string   `xml:"postData"`
-	DeleteTime    string   `xml:"delTime"`
-	RestoreTime   string   `xml:"resTime"`
-	RestoreReason string   `xml:"resReason"`
-	Statements    []string `xml:"statement"`
-	Other         string   `xml:"other,omitempty"`
+	PreData       string    `xml:"preData"`
+	PostData      string    `xml:"postData"`
+	DeleteTime    string    `xml:"delTime"`
+	RestoreTime   string    `xml:"resTime"`
+	RestoreReason string    `xml:"resReason"`
+	Statements    []string  `xml:"statement"`
+	Other         string    `xml:"other,omitempty"`
 }
 
 // SetDomain sets the domain name for the restore report.

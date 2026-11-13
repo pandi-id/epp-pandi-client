@@ -295,7 +295,7 @@ Semua XSD schema tersedia di [IANA XML Registry](https://www.iana.org/assignment
 | `create_host.go`        | RFC 5732 §3.2.1 | HostCreateType                                 |
 | `update_host.go`        | RFC 5732 §3.2.3 | HostUpdateType                                 |
 | `response.go`           | RFC 5730 §2.9 | Response, Result, TransactionID                  |
-| `response_domain.go`    | RFC 5731     | DomainChekDataType, DomainInfoDataType, dll.      |
+| `response_domain.go`    | RFC 5731     | DomainCheckDataType, DomainInfoDataType, dll.      |
 | `response_contact.go`   | RFC 5733     | ContactCheckDataType, ContactInfoDataType, dll.   |
 | `response_host.go`      | RFC 5732     | HostCheckDataType, HostInfoDataType, dll.         |
 | `dnssec.go`             | RFC 5910     | SecDNS types                                     |

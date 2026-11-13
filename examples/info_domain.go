@@ -4,7 +4,6 @@ import (
 	"context"
 	"encoding/xml"
 	"fmt"
-	"log"
 
 	"github.com/al0fayz/epp-pandi-client/epp"
 	"github.com/al0fayz/epp-pandi-client/frames"
@@ -12,19 +11,19 @@ import (
 
 // InfoDomain retrieves detailed information about a domain object.
 // RFC 5731 Section 3.1.2: https://www.rfc-editor.org/rfc/rfc5731.html#section-3.1.2
-func InfoDomain(client *epp.Client) {
+func InfoDomain(client *epp.Client) error {
 	cmd := &frames.DomainInfoType{}
 	cmd.SetDomain("example.id")
 
 	raw, err := client.InfoDomain(context.Background(), cmd)
 	if err != nil {
-		log.Fatalf("info domain: %v", err)
+		return fmt.Errorf("info domain: %w", err)
 	}
 
 	var resp frames.Response
 	resp.ResultData = &frames.DomainInfoDataType{}
 	if err := xml.Unmarshal(raw, &resp); err != nil {
-		log.Fatalf("unmarshal: %v", err)
+		return fmt.Errorf("unmarshal: %w", err)
 	}
 
 	fmt.Printf("Result: %d %s\n", resp.Result[0].Code, resp.Result[0].Message)
@@ -67,4 +66,5 @@ func InfoDomain(client *epp.Client) {
 			fmt.Println()
 		}
 	}
+	return nil
 }

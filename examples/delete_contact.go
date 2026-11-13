@@ -2,37 +2,26 @@ package examples
 
 import (
 	"context"
-	"encoding/xml"
 	"fmt"
 
+	"github.com/al0fayz/epp-pandi-client/epp"
 	"github.com/al0fayz/epp-pandi-client/frames"
 )
 
-func DeleteContact() {
-	contactFrame := frames.ContactDeleteType{}
-	contactFrame.SetContactId("hello123s")
-	//login
-	client, err := Login()
-	if err != nil {
-		fmt.Println(err)
-	}
-	//delete
-	resDelete, err := client.DeleteContact(context.Background(), &contactFrame)
-	if err != nil {
-		fmt.Println(err)
-	}
-	//response delete
-	//print xml
-	// fmt.Println(string(resDelete))
+// DeleteContact removes a contact object. Fails with 2305 if any domain still references it.
+// RFC 5733 Section 3.2.2: https://www.rfc-editor.org/rfc/rfc5733.html#section-3.2.2
+func DeleteContact(client *epp.Client) error {
+	cmd := &frames.ContactDeleteType{}
+	cmd.SetContactId("contact-001")
 
-	response := frames.Response{}
-	if err := xml.Unmarshal(resDelete, &response); err != nil {
-		fmt.Println(err)
+	raw, err := client.DeleteContact(context.Background(), cmd)
+	if err != nil {
+		return fmt.Errorf("delete contact: %w", err)
 	}
-	//print
-	fmt.Println("code is", response.Result[0].Code)
-	fmt.Println("Message ", response.Result[0].Message)
-
-	//close connection
-	client.Conn.Close()
+	resp, err := epp.DecodeResponse(raw)
+	if err != nil {
+		return err
+	}
+	fmt.Printf("Result: %d %s\n", resp.Code(), resp.Message())
+	return nil
 }

@@ -11,7 +11,9 @@ import (
 // ClientOption defines a functional option for configuring Client.
 type ClientOption func(*Client) error
 
-// WithTLSConfig sets custom TLS configuration for the client.
+// WithTLSConfig sets the TLS configuration. Certificates (or
+// GetClientCertificate) must be provided for mutual TLS (RFC 5734 Section 9).
+// MinVersion is respected when set; otherwise TLS 1.2 is enforced.
 func WithTLSConfig(config *tls.Config) ClientOption {
 	return func(c *Client) error {
 		c.TLSConfig = config
@@ -19,8 +21,8 @@ func WithTLSConfig(config *tls.Config) ClientOption {
 	}
 }
 
-// WithInsecureSkipVerify enables or disables server certificate verification.
-// WARNING: Only use true for development/testing with self-signed certificates.
+// WithInsecureSkipVerify disables server certificate verification.
+// WARNING: only for development/testing with self-signed registry certificates.
 func WithInsecureSkipVerify(skip bool) ClientOption {
 	return func(c *Client) error {
 		c.InsecureSkipVerify = skip
@@ -28,7 +30,7 @@ func WithInsecureSkipVerify(skip bool) ClientOption {
 	}
 }
 
-// WithRetry configures retry behavior for failed requests.
+// WithRetry configures SendWithRetry.
 func WithRetry(maxRetries int, retryDelay time.Duration) ClientOption {
 	return func(c *Client) error {
 		c.MaxRetries = maxRetries
@@ -37,7 +39,7 @@ func WithRetry(maxRetries int, retryDelay time.Duration) ClientOption {
 	}
 }
 
-// WithRateLimit configures rate limiting for EPP requests.
+// WithRateLimit limits outgoing commands to requestsPerSecond with the given burst.
 func WithRateLimit(requestsPerSecond float64, burst int) ClientOption {
 	return func(c *Client) error {
 		c.RateLimiter = rate.NewLimiter(rate.Limit(requestsPerSecond), burst)
@@ -45,7 +47,9 @@ func WithRateLimit(requestsPerSecond float64, burst int) ClientOption {
 	}
 }
 
-// WithTransactionID enables automatic transaction ID generation for all commands.
+// WithTransactionID sets the clTRID prefix. A generator with prefix "EPP" is
+// installed by default; use WithoutTransactionID to send commands without clTRID.
+// RFC 5730 Section 2.5: https://www.rfc-editor.org/rfc/rfc5730.html#section-2.5
 func WithTransactionID(prefix string) ClientOption {
 	return func(c *Client) error {
 		c.TxnIDGenerator = NewTransactionIDGenerator(prefix)
@@ -53,43 +57,48 @@ func WithTransactionID(prefix string) ClientOption {
 	}
 }
 
-// WithCertificateLoader configures dynamic certificate loading from file paths.
-// This enables certificate hot-reload without connection restart.
+// WithoutTransactionID disables automatic clTRID injection. clTRID is OPTIONAL
+// per RFC 5730 but most registries, including ICANN-accredited ones, require it.
+func WithoutTransactionID() ClientOption {
+	return func(c *Client) error {
+		c.TxnIDGenerator = nil
+		return nil
+	}
+}
+
+// WithCertificateLoader configures dynamic certificate loading from file paths,
+// enabling certificate rotation without restarting the process.
 func WithCertificateLoader(certPath, keyPath string) ClientOption {
 	return func(c *Client) error {
 		loader := NewCertificateLoader(certPath, keyPath)
 		if err := loader.Load(); err != nil {
 			return err
 		}
-
 		if c.TLSConfig == nil {
 			c.TLSConfig = &tls.Config{}
 		}
-
 		c.TLSConfig.GetClientCertificate = loader.GetClientCertificate
 		return nil
 	}
 }
 
-// WithStaticCertificate loads certificate from files and sets it in TLS config.
-// Use this for static certificate configuration without hot-reload capability.
+// WithStaticCertificate loads the client certificate and key from files once.
 func WithStaticCertificate(certPath, keyPath string) ClientOption {
 	return func(c *Client) error {
 		cert, err := tls.LoadX509KeyPair(certPath, keyPath)
 		if err != nil {
 			return err
 		}
-
 		if c.TLSConfig == nil {
 			c.TLSConfig = &tls.Config{}
 		}
-
 		c.TLSConfig.Certificates = []tls.Certificate{cert}
 		return nil
 	}
 }
 
-// WithDebug enables verbose debug logging when true; defaults to false (silent/no-op logger).
+// WithDebug installs a development zap logger that prints the greeting and
+// every request/response as pretty XML (passwords redacted). false is a no-op.
 func WithDebug(debug bool) ClientOption {
 	return func(c *Client) error {
 		if debug {
@@ -103,16 +112,19 @@ func WithDebug(debug bool) ClientOption {
 	}
 }
 
-// WithLogger sets a custom zap logger, overriding the default no-op or debug logger.
+// WithLogger sets a custom zap logger.
 func WithLogger(logger *zap.Logger) ClientOption {
 	return func(c *Client) error {
+		if logger == nil {
+			logger = zap.NewNop()
+		}
 		c.Logger = logger
 		return nil
 	}
 }
 
-// WithLoginVersion sets the EPP protocol version sent in the login command.
-// Defaults to "1.0" per RFC 5730. Only change when a registry requires a specific version.
+// WithLoginVersion sets the EPP protocol version sent in <login>.
+// Defaults to "1.0" per RFC 5730.
 func WithLoginVersion(version string) ClientOption {
 	return func(c *Client) error {
 		c.LoginVersion = version
@@ -120,9 +132,8 @@ func WithLoginVersion(version string) ClientOption {
 	}
 }
 
-// WithLoginLanguage sets the language tag sent in the login command.
+// WithLoginLanguage sets the language tag sent in <login> (RFC 5646, e.g. "id").
 // RFC 5730 Section 2.9.1.1: https://www.rfc-editor.org/rfc/rfc5730.html#section-2.9.1.1
-// Defaults to "en". Use an RFC 5646 language tag (e.g. "id" for Indonesian).
 func WithLoginLanguage(lang string) ClientOption {
 	return func(c *Client) error {
 		c.LoginLanguage = lang
@@ -130,14 +141,49 @@ func WithLoginLanguage(lang string) ClientOption {
 	}
 }
 
-// NewClient creates a new EPP client with the specified options.
+// WithLoginServices sets the exact <objURI> and <extURI> lists sent in <login>.
+// Explicit lists are sent verbatim; pass nil for either to keep the default
+// list, which is filtered against the server greeting.
+// RFC 5730 Section 2.9.1.1: https://www.rfc-editor.org/rfc/rfc5730.html#section-2.9.1.1
+func WithLoginServices(objectURIs, extensionURIs []string) ClientOption {
+	return func(c *Client) error {
+		c.ObjectURIs = objectURIs
+		c.ExtensionURIs = extensionURIs
+		return nil
+	}
+}
+
+// WithTimeouts overrides the network deadlines. Zero fields keep their defaults.
+func WithTimeouts(t Timeouts) ClientOption {
+	return func(c *Client) error {
+		if t.Dial > 0 {
+			c.Timeouts.Dial = t.Dial
+		}
+		if t.Greeting > 0 {
+			c.Timeouts.Greeting = t.Greeting
+		}
+		if t.Read > 0 {
+			c.Timeouts.Read = t.Read
+		}
+		if t.Write > 0 {
+			c.Timeouts.Write = t.Write
+		}
+		return nil
+	}
+}
+
+// NewClient creates a Client with sane defaults: 3 retries, 1s base delay,
+// no-op logger, EPP 1.0 / "en" login options, default timeouts, and a clTRID
+// generator with prefix "EPP".
 func NewClient(opts ...ClientOption) (*Client, error) {
 	client := &Client{
-		MaxRetries:    3,
-		RetryDelay:    1 * time.Second,
-		Logger:        zap.NewNop(),
-		LoginVersion:  "1.0",
-		LoginLanguage: "en",
+		MaxRetries:     3,
+		RetryDelay:     1 * time.Second,
+		Logger:         zap.NewNop(),
+		LoginVersion:   "1.0",
+		LoginLanguage:  "en",
+		Timeouts:       DefaultTimeouts,
+		TxnIDGenerator: NewTransactionIDGenerator("EPP"),
 	}
 
 	for _, opt := range opts {

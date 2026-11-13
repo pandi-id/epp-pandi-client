@@ -141,7 +141,7 @@ XML yang dihasilkan:
 **Response** (`frames/response_domain.go`)
 
 ```go
-type DomainChekDataType struct {
+type DomainCheckDataType struct {
     CheckData DomainCheckData `xml:"urn:ietf:params:xml:ns:domain-1.0 chkData"`
 }
 
@@ -164,11 +164,11 @@ type CheckName struct {
 ```go
 // Cara unmarshal response
 response := frames.Response{
-    ResultData: &frames.DomainChekDataType{},
+    ResultData: &frames.DomainCheckDataType{},
 }
 xml.Unmarshal(data, &response)
 
-data := response.ResultData.(*frames.DomainChekDataType)
+data := response.ResultData.(*frames.DomainCheckDataType)
 for _, cd := range data.CheckData.CheckDomain {
     fmt.Printf("%s: available=%v\n", cd.Name.Value, cd.Name.Available)
 }
@@ -287,8 +287,8 @@ type AuthInfo struct {
 frame := frames.DomainCreateType{
     Create: frames.DomainCreate{
         Name: "example.id",
-        Period: frames.Period{Value: 1, Unit: "y"},
-        NameServer: frames.NameServer{
+        Period: &frames.Period{Value: 1, Unit: "y"},
+        NameServer: &frames.NameServer{
             HostObject: []string{"ns1.example.id", "ns2.example.id"},
         },
         Registrant: "reg-001",
@@ -383,7 +383,7 @@ type DomainTransferType struct {
 type DomainTransfer struct {
     Name     string    `xml:"name"`
     Period   Period    `xml:"period,omitempty"`
-    Authinfo *AuthInfo `xml:"authInfo,omitempty"`
+    AuthInfo *AuthInfo `xml:"authInfo,omitempty"`
 }
 ```
 
@@ -858,7 +858,7 @@ fmt.Println(infoData.InfoData.Name)
 
 | Operasi               | Request Frame              | Response Frame               | RFC               |
 |-----------------------|---------------------------|------------------------------|-------------------|
-| Check Domain          | `DomainCheckType`          | `DomainChekDataType`         | RFC 5731 §3.1.1   |
+| Check Domain          | `DomainCheckType`          | `DomainCheckDataType`         | RFC 5731 §3.1.1   |
 | Info Domain           | `DomainInfoType`           | `DomainInfoDataType`         | RFC 5731 §3.1.2   |
 | Create Domain         | `DomainCreateType`         | `DomainCreateDataType`       | RFC 5731 §3.2.1   |
 | Delete Domain         | `DomainDeleteType`         | *(no resData)*               | RFC 5731 §3.2.2   |

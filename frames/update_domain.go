@@ -1,5 +1,7 @@
 package frames
 
+import "fmt"
+
 // DomainUpdateType implements the EPP <update> command for domain objects.
 // RFC 5731 Section 3.2.5: https://www.rfc-editor.org/rfc/rfc5731.html#section-3.2.5
 //
@@ -54,8 +56,11 @@ type DomainUpdate struct {
 
 // DomainAddRemove represents the <add> or <rem> block inside a domain update.
 // RFC 5731 Section 3.2.5: https://www.rfc-editor.org/rfc/rfc5731.html#section-3.2.5
+//
+// NameServer is a pointer so an unset value is omitted; an empty <domain:ns/>
+// is rejected by the domain-1.0 schema.
 type DomainAddRemove struct {
-	NameServer NameServer     `xml:"ns,omitempty"`
+	NameServer *NameServer    `xml:"ns,omitempty"`
 	Contact    []Contact      `xml:"contact,omitempty"`
 	Status     []DomainStatus `xml:"status,omitempty"`
 }
@@ -76,6 +81,19 @@ type DomainStatus struct {
 // SetDomain sets the domain name to be updated.
 func (d *DomainUpdateType) SetDomain(domain string) {
 	d.Update.Name = domain
+}
+
+// Validate checks that the update carries at least one change block or an
+// extension, and validates the extension.
+// RFC 5731 Section 3.2.5: https://www.rfc-editor.org/rfc/rfc5731.html#section-3.2.5
+func (d *DomainUpdateType) Validate() error {
+	if d.Update.Name == "" {
+		return fmt.Errorf("domain update: name is required")
+	}
+	if d.Update.Add == nil && d.Update.Remove == nil && d.Update.Change == nil && d.Extension == nil {
+		return fmt.Errorf("domain update: at least one of add, rem, chg or an extension is required")
+	}
+	return d.Extension.Validate()
 }
 
 // ChangeData sets the <chg> block with new registrant or authInfo.

@@ -50,8 +50,8 @@ type ContactStatus struct {
 // RFC 5733 Section 3.2.5: https://www.rfc-editor.org/rfc/rfc5733.html#section-3.2.5
 type ContactChange struct {
 	PostalInfo []PostalInfo `xml:"postalInfo,omitempty"`
-	Voice      E164Type     `xml:"voice,omitempty"`
-	Fax        E164Type     `xml:"fax,omitempty"`
+	Voice      *E164Type    `xml:"voice,omitempty"`
+	Fax        *E164Type    `xml:"fax,omitempty"`
 	Email      string       `xml:"email,omitempty"`
 	AuthInfo   *AuthInfo    `xml:"authInfo,omitempty"`
 	Disclose   *Disclose    `xml:"disclose,omitempty"`
@@ -79,14 +79,14 @@ func (c *ContactUpdateType) ChangeVoice(voice E164Type) {
 	if c.Update.Change == nil {
 		c.Update.Change = &ContactChange{}
 	}
-	c.Update.Change.Voice = voice
+	c.Update.Change.Voice = &voice
 }
 
 func (c *ContactUpdateType) ChangeFax(fax E164Type) {
 	if c.Update.Change == nil {
 		c.Update.Change = &ContactChange{}
 	}
-	c.Update.Change.Fax = fax
+	c.Update.Change.Fax = &fax
 }
 
 func (c *ContactUpdateType) ChangePostalInfo(postal PostalInfo) {

@@ -62,6 +62,8 @@ func RunPoolLoadTest(config PoolBenchmarkConfig) (*PoolBenchmarkResult, error) {
 		USERNAME,
 		PASSWORD,
 		poolConfig,
+		epp.WithStaticCertificate(CERTPATH, KEYPATH),
+		epp.WithInsecureSkipVerify(INSECURE_SKIP_VERIFY),
 		epp.WithRateLimit(config.RateLimit, 1),
 		epp.WithTransactionID("POOL"),
 	)

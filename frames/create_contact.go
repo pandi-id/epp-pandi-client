@@ -1,9 +1,6 @@
 package frames
 
-/**
-created by ahmad ropai <akhmadrofai@gmail.com>
-see https://datatracker.ietf.org/doc/html/rfc5733#section-3.2.1 for more detail
-*/
+// Reference: https://datatracker.ietf.org/doc/html/rfc5733#section-3.2.1
 // ContactCreateType represents a contact create command.
 type ContactCreateType struct {
 	Create ContactCreate `xml:"urn:ietf:params:xml:ns:contact-1.0 command>create>create"`
@@ -11,17 +8,20 @@ type ContactCreateType struct {
 
 // ContactCreate represents a contact create command.
 // RFC 5733 Section 3.2.1: https://www.rfc-editor.org/rfc/rfc5733.html#section-3.2.1
+//
+// Voice and Fax are pointers so an unset value is omitted instead of being
+// emitted as an empty <contact:voice x=""/>.
 type ContactCreate struct {
 	ID         string       `xml:"id"`
 	PostalInfo []PostalInfo `xml:"postalInfo"`
-	Voice      E164Type     `xml:"voice,omitempty"`
-	Fax        E164Type     `xml:"fax,omitempty"`
+	Voice      *E164Type    `xml:"voice,omitempty"`
+	Fax        *E164Type    `xml:"fax,omitempty"`
 	Email      string       `xml:"email"`
 	AuthInfo   *AuthInfo    `xml:"authInfo,omitempty"`
 	Disclose   *Disclose    `xml:"disclose,omitempty"`
 }
 
-// PostalInfo represents potal information for a contact.
+// PostalInfo represents postal information for a contact.
 type PostalInfo struct {
 	Name         string         `xml:"name"`
 	Organization string         `xml:"org,omitempty"`
@@ -47,10 +47,10 @@ type InternationalOrLocalType struct {
 	Type  PostalInfoType `xml:"type,attr"`
 }
 
-// PostalInfoType represents the typoe of a postal info.
+// PostalInfoType represents the type of a postal info.
 type PostalInfoType string
 
-// Contants represeting postal info types.
+// Constants representing postal info types.
 const (
 	PostalInfoLocal         PostalInfoType = "loc"
 	PostalInfoInternational PostalInfoType = "int"
@@ -69,7 +69,7 @@ type Address struct {
 // see https://datatracker.ietf.org/doc/html/rfc5733#section-3.2.1
 type E164Type struct {
 	Value string `xml:",chardata"`
-	X     string `xml:"x,attr"`
+	X     string `xml:"x,attr,omitempty"`
 }
 
 // create
@@ -84,10 +84,10 @@ func (c *ContactCreateType) SetEmail(email string) {
 	c.Create.Email = email
 }
 func (c *ContactCreateType) AddVoice(voice E164Type) {
-	c.Create.Voice = voice
+	c.Create.Voice = &voice
 }
 func (c *ContactCreateType) AddFax(fax E164Type) {
-	c.Create.Fax = fax
+	c.Create.Fax = &fax
 }
 
 // add postal info

@@ -12,7 +12,7 @@ type IISExtensionCreateType struct {
 	Create IISExtensionCreate `xml:"urn:se:iis:xml:epp:iis-1.2 command>extension>create"`
 }
 
-// IISExtensionUpdateType represents the update thag from iis-1.2 extension.
+// IISExtensionUpdateType represents the update tag from iis-1.2 extension.
 type IISExtensionUpdateType struct {
 	Update IISExtensionUpdate `xml:"urn:se:iis:xml:epp:iis-1.2 command>extension>update"`
 }

@@ -11,6 +11,7 @@ package test
 
 import (
 	"encoding/xml"
+	"regexp"
 	"strings"
 	"testing"
 
@@ -95,7 +96,7 @@ func TestDomainCheck(t *testing.T) {
 	tests := []struct {
 		name     string
 		xmlData  string
-		validate func(*testing.T, *frames.DomainChekDataType)
+		validate func(*testing.T, *frames.DomainCheckDataType)
 	}{
 		{
 			name: "multiple domains with mixed availability",
@@ -121,7 +122,7 @@ func TestDomainCheck(t *testing.T) {
       <clTRID>ABC-12345</clTRID>
       <svTRID>54321-XYZ</svTRID>
     </trID>`),
-			validate: func(t *testing.T, data *frames.DomainChekDataType) {
+			validate: func(t *testing.T, data *frames.DomainCheckDataType) {
 				checkData := data.CheckData
 				assert.Len(t, checkData.CheckDomain, 3)
 
@@ -156,7 +157,7 @@ func TestDomainCheck(t *testing.T) {
       <clTRID>ABC-12345</clTRID>
       <svTRID>54321-XYZ</svTRID>
     </trID>`),
-			validate: func(t *testing.T, data *frames.DomainChekDataType) {
+			validate: func(t *testing.T, data *frames.DomainCheckDataType) {
 				checkData := data.CheckData
 				assert.Len(t, checkData.CheckDomain, 1)
 				assert.Equal(t, "available-domain.com", checkData.CheckDomain[0].Name.Value)
@@ -167,10 +168,10 @@ func TestDomainCheck(t *testing.T) {
 
 	for _, tt := range tests {
 		t.Run(tt.name, func(t *testing.T) {
-			response := unmarshalAndValidate(t, tt.xmlData, &frames.DomainChekDataType{})
+			response := unmarshalAndValidate(t, tt.xmlData, &frames.DomainCheckDataType{})
 			assertBasicResponse(t, response, successCode, successMsg)
 			assertTransactionIDs(t, response, "ABC-12345", "54321-XYZ")
-			tt.validate(t, response.ResultData.(*frames.DomainChekDataType))
+			tt.validate(t, response.ResultData.(*frames.DomainCheckDataType))
 		})
 	}
 }
@@ -268,9 +269,9 @@ func TestDomainInfo(t *testing.T) {
 				// Contacts
 				assert.Len(t, infoData.Contact, 2)
 				assert.Equal(t, "sh8013", infoData.Contact[0].Name)
-				assert.Equal(t, "admin", infoData.Contact[0].Type)
+				assert.Equal(t, frames.ContactTypeAdmin, infoData.Contact[0].Type)
 				assert.Equal(t, "sh8013", infoData.Contact[1].Name)
-				assert.Equal(t, "tech", infoData.Contact[1].Type)
+				assert.Equal(t, frames.ContactTypeTech, infoData.Contact[1].Type)
 
 				// Hosts
 				assert.Len(t, infoData.Host, 2)
@@ -1902,11 +1903,11 @@ func TestEncodeDomainCreate(t *testing.T) {
 			input: frames.DomainCreateType{
 				Create: frames.DomainCreate{
 					Name: "example.net",
-					Period: frames.Period{
+					Period: &frames.Period{
 						Value: 12,
 						Unit:  "m",
 					},
-					NameServer: frames.NameServer{
+					NameServer: &frames.NameServer{
 						HostObject: []string{
 							"ns1.example.net",
 							"ns2.example.net",
@@ -1956,7 +1957,7 @@ func TestEncodeDomainCreate(t *testing.T) {
 			input: frames.DomainCreateType{
 				Create: frames.DomainCreate{
 					Name: "minimal.com",
-					Period: frames.Period{
+					Period: &frames.Period{
 						Value: 1,
 						Unit:  "y",
 					},
@@ -1970,7 +1971,6 @@ func TestEncodeDomainCreate(t *testing.T) {
 		<domain:create xmlns:domain="urn:ietf:params:xml:ns:domain-1.0" xmlns="urn:ietf:params:xml:ns:domain-1.0">
 			<domain:name>minimal.com</domain:name>
 			<domain:period unit="y">1</domain:period>
-			<domain:ns />
 			<domain:registrant>registrant-00001</domain:registrant>
 		</domain:create>
 		</create>
@@ -1984,10 +1984,18 @@ func TestEncodeDomainCreate(t *testing.T) {
 		t.Run(tt.name, func(t *testing.T) {
 			encoded, err := epp.Encode(tt.input, epp.ClientXMLAttributes())
 			require.NoError(t, err, "Encoding should succeed")
-			assert.Equal(t, tt.expectedXML, string(encoded), "Generated XML should match expected")
+			assert.Equal(t, collapseXML(tt.expectedXML), collapseXML(string(encoded)), "Generated XML should match expected (whitespace-insensitive)")
 		})
 	}
 }
+
+// collapseXML strips inter-element whitespace so encode assertions do not
+// depend on indentation.
+func collapseXML(s string) string {
+	return interElementWS.ReplaceAllString(strings.TrimSpace(s), "><")
+}
+
+var interElementWS = regexp.MustCompile(`>\s+<`)
 
 // TestEncodeContactCreate tests XML encoding for contact create commands.
 // RFC 5733 Section 3.2.1: https://www.rfc-editor.org/rfc/rfc5733.html#section-3.2.1
@@ -2016,12 +2024,12 @@ func TestEncodeContactCreate(t *testing.T) {
 							Type: frames.PostalInfoInternational,
 						},
 					},
-					Voice: frames.E164Type{
+					Voice: &frames.E164Type{
 						Value: "+1.5555551234",
 						X:     "123",
 					},
 					Email: "contact@example.com",
-					AuthInfo: frames.AuthInfo{
+					AuthInfo: &frames.AuthInfo{
 						Password: "contact-password",
 					},
 				},

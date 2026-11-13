@@ -2,62 +2,33 @@ package examples
 
 import (
 	"context"
-	"encoding/xml"
 	"fmt"
 
-	"github.com/al0fayz/epp-pandi-client/frames"
-
 	"github.com/al0fayz/epp-pandi-client/epp"
+	"github.com/al0fayz/epp-pandi-client/frames"
 )
 
-func TransferContact() {
-	contactFrame := frames.ContactTransferType{
+// TransferContact requests transfer of a contact using its authInfo.
+// RFC 5733 Section 3.2.4: https://www.rfc-editor.org/rfc/rfc5733.html#section-3.2.4
+func TransferContact(client *epp.Client) error {
+	cmd := &frames.ContactTransferType{
 		Transfer: frames.ContactTransfer{
-			Name: "hello123s", //contact id
-			AuthInfo: frames.AuthInfo{
-				Password: "pandi123",
-			},
+			Name:     "contact-001",
+			AuthInfo: &frames.AuthInfo{Password: "c0ntactP@ss"},
 		},
 	}
-	//print xml command create domain
-	encoded, err := epp.Encode(contactFrame, epp.ClientXMLAttributes())
+
+	raw, err := client.TransferContact(context.Background(), cmd)
 	if err != nil {
-		fmt.Println(err)
+		return fmt.Errorf("transfer contact: %w", err)
 	}
-	fmt.Println(string(encoded))
 
-	//login
-	client, err := Login()
+	resp, data, err := epp.Decode[frames.ContactTransferDataType](raw, nil)
 	if err != nil {
-		fmt.Println(err)
+		return err
 	}
-	//update contact
-	resUpdate, err := client.TransferContact(context.Background(), &contactFrame)
-	if err != nil {
-		fmt.Println(err)
-	}
-	//response update
-	//print xml
-	fmt.Println(string(resUpdate))
-
-	response := frames.Response{
-		ResultData: &frames.ContactTransferDataType{},
-	}
-
-	if err := xml.Unmarshal(resUpdate, &response); err != nil {
-		fmt.Println(err)
-	}
-
-	//print
-	fmt.Println("code is", response.Result[0].Code)
-	fmt.Println("Message ", response.Result[0].Message)
-
-	transferData := response.ResultData.(*frames.ContactTransferDataType).TransferData
-	fmt.Println(transferData.Name)
-	fmt.Println(transferData.TransferStatus)
-	fmt.Println(transferData.RequestingDate)
-	fmt.Println(transferData.RequestingID)
-
-	//close connection
-	client.Conn.Close()
+	td := data.TransferData
+	fmt.Printf("Result: %d %s\n", resp.Code(), resp.Message())
+	fmt.Printf("Contact: %s status=%s requested by %s on %s\n", td.Name, td.TransferStatus, td.RequestingID, td.RequestingDate.Format("2006-01-02"))
+	return nil
 }

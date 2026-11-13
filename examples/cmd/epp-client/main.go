@@ -1,85 +1,87 @@
+// epp-client is a menu-style runner: open one session, then uncomment the
+// examples you want to run. For one command per run see ../eppctl.
 package main
 
 import (
 	"context"
 	"log"
 
+	"github.com/al0fayz/epp-pandi-client/epp"
 	"github.com/al0fayz/epp-pandi-client/examples"
 )
 
 func main() {
-	client, err := examples.Login()
+	err := examples.WithSession(func(ctx context.Context, client *epp.Client) error {
+		log.Printf("connected to %s", client.Greeting().ServerID)
+
+		// ── Domain Operations (RFC 5731) ─────────────────────────────────────
+		// must(examples.CheckDomain(client))           // §3.1.1 — availability check
+		// must(examples.InfoDomain(client))            // §3.1.2 — domain info
+		// must(examples.CreateDomain(client))          // §3.2.1 — register domain
+		// must(examples.CreateDomainWithDNSSEC(client))// §3.2.1 + RFC 5910 — register with DS records
+		// must(examples.UpdateDomain(client))          // §3.2.5 — add/remove NS, contacts, status
+		// must(examples.UpdateDomainDNSSEC(client))    // §3.2.5 + RFC 5910 — update DS records
+		// must(examples.DeleteDomain(client))          // §3.2.2 — delete domain
+		// must(examples.RenewDomain(client))           // §3.2.3 — extend registration period
+
+		// ── Domain Transfer (RFC 5731 §3.2.4) ───────────────────────────────
+		// must(examples.TransferDomainRequest(client)) // initiate inbound transfer
+		// must(examples.TransferDomainQuery(client))   // query transfer status
+		// must(examples.TransferDomainApprove(client)) // approve pending transfer (losing registrar)
+		// must(examples.TransferDomainReject(client))  // reject pending transfer (losing registrar)
+		// must(examples.TransferDomainCancel(client))  // cancel pending transfer (gaining registrar)
+
+		// ── Domain Restore (RFC 3915) ────────────────────────────────────────
+		// must(examples.RestoreDomain(client))         // §3.1 — step 1: restore request
+		// must(examples.RestoreReportDomain(client))   // §3.2 — step 2: restore report
+
+		// ── DNSSEC Info (RFC 5910) ───────────────────────────────────────────
+		// must(examples.InfoDomainDNSSEC(client))      // §5.1 — info with DNSSEC extension
+
+		// ── Launch Phase (RFC 8334) ──────────────────────────────────────────
+		// must(examples.LaunchCheckDomain(client))         // §3.1 — claims check
+		// must(examples.CreateDomainLaunchSunrise(client)) // §3.3 — sunrise create with SMD
+		// must(examples.CreateDomainLaunchClaims(client))  // §3.3 — claims create with notice
+
+		// ── Poll (RFC 5730 §2.9.2.3) ────────────────────────────────────────
+		// must(examples.PollRequest(client))           // dequeue next message
+		// must(examples.PollAck(client, "1548"))       // acknowledge message by ID
+
+		// ── Session ──────────────────────────────────────────────────────────
+		// must(examples.Greeting(client))              // <hello> — re-fetch server greeting
+
+		// ── Contact (RFC 5733) ───────────────────────────────────────────────
+		// must(examples.CheckContact(client))
+		// must(examples.CreateContact(client))
+		// must(examples.InfoContact(client))
+		// must(examples.UpdateContact(client))
+		// must(examples.DeleteContact(client))
+		// must(examples.TransferContact(client))
+
+		// ── Host (RFC 5732) ──────────────────────────────────────────────────
+		// must(examples.CheckHost(client))
+		// must(examples.CreateHost(client))
+		// must(examples.InfoHost(client))
+		// must(examples.UpdateHost(client))
+		// must(examples.DeleteHost(client))
+
+		return nil
+	})
 	if err != nil {
-		log.Fatalf("connect: %v", err)
+		log.Fatal(err)
 	}
-	defer func() {
-		client.Logout(context.Background())
-		client.Close()
-	}()
 
-	// ── Domain Operations (RFC 5731) ─────────────────────────────────────────
-
-	// examples.CheckDomain(client)           // §3.1.1 — availability check
-	// examples.InfoDomain(client)            // §3.1.2 — domain info
-	// examples.CreateDomain(client)          // §3.2.1 — register domain
-	// examples.CreateDomainWithDNSSEC(client)// §3.2.1 + RFC 5910 — register with DS records
-	// examples.UpdateDomain(client)          // §3.2.5 — add/remove NS, contacts, status
-	// examples.UpdateDomainDNSSEC(client)    // §3.2.5 + RFC 5910 — update DS records
-	// examples.DeleteDomain(client)          // §3.2.2 — delete domain
-	// examples.RenewDomain(client)           // §3.2.3 — extend registration period
-
-	// ── Domain Transfer (RFC 5731 §3.2.4) ───────────────────────────────────
-
-	// examples.TransferDomainRequest(client) // initiate inbound transfer
-	// examples.TransferDomainQuery(client)   // query transfer status
-	// examples.TransferDomainApprove(client) // approve pending transfer (losing registrar)
-	// examples.TransferDomainReject(client)  // reject pending transfer (losing registrar)
-	// examples.TransferDomainCancel(client)  // cancel pending transfer (gaining registrar)
-
-	// ── Domain Restore (RFC 3915) ────────────────────────────────────────────
-
-	// examples.RestoreDomain(client)         // §3.1 — step 1: restore request
-	// examples.RestoreReportDomain(client)   // §3.2 — step 2: restore report
-
-	// ── DNSSEC Info (RFC 5910) ───────────────────────────────────────────────
-
-	// examples.InfoDomainDNSSEC(client)      // §5.1 — info with DNSSEC extension
-
-	// ── Launch Phase (RFC 8334) ──────────────────────────────────────────────
-
-	// examples.LaunchCheckDomain(client)           // §3.1 — claims check
-	// examples.CreateDomainLaunchSunrise(client)   // §3.3 — sunrise create with SMD
-	// examples.CreateDomainLaunchClaims(client)    // §3.3 — claims create with notice
-
-	// ── Poll (RFC 5730 §2.9.2.3) ────────────────────────────────────────────
-
-	// examples.PollRequest(client)           // dequeue next message
-	// examples.PollAck(client, "1548")       // acknowledge message by ID
-
-	// ── Session ──────────────────────────────────────────────────────────────
-
-	// examples.Greeting(client)              // <hello> — re-fetch server greeting
-	// examples.ExampleLogin()                // full connect → login → logout demo
-
-	// ── Contact / Host Operations ────────────────────────────────────────────
-
-	// examples.CheckContact()
-	// examples.CreateContact()
-	// examples.InfoContact()
-	// examples.UpdateContact()
-	// examples.DeleteContact()
-	// examples.TransferContact()
-	// examples.CheckHost()
-	// examples.CreateHost()
-	// examples.InfoHost()
-	// examples.UpdateHost()
-	// examples.DeleteHost()
-
-	// ── Benchmarks ───────────────────────────────────────────────────────────
-
+	// ── Multi-session / benchmarks (open their own sessions) ─────────────────
+	// must(examples.ExampleLogin())
+	// _, err = examples.MultiSession([]string{"a.id", "b.id", "c.id"}, 2, 4); must(err)
 	// examples.BenchmarkCheckDomainLight()
-	// examples.BenchmarkCheckDomainMedium()
-	// examples.BenchmarkCheckDomainHeavy()
 	// examples.BenchmarkPoolCheckDomainMedium()
 	// examples.CompareRateLimits()
+}
+
+// must aborts the run on the first failing example.
+func must(err error) {
+	if err != nil {
+		log.Fatal(err)
+	}
 }

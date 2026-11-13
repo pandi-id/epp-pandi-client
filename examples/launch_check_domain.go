@@ -4,7 +4,6 @@ import (
 	"context"
 	"encoding/xml"
 	"fmt"
-	"log"
 
 	"github.com/al0fayz/epp-pandi-client/epp"
 	"github.com/al0fayz/epp-pandi-client/frames"
@@ -16,7 +15,7 @@ import (
 // Returns a claimKey for each domain name that has a TMCH trademark claim.
 // The registrar must present the claims notice to the registrant before proceeding
 // with a claims-phase domain create.
-func LaunchCheckDomain(client *epp.Client) {
+func LaunchCheckDomain(client *epp.Client) error {
 	cmd := &frames.DomainCheckType{}
 	cmd.SetMultiDomain([]string{"example.id", "my-brand.id"})
 	cmd.SetExtension(frames.LaunchCheckExtensionType{
@@ -28,14 +27,14 @@ func LaunchCheckDomain(client *epp.Client) {
 
 	raw, err := client.CheckDomain(context.Background(), cmd)
 	if err != nil {
-		log.Fatalf("launch check domain: %v", err)
+		return fmt.Errorf("launch check domain: %w", err)
 	}
 
 	var resp frames.Response
-	resp.ResultData = &frames.DomainChekDataType{}
+	resp.ResultData = &frames.DomainCheckDataType{}
 	resp.Extension = &frames.LaunchCheckDataType{}
 	if err := xml.Unmarshal(raw, &resp); err != nil {
-		log.Fatalf("unmarshal: %v", err)
+		return fmt.Errorf("unmarshal: %w", err)
 	}
 
 	fmt.Printf("Result: %d %s\n", resp.Result[0].Code, resp.Result[0].Message)
@@ -49,4 +48,5 @@ func LaunchCheckDomain(client *epp.Client) {
 		}
 		fmt.Printf("  %-30s %s\n", cd.Name.Value, claim)
 	}
+	return nil
 }

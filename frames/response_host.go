@@ -33,8 +33,8 @@ type HostInfoData struct {
 	CreateID     string        `xml:"crID"`
 	CreateDate   time.Time     `xml:"crDate"`
 	UpdateID     string        `xml:"upID,omitempty"`
-	UpdateDate   time.Time     `xml:"upDate,omitempty"`
-	TransferDate time.Time     `xml:"trDate,omitempty"`
+	UpdateDate   *time.Time    `xml:"upDate,omitempty"`
+	TransferDate *time.Time    `xml:"trDate,omitempty"`
 }
 
 /**

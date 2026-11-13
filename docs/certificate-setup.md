@@ -6,7 +6,7 @@ Panduan lengkap konfigurasi sertifikat TLS untuk koneksi EPP ke server PANDI.
 
 ## Gambaran Umum
 
-EPP menggunakan mutual TLS (mTLS) — baik client maupun server saling memverifikasi identitas menggunakan sertifikat X.509. Library ini menggunakan **TLS 1.3 minimum** (`tls.VersionTLS13`).
+EPP menggunakan mutual TLS (mTLS) — baik client maupun server saling memverifikasi identitas menggunakan sertifikat X.509. Library ini menggunakan **TLS 1.2 minimum** (`tls.VersionTLS12`, sesuai RFC 5734 §9 dan persyaratan ICANN); set `tls.Config.MinVersion = tls.VersionTLS13` lewat `WithTLSConfig` bila ingin memaksa 1.3.
 
 ### Yang Diperlukan
 
@@ -301,7 +301,7 @@ chmod 644 ssl-certs/client.crt
 
 | Aspek                   | Rekomendasi                                              |
 |-------------------------|----------------------------------------------------------|
-| Versi TLS               | TLS 1.3 minimum (sudah diset oleh library)              |
+| Versi TLS               | TLS 1.2 minimum (default library; bisa dinaikkan ke 1.3) |
 | Private key             | Jangan pernah commit ke git                              |
 | `InsecureSkipVerify`    | Hanya untuk development/testing, tidak pernah produksi  |
 | Rotasi sertifikat       | Gunakan `CertificateLoader` untuk zero-downtime rotation |

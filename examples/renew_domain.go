@@ -4,7 +4,6 @@ import (
 	"context"
 	"encoding/xml"
 	"fmt"
-	"log"
 	"time"
 
 	"github.com/al0fayz/epp-pandi-client/epp"
@@ -16,10 +15,10 @@ import (
 //
 // curExpDate must match the domain's current expiry date exactly; the registry
 // uses it as an optimistic-concurrency guard against duplicate renew requests.
-func RenewDomain(client *epp.Client) {
+func RenewDomain(client *epp.Client) error {
 	curExpDate, err := time.Parse("2006-01-02", "2026-01-15")
 	if err != nil {
-		log.Fatalf("parse date: %v", err)
+		return fmt.Errorf("parse date: %w", err)
 	}
 
 	cmd := &frames.DomainRenewType{}
@@ -29,17 +28,18 @@ func RenewDomain(client *epp.Client) {
 
 	raw, err := client.RenewDomain(context.Background(), cmd)
 	if err != nil {
-		log.Fatalf("renew domain: %v", err)
+		return fmt.Errorf("renew domain: %w", err)
 	}
 
 	var resp frames.Response
 	resp.ResultData = &frames.DomainRenewDataType{}
 	if err := xml.Unmarshal(raw, &resp); err != nil {
-		log.Fatalf("unmarshal: %v", err)
+		return fmt.Errorf("unmarshal: %w", err)
 	}
 
 	fmt.Printf("Result: %d %s\n", resp.Result[0].Code, resp.Result[0].Message)
 	data := resp.ResultData.(*frames.DomainRenewDataType).RenewData
 	fmt.Printf("Domain:     %s\n", data.Name)
 	fmt.Printf("New expiry: %s\n", data.ExpireDate.Format("2006-01-02"))
+	return nil
 }

@@ -33,7 +33,7 @@ type Result struct {
 	ExternalValue *ExternalErrorValue `xml:"extValue,omitempty"`
 }
 
-// ExternalErrorValue represents the response in the extValeu tag.
+// ExternalErrorValue represents the response in the extValue tag.
 type ExternalErrorValue struct {
 	Value  interface{} `xml:"value"`
 	Reason string      `xml:"reason"`

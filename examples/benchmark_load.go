@@ -59,6 +59,8 @@ func RunLoadTest(config BenchmarkConfig) (*BenchmarkResult, error) {
 			defer wg.Done()
 
 			client, err := epp.NewClient(
+				epp.WithStaticCertificate(CERTPATH, KEYPATH),
+				epp.WithInsecureSkipVerify(INSECURE_SKIP_VERIFY),
 				epp.WithRateLimit(config.RateLimit, 1),
 				epp.WithTransactionID(fmt.Sprintf("LOAD-%d", clientID)),
 			)

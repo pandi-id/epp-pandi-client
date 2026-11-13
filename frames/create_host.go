@@ -1,9 +1,6 @@
 package frames
 
-/**
-Created by ahmad ropai <akhmadrofai@gmail.com>
-see https://datatracker.ietf.org/doc/html/rfc5732#section-3.2.1 for more detail
-*/
+// Reference: https://datatracker.ietf.org/doc/html/rfc5732#section-3.2.1
 // HostCreateType represents a host create command.
 type HostCreateType struct {
 	Create HostCreate `xml:"urn:ietf:params:xml:ns:host-1.0 command>create>create"`
@@ -15,7 +12,7 @@ type HostCreate struct {
 	Address []HostAddress `xml:"addr,omitempty"`
 }
 
-// HostAddress represents an IP address beloning to a host.
+// HostAddress represents an IP address belonging to a host.
 type HostAddress struct {
 	Address string `xml:",chardata"`
 	IP      IPType `xml:"ip,attr"`
@@ -24,7 +21,7 @@ type HostAddress struct {
 // IPType represents IP type, that is the IP version
 type IPType string
 
-// Contants representing allowed values for IP type.
+// Constants representing allowed values for IP type.
 const (
 	HostIPv4 IPType = "v4"
 	HostIPv6 IPType = "v6"

@@ -4,7 +4,6 @@ import (
 	"context"
 	"encoding/xml"
 	"fmt"
-	"log"
 
 	"github.com/al0fayz/epp-pandi-client/epp"
 	"github.com/al0fayz/epp-pandi-client/frames"
@@ -13,20 +12,20 @@ import (
 // InfoDomainDNSSEC retrieves domain info along with its DNSSEC extension data.
 // RFC 5731 Section 3.1.2: https://www.rfc-editor.org/rfc/rfc5731.html#section-3.1.2
 // RFC 5910 Section 5.1:   https://www.rfc-editor.org/rfc/rfc5910.html#section-5.1
-func InfoDomainDNSSEC(client *epp.Client) {
+func InfoDomainDNSSEC(client *epp.Client) error {
 	cmd := &frames.DomainInfoType{}
 	cmd.SetDomain("secureddomain.id")
 
 	raw, err := client.InfoDomain(context.Background(), cmd)
 	if err != nil {
-		log.Fatalf("info domain: %v", err)
+		return fmt.Errorf("info domain: %w", err)
 	}
 
 	var resp frames.Response
 	resp.ResultData = &frames.DomainInfoDataType{}
 	resp.Extension = &frames.DNSSECExtensionInfoDataType{}
 	if err := xml.Unmarshal(raw, &resp); err != nil {
-		log.Fatalf("unmarshal: %v", err)
+		return fmt.Errorf("unmarshal: %w", err)
 	}
 
 	fmt.Printf("Result: %d %s\n", resp.Result[0].Code, resp.Result[0].Message)
@@ -48,4 +47,5 @@ func InfoDomainDNSSEC(client *epp.Client) {
 		fmt.Printf("  flags=%d protocol=%d alg=%d pubKey=%s\n",
 			kd.Flags, kd.Protocol, kd.Algorithm, kd.PublicKey)
 	}
+	return nil
 }

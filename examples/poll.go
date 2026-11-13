@@ -4,7 +4,6 @@ import (
 	"context"
 	"encoding/xml"
 	"fmt"
-	"log"
 
 	"github.com/al0fayz/epp-pandi-client/epp"
 	"github.com/al0fayz/epp-pandi-client/frames"
@@ -15,7 +14,7 @@ import (
 //
 // Result code 1301 means a message was returned; 1300 means the queue is empty.
 // After processing a message, call PollAck to acknowledge and dequeue it.
-func PollRequest(client *epp.Client) {
+func PollRequest(client *epp.Client) error {
 	cmd := &frames.Poll{
 		Poll: frames.PollCommand{
 			Operation: frames.PollOperationRequest,
@@ -24,13 +23,13 @@ func PollRequest(client *epp.Client) {
 
 	raw, err := client.Poll(context.Background(), cmd)
 	if err != nil {
-		log.Fatalf("poll request: %v", err)
+		return fmt.Errorf("poll request: %w", err)
 	}
 
 	var resp frames.Response
 	resp.ResultData = &frames.DomainTransferDataType{}
 	if err := xml.Unmarshal(raw, &resp); err != nil {
-		log.Fatalf("unmarshal: %v", err)
+		return fmt.Errorf("unmarshal: %w", err)
 	}
 
 	fmt.Printf("Result: %d %s\n", resp.Result[0].Code, resp.Result[0].Message)
@@ -51,11 +50,12 @@ func PollRequest(client *epp.Client) {
 
 		fmt.Printf("\nAcknowledge with: PollAck(client, %q)\n", q.ID)
 	}
+	return nil
 }
 
 // PollAck acknowledges (dequeues) a specific message by its ID.
 // RFC 5730 Section 2.9.2.3: https://www.rfc-editor.org/rfc/rfc5730.html#section-2.9.2.3
-func PollAck(client *epp.Client, messageID string) {
+func PollAck(client *epp.Client, messageID string) error {
 	cmd := &frames.Poll{
 		Poll: frames.PollCommand{
 			Operation: frames.PollOperationAcknowledge,
@@ -65,16 +65,17 @@ func PollAck(client *epp.Client, messageID string) {
 
 	raw, err := client.Poll(context.Background(), cmd)
 	if err != nil {
-		log.Fatalf("poll ack: %v", err)
+		return fmt.Errorf("poll ack: %w", err)
 	}
 
 	var resp frames.Response
 	if err := xml.Unmarshal(raw, &resp); err != nil {
-		log.Fatalf("unmarshal: %v", err)
+		return fmt.Errorf("unmarshal: %w", err)
 	}
 
 	fmt.Printf("Result: %d %s\n", resp.Result[0].Code, resp.Result[0].Message)
 	if resp.MessageQ != nil {
 		fmt.Printf("Remaining in queue: %d\n", resp.MessageQ.Count)
 	}
+	return nil
 }

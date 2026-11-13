@@ -1,0 +1,93 @@
+# TODO Perbaikan — epp-pandi-client
+
+Hasil audit 2026-11-13 dan status pengerjaannya. Rincian perubahan ada di [CHANGELOG.md](CHANGELOG.md).
+
+Legenda: `[x]` selesai dan tercakup test, `[ ]` belum dikerjakan.
+
+---
+
+## P0 — Bug yang menghasilkan XML tidak valid atau crash
+
+- [x] **`ExtensionBlock` ter-marshal sebagai `<extension><Value>…`** — DNSSEC dan Launch kini keluar sebagai `<extension><secDNS:create …>`. Fix: `ExtensionBlock.MarshalXML` (`frames/create_domain.go`). Test: `epp/encode_extension_test.go`.
+- [x] **Struct `omitempty` selalu di-emit kosong** (`<domain:period unit="">0`, `<domain:ns />`, `<contact:voice x="" />`, `<secDNS:rem />`, `<secDNS:add />`, `<secDNS:chg />`) — field diubah ke pointer; setter tetap sama bagi pemanggil. Breaking untuk yang mengisi struct literal langsung (lihat CHANGELOG).
+- [x] **`test/` tidak compile** — diperbaiki; pembanding XML dibuat whitespace-insensitive. Ekspektasi lama yang justru mengharuskan `<domain:ns />` kosong juga dikoreksi.
+- [x] **Nil pointer panic di `addNameSpaceAlias`** — kini `Encode` mengembalikan `ErrUnknownNamespace`.
+- [x] **Bug `SessionPool`** — `MaxIdleTime` berfungsi, tidak ada lagi send-on-closed-channel setelah `Close()`, retry health-check dibatasi 3×, `ErrPoolExhausted` benar-benar dikembalikan, sesi idle di-logout saat `Close()`. Test: `epp/conn_fake_test.go` (`TestSessionPool*`).
+- [x] **Benchmark tidak memuat sertifikat klien** — `benchmark_load/pool/ratelimit.go` kini memakai `WithStaticCertificate` + `WithInsecureSkipVerify` dari `.env`.
+- [x] `DomainInfoType.SetAuthInfo` / `ContactInfoType.SetAuthInfo` nil-deref (ditemukan saat konversi pointer).
+
+## P1 — Kepatuhan RFC 5730–5734 / RFC 5910 / kebiasaan registry ICANN
+
+### Sesi & transport
+- [x] Greeting di-parse: `frames.Greeting`, `frames.ParseGreeting`, `Client.Greeting()`; `Hello()` memperbarui greeting.
+- [x] Login services tidak lagi hard-code: default `DefaultObjectURIs`/`DefaultExtensionURIs` disaring terhadap `<svcMenu>` greeting (RFC 5730 §2.9.1.1); `WithLoginServices` untuk daftar eksplisit.
+- [x] `LoginWithNewPassword` (`<newPW>`).
+- [x] TLS minimum 1.2 (RFC 5734 §9 / ICANN); `TLSConfig.MinVersion` pemanggil dihormati, bukan ditimpa.
+- [x] `ConnectContext(ctx, addr)` + `WithTimeouts(Timeouts{Dial, Greeting, Read, Write})`; default read 30 s.
+- [x] `Client.Send` diserialisasi dengan mutex (RFC 5734 §4). Test: `TestSendIsSerialized`. Keep-alive kini aman berbagi koneksi.
+- [x] `<hello>` lewat `frames.Hello` dan satu jalur encode.
+- [x] `Close()` men-nil-kan `Conn`; `IsConnected()` benar setelah close/logout.
+- [ ] **Reconnect otomatis pada 2500/2502** (`Command failed; server closing connection`, `Session limit exceeded`). Sekarang tersedia `frames.Error.Transient()`/`ClosesSession()` untuk dideteksi pemanggil; retry sesi otomatis sebaiknya diimplementasikan di `SessionPool` (buang sesi + `Acquire` ulang dengan backoff).
+
+### Kode hasil & respons
+- [x] Konstanta result code (`frames.CodeSuccess` … `CodeSessionLimitExceeded`), `frames.Error`, `Response.Code/Message/IsSuccess/Err/ClosesSession`.
+- [x] Helper generik `epp.Decode[T](raw, ext)` dan `epp.DecodeResponse(raw)`.
+- [x] `ContactInfoData` dan `HostInfoData`: elemen opsional jadi pointer.
+
+### Transaction ID
+- [x] clTRID aktif secara default (prefix `EPP`); `WithoutTransactionID()` untuk mematikan.
+- [x] `TransactionIDGenerator.SetPrefix` thread-safe.
+
+### Mapping objek
+- [x] `frames.ContactType` enum (`admin|billing|tech`). Komentar "billing = ekstensi PANDI" di CLAUDE.md/AGENTS.md dikoreksi: `billing` adalah bagian RFC 5731.
+- [x] `Poll` op=ack tanpa msgID ditolak di klien; op tidak dikenal ditolak.
+- [x] `DNSSECRemove.Validate`, `DNSSECExtensionUpdate.Validate`, `DNSSECOrKeyData.Validate` (kosong = invalid). `sendCommand` memanggil `Validate()` otomatis lewat interface `epp.Validator`; `DomainCheckType/CreateType/UpdateType.Validate` ikut memvalidasi ekstensi.
+- [x] `urgent` attr hanya di-emit bila `true`.
+- [x] `AddAddr` → `AddHostObj`, `AddHostObject` → `AddHostAttr` (nama lama dipertahankan sebagai deprecated).
+- [x] Helper `DNSSECExtensionUpdateType.RemoveAll/RemoveDS/AddDS/AddKeyData/SetMaxSigLife`.
+
+### Ekstensi yang belum ada frame-nya
+- [ ] Fee extension (RFC 8748, `urn:ietf:params:xml:ns:epp:fee-1.0`; template di `xml/commands/extensions/fee-*.xml` memakai `fee-0.21`). Wajib di banyak gTLD ICANN untuk check/create/renew/transfer/restore.
+- [ ] TMCH signed mark `mark-1.0` (RFC 7848) untuk validasi SMD.
+- [ ] Launch info (RFC 8334 §3.2), launch delete/update.
+- [ ] IDN (`idn-1.0`) bila PANDI mendukung IDN.
+
+## P2 — Kebersihan kode & pemeliharaan
+
+### Modul & dependensi
+- [x] `go mod tidy` (zap, godotenv kini direct).
+- [x] Shim deprecated `ReadMessage`/`ReadEPPMessage` dan `MaxReadLimit` dihapus.
+- [ ] `aqwari.net/xml` (tidak dipelihara sejak 2021) hanya dipakai untuk menyisipkan prefix namespace dan clTRID. Ganti dengan implementasi `encoding/xml` Token API (~100 baris) — sudah ada test encode yang cukup untuk menjaga perilakunya.
+
+### `epp/`
+- [x] Komentar RFC di semua method perintah (`domain.go`, `contact.go`, `host.go`, `poll.go`, `conn.go`).
+- [x] `sendCommand(ctx, data, objectName)`; `KeepAliveManager` pakai `sync.Once`/`atomic.Bool`; `ShutdownManager` aman terhadap client nil; backoff dengan jitter ±25 %; `MaxReadLimit` duplikat dihapus; XML request di-log sebelum write.
+- [x] Server EPP tiruan in-process (`epp/testserver_test.go`) untuk test sesi, serialisasi, dan pool.
+- [ ] Enkapsulasi field `Client` (`Conn`, `TLSConfig`, `Logger` masih exported & mutable). Ditunda karena breaking lebih luas; lakukan di major berikutnya.
+
+### `frames/`
+- [x] `DomainChekDataType` → `DomainCheckDataType` (alias deprecated dipertahankan); `Authinfo` → `AuthInfo`; typo komentar dibersihkan; header "created by" berulang diganti `doc.go`.
+- [ ] Setter inkonsisten (`SetMultiDomain`/`SetMultiContact`/`SetMultiHost`) — biarkan sampai major berikutnya; tambahkan alias `SetNames` bila diperlukan.
+- [ ] Pindahkan test decode dari `test/` ke `frames/*_test.go` agar coverage per paket terlihat.
+
+### `examples/`
+- [x] Semua contoh seragam: `func X(client *epp.Client) error`, decode lewat `epp.Decode`, tidak ada `log.Fatalf`/`client.Conn.Close()`; contact/host tidak lagi login sendiri tanpa logout.
+- [x] `examples/session.go` (`WithSession`), `examples/multi_session.go`, `examples/cmd/eppctl` (satu perintah per eksekusi), `examples/cmd/epp-client` memakai `WithSession` + `must`.
+- [x] `poll_ack.go` kosong dihapus; `gofmt` dan `go vet` bersih.
+
+### Dokumentasi & tooling
+- [x] `Readme.md` dan `docs/` disesuaikan (path `examples/cmd/...`, TLS 1.2, nama tipe baru, `eppctl`).
+- [x] `CHANGELOG.md`, `Makefile`, `.github/workflows/ci.yml` (gofmt, tidy-diff, vet, `go test -race`, build examples).
+- [ ] Tag versi semver pertama setelah perubahan breaking ini (mis. `v0.2.0`) agar pengguna bisa pin.
+- [ ] Satukan bahasa dokumentasi (docs/ Indonesia, README/AGENTS Inggris) atau sediakan keduanya.
+
+---
+
+## Belum diverifikasi terhadap server PANDI
+
+Seluruh perubahan diverifikasi dengan unit test dan server EPP tiruan, bukan dengan server PANDI. Yang perlu dicoba di sandbox:
+
+1. `EPP_DEBUG=true go run ./examples/cmd/eppctl hello` — pastikan greeting ter-parse (lihat log `Connected to EPP server` berisi `objURI`/`extURI`).
+2. `eppctl check-domain <nama>` — pastikan login diterima dengan daftar layanan hasil irisan greeting. Bila PANDI tidak mengiklankan `launch-1.0`/`rgp-1.0`, ekstensi itu otomatis tidak diminta.
+3. Create domain dengan DNSSEC (`examples.CreateDomainWithDNSSEC`) — ini jalur yang sebelumnya pasti ditolak karena `<Value>`.
+4. `eppctl multi-session -sessions 2 -workers 4 …` — pastikan batas sesi PANDI tidak terlampaui (2502).

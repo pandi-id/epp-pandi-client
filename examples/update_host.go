@@ -2,61 +2,29 @@ package examples
 
 import (
 	"context"
-	"encoding/xml"
 	"fmt"
 
+	"github.com/al0fayz/epp-pandi-client/epp"
 	"github.com/al0fayz/epp-pandi-client/frames"
 )
 
-func UpdateHost() {
-	hostFrame := frames.HostUpdateType{}
-	hostFrame.SetHost("ns4.bejak.id")
-	//add address
-	addAddr := frames.HostAddress{
-		Address: "127.0.0.1",
-		IP:      frames.HostIPv4,
-	}
-	hostFrame.AddAddr(addAddr)
-	//remove address
-	removeAddr := frames.HostAddress{
-		Address: "2001:0db8:85a3:0000:0000:8a2e:0370:7334",
-		IP:      frames.HostIPv6,
-	}
-	hostFrame.RemoveAddr(removeAddr)
-	//add status
-	addStatus := frames.HostStatus{
-		Status:         "clientUpdateProhibited",
-		HostStatusType: frames.HostStatusClientUpdateProhibited,
-	}
-	hostFrame.AddStatus(addStatus)
-	//remove status
-	removeStatus := frames.HostStatus{
-		Status:         "pendingCreate",
-		HostStatusType: frames.HostStatusPendingDelete,
-	}
-	hostFrame.RemoveStatus(removeStatus)
+// UpdateHost adds and removes glue addresses and statuses.
+// RFC 5732 Section 3.2.5: https://www.rfc-editor.org/rfc/rfc5732.html#section-3.2.5
+func UpdateHost(client *epp.Client) error {
+	cmd := &frames.HostUpdateType{}
+	cmd.SetHost("ns1.example.id")
+	cmd.AddAddr(frames.HostAddress{Address: "192.0.2.11", IP: frames.HostIPv4})
+	cmd.RemoveAddr(frames.HostAddress{Address: "192.0.2.10", IP: frames.HostIPv4})
+	cmd.AddStatus(frames.HostStatus{HostStatusType: frames.HostStatusClientUpdateProhibited})
 
-	hostFrame.ChangeHost("ns1.bejak.id")
-	//login
-	client, err := Login()
+	raw, err := client.UpdateHost(context.Background(), cmd)
 	if err != nil {
-		fmt.Println(err)
+		return fmt.Errorf("update host: %w", err)
 	}
-	//update
-	resUpdate, err := client.UpdateHost(context.Background(), &hostFrame)
+	resp, err := epp.DecodeResponse(raw)
 	if err != nil {
-		fmt.Println(err)
+		return err
 	}
-	//response update
-	//print xml
-	fmt.Println(string(resUpdate))
-	response := frames.Response{}
-	if err := xml.Unmarshal(resUpdate, &response); err != nil {
-		fmt.Println(err)
-	}
-	fmt.Println("code is ", response.Result[0].Code)
-	fmt.Println("Message", response.Result[0].Message)
-
-	//close connection
-	client.Conn.Close()
+	fmt.Printf("Result: %d %s\n", resp.Code(), resp.Message())
+	return nil
 }

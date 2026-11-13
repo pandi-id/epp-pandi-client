@@ -4,7 +4,6 @@ import (
 	"context"
 	"encoding/xml"
 	"fmt"
-	"log"
 
 	"github.com/al0fayz/epp-pandi-client/epp"
 	"github.com/al0fayz/epp-pandi-client/frames"
@@ -16,7 +15,7 @@ import (
 // This is used when a domain is in the redemptionPeriod grace period after deletion.
 // After a successful request the domain enters pendingRestore; the registrar then
 // has five days to submit a restore report (step 2) via RestoreReportDomain.
-func RestoreDomain(client *epp.Client) {
+func RestoreDomain(client *epp.Client) error {
 	cmd := &frames.DomainRestoreType{}
 	cmd.SetDomain("example.id")
 	cmd.Extension = &frames.RgpUpdateType{
@@ -27,14 +26,15 @@ func RestoreDomain(client *epp.Client) {
 
 	raw, err := client.RestoreDomain(context.Background(), cmd)
 	if err != nil {
-		log.Fatalf("restore domain: %v", err)
+		return fmt.Errorf("restore domain: %w", err)
 	}
 
 	var resp frames.Response
 	if err := xml.Unmarshal(raw, &resp); err != nil {
-		log.Fatalf("unmarshal: %v", err)
+		return fmt.Errorf("unmarshal: %w", err)
 	}
 	fmt.Printf("Result: %d %s\n", resp.Result[0].Code, resp.Result[0].Message)
+	return nil
 }
 
 // RestoreReportDomain submits the RGP restore report (step 2 of 2).
@@ -42,7 +42,7 @@ func RestoreDomain(client *epp.Client) {
 //
 // Must be submitted within five days of the restore request. Requires pre/post WHOIS
 // snapshots, delete/restore timestamps, restoration reason, and at least one statement.
-func RestoreReportDomain(client *epp.Client) {
+func RestoreReportDomain(client *epp.Client) error {
 	cmd := &frames.DomainRestoreReportType{}
 	cmd.SetDomain("example.id")
 	cmd.Extension = &frames.RgpReportExtension{
@@ -70,12 +70,13 @@ func RestoreReportDomain(client *epp.Client) {
 
 	raw, err := client.RestoreReportDomain(context.Background(), cmd)
 	if err != nil {
-		log.Fatalf("restore report: %v", err)
+		return fmt.Errorf("restore report: %w", err)
 	}
 
 	var resp frames.Response
 	if err := xml.Unmarshal(raw, &resp); err != nil {
-		log.Fatalf("unmarshal: %v", err)
+		return fmt.Errorf("unmarshal: %w", err)
 	}
 	fmt.Printf("Result: %d %s\n", resp.Result[0].Code, resp.Result[0].Message)
+	return nil
 }

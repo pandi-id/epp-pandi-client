@@ -155,8 +155,9 @@ If implementing non-standard behavior or PANDI-specific extensions:
 // CreateDomain creates a new domain registration.
 // RFC 5731 Section 3.2.1: https://www.rfc-editor.org/rfc/rfc5731.html#section-3.2.1
 //
-// PANDI Extension: Supports additional contact type "billing" beyond RFC standard.
-// The billing contact is a PANDI-specific requirement for Indonesian domains.
+// PANDI Policy: a "billing" contact is REQUIRED for .id domains.
+// (The "billing" contact type itself is standard RFC 5731 contactAttrType;
+// only the requirement to supply one is PANDI policy.)
 func (c *Client) CreateDomain(ctx context.Context, domain *frames.DomainCreateType) ([]byte, error)
 ```
 

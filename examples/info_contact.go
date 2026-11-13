@@ -2,57 +2,44 @@ package examples
 
 import (
 	"context"
-	"encoding/xml"
 	"fmt"
 
+	"github.com/al0fayz/epp-pandi-client/epp"
 	"github.com/al0fayz/epp-pandi-client/frames"
 )
 
-func InfoContact() {
-	contactId := "example-123456"
-	contact := frames.ContactInfoType{}
-	contact.SetContact(contactId)
-	// contact.SetAuthInfo("password")
-	client, err := Login()
-	if err != nil {
-		fmt.Println(err)
-	}
-	//check contact
-	resInfo, err := client.InfoContact(context.Background(), &contact)
-	if err != nil {
-		fmt.Println(err)
-	}
-	//response check contact
-	//print xml
-	// fmt.Println(string(resInfo))
+// InfoContact retrieves a contact object.
+// RFC 5733 Section 3.1.2: https://www.rfc-editor.org/rfc/rfc5733.html#section-3.1.2
+//
+// authInfo is optional; without it the server only returns authInfo to the
+// sponsoring client.
+func InfoContact(client *epp.Client) error {
+	cmd := &frames.ContactInfoType{}
+	cmd.SetContact("contact-001")
 
-	response := frames.Response{
-		ResultData: &frames.ContactInfoDataType{},
+	raw, err := client.InfoContact(context.Background(), cmd)
+	if err != nil {
+		return fmt.Errorf("info contact: %w", err)
 	}
-	if err := xml.Unmarshal(resInfo, &response); err != nil {
-		fmt.Println(err)
-	}
-	//print
-	fmt.Println("code is", response.Result[0].Code)
-	fmt.Println("Message ", response.Result[0].Message)
-	//contact info data
-	infoData := response.ResultData.(*frames.ContactInfoDataType).InfoData
-	fmt.Println(infoData.Name)
-	fmt.Println(infoData.ROID) //contact id
-	fmt.Println(infoData.Email)
-	fmt.Println(infoData.ClientID)
-	fmt.Println(infoData.CreateID)
-	//status
-	fmt.Println(infoData.Status[0].ContactStatusType)
-	//authinfo
-	fmt.Println(infoData.AuthInfo.Password)
-	//phone and fax
-	fmt.Println(infoData.Fax.Value)
-	fmt.Println(infoData.Voice.Value)
-	//address
-	fmt.Println(infoData.PostalInfo[0].Address)
-	fmt.Println(infoData.PostalInfo[0].Name)
-	fmt.Println(infoData.PostalInfo[0].Organization)
 
-	client.Conn.Close() //close connection
+	resp, data, err := epp.Decode[frames.ContactInfoDataType](raw, nil)
+	if err != nil {
+		return err
+	}
+	d := data.InfoData
+	fmt.Printf("Result: %d %s\n", resp.Code(), resp.Message())
+	fmt.Printf("ID:      %s\nROID:    %s\nEmail:   %s\nSponsor: %s\n", d.Name, d.ROID, d.Email, d.ClientID)
+	if d.Voice != nil {
+		fmt.Printf("Voice:   %s\n", d.Voice.Value)
+	}
+	for _, p := range d.PostalInfo {
+		fmt.Printf("Postal[%s]: %s / %s, %s %s\n", p.Type, p.Name, p.Address.City, p.Address.PostalCode, p.Address.CountryCode)
+	}
+	for _, s := range d.Status {
+		fmt.Printf("Status:  %s\n", s.ContactStatusType)
+	}
+	if d.AuthInfo != nil {
+		fmt.Printf("AuthInfo: %s\n", d.AuthInfo.Password)
+	}
+	return nil
 }

@@ -4,7 +4,6 @@ import (
 	"context"
 	"encoding/xml"
 	"fmt"
-	"log"
 
 	"github.com/al0fayz/epp-pandi-client/epp"
 	"github.com/al0fayz/epp-pandi-client/frames"
@@ -13,17 +12,17 @@ import (
 // UpdateDomain demonstrates domain update: add/remove nameservers, contacts,
 // statuses, and change registrant or authInfo.
 // RFC 5731 Section 3.2.5: https://www.rfc-editor.org/rfc/rfc5731.html#section-3.2.5
-func UpdateDomain(client *epp.Client) {
+func UpdateDomain(client *epp.Client) error {
 	cmd := &frames.DomainUpdateType{}
 	cmd.SetDomain("example.id")
 
 	// Add nameservers and a new admin contact, and set clientHold status.
 	cmd.AddData(frames.DomainAddRemove{
-		NameServer: frames.NameServer{
+		NameServer: &frames.NameServer{
 			HostObject: []string{"ns3.example.id", "ns4.example.id"},
 		},
 		Contact: []frames.Contact{
-			{Name: "contact-adm-002", Type: "admin"},
+			{Name: "contact-adm-002", Type: frames.ContactTypeAdmin},
 		},
 		Status: []frames.DomainStatus{
 			{DomainStatusType: frames.DomainStatusClientHold},
@@ -32,11 +31,11 @@ func UpdateDomain(client *epp.Client) {
 
 	// Remove old nameservers and the previous admin contact.
 	cmd.RemoveData(frames.DomainAddRemove{
-		NameServer: frames.NameServer{
+		NameServer: &frames.NameServer{
 			HostObject: []string{"ns1.example.id", "ns2.example.id"},
 		},
 		Contact: []frames.Contact{
-			{Name: "contact-adm-001", Type: "admin"},
+			{Name: "contact-adm-001", Type: frames.ContactTypeAdmin},
 		},
 	})
 
@@ -48,48 +47,43 @@ func UpdateDomain(client *epp.Client) {
 
 	raw, err := client.UpdateDomain(context.Background(), cmd)
 	if err != nil {
-		log.Fatalf("update domain: %v", err)
+		return fmt.Errorf("update domain: %w", err)
 	}
 
 	var resp frames.Response
 	if err := xml.Unmarshal(raw, &resp); err != nil {
-		log.Fatalf("unmarshal: %v", err)
+		return fmt.Errorf("unmarshal: %w", err)
 	}
 	fmt.Printf("Result: %d %s\n", resp.Result[0].Code, resp.Result[0].Message)
+	return nil
 }
 
 // UpdateDomainDNSSEC updates the DNSSEC delegation signer records for a domain.
 // RFC 5910 Section 5.3: https://www.rfc-editor.org/rfc/rfc5910.html#section-5.3
-func UpdateDomainDNSSEC(client *epp.Client) {
+func UpdateDomainDNSSEC(client *epp.Client) error {
 	cmd := &frames.DomainUpdateType{}
 	cmd.SetDomain("secureddomain.id")
 
-	cmd.ChangeDnssec(frames.DNSSECExtensionUpdateType{
-		Update: frames.DNSSECExtensionUpdate{
-			// Remove all existing DS records before adding new ones.
-			Remove: frames.DNSSECRemove{
-				All: &frames.DNSSECRemoveAll{Value: true},
-			},
-			// Add updated DS records.
-			Add: frames.NewDNSSECDataSet(
-				frames.DNSSEC{
-					KeyTag:     12345,
-					Algorithm:  13,
-					DigestType: 2,
-					Digest:     "A1B2C3D4E5F6A1B2C3D4E5F6A1B2C3D4E5F6A1B2C3D4E5F6A1B2C3D4E5F6A1B2",
-				},
-			),
-		},
+	// Remove all existing DS records, then add the new one.
+	// Only the blocks you set are emitted; empty <rem/>/<add/>/<chg/> are never sent.
+	var ext frames.DNSSECExtensionUpdateType
+	ext.RemoveAll().AddDS(frames.DNSSEC{
+		KeyTag:     12345,
+		Algorithm:  13,
+		DigestType: 2,
+		Digest:     "A1B2C3D4E5F6A1B2C3D4E5F6A1B2C3D4E5F6A1B2C3D4E5F6A1B2C3D4E5F6A1B2",
 	})
+	cmd.ChangeDnssec(ext)
 
 	raw, err := client.UpdateDomain(context.Background(), cmd)
 	if err != nil {
-		log.Fatalf("update domain dnssec: %v", err)
+		return fmt.Errorf("update domain dnssec: %w", err)
 	}
 
 	var resp frames.Response
 	if err := xml.Unmarshal(raw, &resp); err != nil {
-		log.Fatalf("unmarshal: %v", err)
+		return fmt.Errorf("unmarshal: %w", err)
 	}
 	fmt.Printf("Result: %d %s\n", resp.Result[0].Code, resp.Result[0].Message)
+	return nil
 }

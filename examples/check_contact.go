@@ -2,47 +2,30 @@ package examples
 
 import (
 	"context"
-	"encoding/xml"
 	"fmt"
 
+	"github.com/al0fayz/epp-pandi-client/epp"
 	"github.com/al0fayz/epp-pandi-client/frames"
 )
 
-func CheckContact() {
-	contacts := []string{
-		"hello",
-		"ayam-goreng",
-	}
-	contact := frames.ContactCheckType{}
-	contact.SetMultiContact(contacts)
-	client, err := Login()
-	if err != nil {
-		fmt.Println(err)
-	}
-	//check contact
-	resCheck, err := client.CheckContact(context.Background(), &contact)
-	if err != nil {
-		fmt.Println(err)
-	}
-	//response check contact
-	//print xml
-	// fmt.Println(string(resCheck))
+// CheckContact checks whether contact IDs are available for creation.
+// RFC 5733 Section 3.1.1: https://www.rfc-editor.org/rfc/rfc5733.html#section-3.1.1
+func CheckContact(client *epp.Client) error {
+	cmd := &frames.ContactCheckType{}
+	cmd.SetMultiContact([]string{"contact-001", "contact-002"})
 
-	response := frames.Response{
-		ResultData: &frames.ContactCheckDataType{},
+	raw, err := client.CheckContact(context.Background(), cmd)
+	if err != nil {
+		return fmt.Errorf("check contact: %w", err)
 	}
-	if err := xml.Unmarshal(resCheck, &response); err != nil {
-		fmt.Println(err)
+
+	resp, data, err := epp.Decode[frames.ContactCheckDataType](raw, nil)
+	if err != nil {
+		return err
 	}
-	//print object response
-	// fmt.Println(response)
-	fmt.Println("code is ", response.Result[0].Code)
-	fmt.Println("Message", response.Result[0].Message)
-	//result contact check
-	contactData := response.ResultData.(*frames.ContactCheckDataType).CheckData.Name
-	for _, contact := range contactData {
-		fmt.Println("Contact Id", contact.Name.Value)
-		fmt.Println("Availlable", contact.Name.Available)
+	fmt.Printf("Result: %d %s\n", resp.Code(), resp.Message())
+	for _, cd := range data.CheckData.Name {
+		fmt.Printf("  %-20s available=%v %s\n", cd.Name.Value, cd.Name.Available, cd.Reason)
 	}
-	client.Conn.Close() //close connection
+	return nil
 }

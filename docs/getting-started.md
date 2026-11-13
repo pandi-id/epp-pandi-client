@@ -130,8 +130,8 @@ resp, err := client.CreateDomain(ctx, domainCreate)
 domainCreate := &frames.DomainCreateType{
     Create: frames.DomainCreate{
         Name: "example.id",
-        Period: frames.Period{Value: 1, Unit: "y"},
-        NameServer: frames.NameServer{
+        Period: &frames.Period{Value: 1, Unit: "y"},
+        NameServer: &frames.NameServer{
             HostObject: []string{"ns1.example.id", "ns2.example.id"},
         },
         Registrant: "CONTACT-001",

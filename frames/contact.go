@@ -1,9 +1,6 @@
 package frames
 
-/**
-created by ahmad ropai <akhmadrofai@gmail.com>
-see https://datatracker.ietf.org/doc/html/rfc5733 for more detail
-*/
+// Reference: https://datatracker.ietf.org/doc/html/rfc5733
 // ContactCheckType represents a contact check command.
 type ContactCheckType struct {
 	Check ContactCheck `xml:"urn:ietf:params:xml:ns:contact-1.0 command>check>check"`
@@ -25,8 +22,8 @@ type ContactInfoType struct {
 
 // ContactInfo represents a contact info command.
 type ContactInfo struct {
-	Name     string   `xml:"id"`
-	AuthInfo AuthInfo `xml:"authInfo,omitempty"`
+	Name     string    `xml:"id"`
+	AuthInfo *AuthInfo `xml:"authInfo,omitempty"`
 }
 
 // AuthInfo represents authentication information used when transferring domain.
@@ -39,7 +36,7 @@ func (c *ContactInfoType) SetContact(contactId string) {
 	c.Info.Name = contactId
 }
 func (c *ContactInfoType) SetAuthInfo(password string) {
-	c.Info.AuthInfo.Password = password
+	c.Info.AuthInfo = &AuthInfo{Password: password}
 }
 
 // ContactDeleteType represents a contact delete command.
@@ -66,6 +63,6 @@ type ContactTransferType struct {
 
 // ContactTransfer represents a contact transfer command.
 type ContactTransfer struct {
-	Name     string   `xml:"id"`
-	AuthInfo AuthInfo `xml:"authInfo,omitempty"`
+	Name     string    `xml:"id"`
+	AuthInfo *AuthInfo `xml:"authInfo,omitempty"`
 }

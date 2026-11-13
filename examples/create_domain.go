@@ -4,7 +4,6 @@ import (
 	"context"
 	"encoding/xml"
 	"fmt"
-	"log"
 
 	"github.com/al0fayz/epp-pandi-client/epp"
 	"github.com/al0fayz/epp-pandi-client/frames"
@@ -15,29 +14,29 @@ import (
 //
 // Required: name, registrant, admin/tech contacts, authInfo.
 // Optional: period (defaults to 1y), nameservers.
-func CreateDomain(client *epp.Client) {
+func CreateDomain(client *epp.Client) error {
 	cmd := &frames.DomainCreateType{}
 	cmd.SetDomain("newdomain.id")
 	cmd.SetPeriod(frames.Period{Value: 1, Unit: frames.PeriodUnitYear})
 	cmd.SetRegistrant("contact-reg-001")
-	cmd.AddContact(frames.Contact{Name: "contact-adm-001", Type: "admin"})
-	cmd.AddContact(frames.Contact{Name: "contact-tec-001", Type: "tech"})
-	cmd.AddContact(frames.Contact{Name: "contact-bil-001", Type: "billing"})
+	cmd.AddContact(frames.Contact{Name: "contact-adm-001", Type: frames.ContactTypeAdmin})
+	cmd.AddContact(frames.Contact{Name: "contact-tec-001", Type: frames.ContactTypeTech})
+	cmd.AddContact(frames.Contact{Name: "contact-bil-001", Type: frames.ContactTypeBilling})
 	cmd.SetAuthInfo("s3cur3P@ss")
 
 	// Add nameservers by host object reference
-	cmd.AddAddr("ns1.example.id")
-	cmd.AddAddr("ns2.example.id")
+	cmd.AddHostObj("ns1.example.id")
+	cmd.AddHostObj("ns2.example.id")
 
 	raw, err := client.CreateDomain(context.Background(), cmd)
 	if err != nil {
-		log.Fatalf("create domain: %v", err)
+		return fmt.Errorf("create domain: %w", err)
 	}
 
 	var resp frames.Response
 	resp.ResultData = &frames.DomainCreateDataType{}
 	if err := xml.Unmarshal(raw, &resp); err != nil {
-		log.Fatalf("unmarshal: %v", err)
+		return fmt.Errorf("unmarshal: %w", err)
 	}
 
 	fmt.Printf("Result: %d %s\n", resp.Result[0].Code, resp.Result[0].Message)
@@ -46,22 +45,23 @@ func CreateDomain(client *epp.Client) {
 	fmt.Printf("Domain:  %s\n", data.Name)
 	fmt.Printf("Created: %s\n", data.CreateDate.Format("2006-01-02"))
 	fmt.Printf("Expires: %s\n", data.ExpireDate.Format("2006-01-02"))
+	return nil
 }
 
 // CreateDomainWithDNSSEC registers a new domain with DNSSEC DS records.
 // RFC 5731 Section 3.2.1: https://www.rfc-editor.org/rfc/rfc5731.html#section-3.2.1
 // RFC 5910 Section 5.2:   https://www.rfc-editor.org/rfc/rfc5910.html#section-5.2
-func CreateDomainWithDNSSEC(client *epp.Client) {
+func CreateDomainWithDNSSEC(client *epp.Client) error {
 	cmd := &frames.DomainCreateType{}
 	cmd.SetDomain("secureddomain.id")
 	cmd.SetPeriod(frames.Period{Value: 1, Unit: frames.PeriodUnitYear})
 	cmd.SetRegistrant("contact-reg-001")
-	cmd.AddContact(frames.Contact{Name: "contact-adm-001", Type: "admin"})
-	cmd.AddContact(frames.Contact{Name: "contact-tec-001", Type: "tech"})
-	cmd.AddContact(frames.Contact{Name: "contact-bil-001", Type: "billing"})
+	cmd.AddContact(frames.Contact{Name: "contact-adm-001", Type: frames.ContactTypeAdmin})
+	cmd.AddContact(frames.Contact{Name: "contact-tec-001", Type: frames.ContactTypeTech})
+	cmd.AddContact(frames.Contact{Name: "contact-bil-001", Type: frames.ContactTypeBilling})
 	cmd.SetAuthInfo("s3cur3P@ss")
-	cmd.AddAddr("ns1.example.id")
-	cmd.AddAddr("ns2.example.id")
+	cmd.AddHostObj("ns1.example.id")
+	cmd.AddHostObj("ns2.example.id")
 
 	// DS records — use NewDNSSECDataSet to ensure mutual exclusivity with keyData.
 	// RFC 5910 Section 2.2: https://www.rfc-editor.org/rfc/rfc5910.html#section-2.2
@@ -77,13 +77,13 @@ func CreateDomainWithDNSSEC(client *epp.Client) {
 
 	raw, err := client.CreateDomain(context.Background(), cmd)
 	if err != nil {
-		log.Fatalf("create domain with dnssec: %v", err)
+		return fmt.Errorf("create domain with dnssec: %w", err)
 	}
 
 	var resp frames.Response
 	resp.ResultData = &frames.DomainCreateDataType{}
 	if err := xml.Unmarshal(raw, &resp); err != nil {
-		log.Fatalf("unmarshal: %v", err)
+		return fmt.Errorf("unmarshal: %w", err)
 	}
 
 	fmt.Printf("Result: %d %s\n", resp.Result[0].Code, resp.Result[0].Message)
@@ -91,23 +91,24 @@ func CreateDomainWithDNSSEC(client *epp.Client) {
 	fmt.Printf("Domain:  %s\n", data.Name)
 	fmt.Printf("Created: %s\n", data.CreateDate.Format("2006-01-02"))
 	fmt.Printf("Expires: %s\n", data.ExpireDate.Format("2006-01-02"))
+	return nil
 }
 
 // CreateDomainLaunchSunrise registers a domain during the Sunrise launch phase.
 // RFC 8334 Section 3.3: https://www.rfc-editor.org/rfc/rfc8334.html#section-3.3
 //
 // A base64-encoded Signed Mark Data (SMD) file from the TMCH is required.
-func CreateDomainLaunchSunrise(client *epp.Client) {
+func CreateDomainLaunchSunrise(client *epp.Client) error {
 	cmd := &frames.DomainCreateType{}
 	cmd.SetDomain("my-trademark.id")
 	cmd.SetPeriod(frames.Period{Value: 1, Unit: frames.PeriodUnitYear})
 	cmd.SetRegistrant("contact-reg-001")
-	cmd.AddContact(frames.Contact{Name: "contact-adm-001", Type: "admin"})
-	cmd.AddContact(frames.Contact{Name: "contact-tec-001", Type: "tech"})
-	cmd.AddContact(frames.Contact{Name: "contact-bil-001", Type: "billing"})
+	cmd.AddContact(frames.Contact{Name: "contact-adm-001", Type: frames.ContactTypeAdmin})
+	cmd.AddContact(frames.Contact{Name: "contact-tec-001", Type: frames.ContactTypeTech})
+	cmd.AddContact(frames.Contact{Name: "contact-bil-001", Type: frames.ContactTypeBilling})
 	cmd.SetAuthInfo("s3cur3P@ss")
-	cmd.AddAddr("ns1.example.id")
-	cmd.AddAddr("ns2.example.id")
+	cmd.AddHostObj("ns1.example.id")
+	cmd.AddHostObj("ns2.example.id")
 
 	// Obtain the SMD file from https://smd.trademark-clearinghouse.com
 	const smdBase64 = "MIIEuTCCA6GgAwIBAgIBBjANBgkqhkiG9w0BAQsFADBvMQswCQYDVQQ..." // truncated
@@ -120,13 +121,13 @@ func CreateDomainLaunchSunrise(client *epp.Client) {
 
 	raw, err := client.CreateDomain(context.Background(), cmd)
 	if err != nil {
-		log.Fatalf("create domain sunrise: %v", err)
+		return fmt.Errorf("create domain sunrise: %w", err)
 	}
 
 	var resp frames.Response
 	resp.ResultData = &frames.DomainCreateDataType{}
 	if err := xml.Unmarshal(raw, &resp); err != nil {
-		log.Fatalf("unmarshal: %v", err)
+		return fmt.Errorf("unmarshal: %w", err)
 	}
 
 	fmt.Printf("Result: %d %s\n", resp.Result[0].Code, resp.Result[0].Message)
@@ -134,6 +135,7 @@ func CreateDomainLaunchSunrise(client *epp.Client) {
 	fmt.Printf("Domain:  %s\n", data.Name)
 	fmt.Printf("Created: %s\n", data.CreateDate.Format("2006-01-02"))
 	fmt.Printf("Expires: %s\n", data.ExpireDate.Format("2006-01-02"))
+	return nil
 }
 
 // CreateDomainLaunchClaims registers a domain during the Claims launch phase.
@@ -141,14 +143,14 @@ func CreateDomainLaunchSunrise(client *epp.Client) {
 //
 // The noticeID and timestamp are obtained from the TMCH claims check response.
 // The registrar must present the claims notice to the registrant and record acceptance.
-func CreateDomainLaunchClaims(client *epp.Client) {
+func CreateDomainLaunchClaims(client *epp.Client) error {
 	cmd := &frames.DomainCreateType{}
 	cmd.SetDomain("claimed-name.id")
 	cmd.SetPeriod(frames.Period{Value: 1, Unit: frames.PeriodUnitYear})
 	cmd.SetRegistrant("contact-reg-001")
-	cmd.AddContact(frames.Contact{Name: "contact-adm-001", Type: "admin"})
-	cmd.AddContact(frames.Contact{Name: "contact-tec-001", Type: "tech"})
-	cmd.AddContact(frames.Contact{Name: "contact-bil-001", Type: "billing"})
+	cmd.AddContact(frames.Contact{Name: "contact-adm-001", Type: frames.ContactTypeAdmin})
+	cmd.AddContact(frames.Contact{Name: "contact-tec-001", Type: frames.ContactTypeTech})
+	cmd.AddContact(frames.Contact{Name: "contact-bil-001", Type: frames.ContactTypeBilling})
 	cmd.SetAuthInfo("s3cur3P@ss")
 
 	cmd.SetExtension(frames.LaunchExtensionCreateClaimsType{
@@ -166,13 +168,13 @@ func CreateDomainLaunchClaims(client *epp.Client) {
 
 	raw, err := client.CreateDomain(context.Background(), cmd)
 	if err != nil {
-		log.Fatalf("create domain claims: %v", err)
+		return fmt.Errorf("create domain claims: %w", err)
 	}
 
 	var resp frames.Response
 	resp.ResultData = &frames.DomainCreateDataType{}
 	if err := xml.Unmarshal(raw, &resp); err != nil {
-		log.Fatalf("unmarshal: %v", err)
+		return fmt.Errorf("unmarshal: %w", err)
 	}
 
 	fmt.Printf("Result: %d %s\n", resp.Result[0].Code, resp.Result[0].Message)
@@ -180,4 +182,5 @@ func CreateDomainLaunchClaims(client *epp.Client) {
 	fmt.Printf("Domain:  %s\n", data.Name)
 	fmt.Printf("Created: %s\n", data.CreateDate.Format("2006-01-02"))
 	fmt.Printf("Expires: %s\n", data.ExpireDate.Format("2006-01-02"))
+	return nil
 }

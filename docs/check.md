@@ -119,7 +119,7 @@ Both `md5` values must match. A mismatch means the key and certificate are from 
 
 ## 5. Check TLS Version
 
-This library enforces **TLS 1.3 minimum** (see `epp/conn.go`). Verify the server supports it:
+This library enforces **TLS 1.2 minimum** by default (see `epp/conn.go`); TLS 1.3 is negotiated when both sides support it. Verify what the server offers:
 
 ```bash
 # Test TLS 1.3 explicitly
@@ -127,7 +127,7 @@ openssl s_client -connect localhost:700 -tls1_3 \
   -cert ssl-certs/localhost.crt \
   -key ssl-certs/localhost.key
 
-# Test TLS 1.2 (will fail if server or client requires 1.3+)
+# Test TLS 1.2 (the minimum this client accepts)
 openssl s_client -connect localhost:700 -tls1_2 \
   -cert ssl-certs/localhost.crt \
   -key ssl-certs/localhost.key

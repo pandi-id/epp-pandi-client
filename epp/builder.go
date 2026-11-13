@@ -38,7 +38,7 @@ func (b *DomainCreateBuilder) WithRegistrant(registrant string) *DomainCreateBui
 	return b
 }
 
-func (b *DomainCreateBuilder) WithContact(contactType, contactID string) *DomainCreateBuilder {
+func (b *DomainCreateBuilder) WithContact(contactType frames.ContactType, contactID string) *DomainCreateBuilder {
 	b.contacts = append(b.contacts, frames.Contact{
 		Type: contactType,
 		Name: contactID,
@@ -55,7 +55,7 @@ func (b *DomainCreateBuilder) Build() *frames.DomainCreateType {
 	create := &frames.DomainCreateType{
 		Create: frames.DomainCreate{
 			Name: b.domain,
-			Period: frames.Period{
+			Period: &frames.Period{
 				Unit:  b.periodUnit,
 				Value: b.period,
 			},
@@ -65,7 +65,7 @@ func (b *DomainCreateBuilder) Build() *frames.DomainCreateType {
 	}
 
 	if len(b.nameservers) > 0 {
-		create.Create.NameServer = frames.NameServer{
+		create.Create.NameServer = &frames.NameServer{
 			HostObject: b.nameservers,
 		}
 	}

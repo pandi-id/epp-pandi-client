@@ -7,9 +7,11 @@ import (
 	"errors"
 	"fmt"
 	"math"
+	"math/rand"
 	"net"
 	"regexp"
 	"strings"
+	"sync"
 	"time"
 
 	"github.com/al0fayz/epp-pandi-client/frames"
@@ -21,6 +23,9 @@ var (
 	passwordRegex = regexp.MustCompile(`<pw>.*?</pw>`)
 	newPwRegex    = regexp.MustCompile(`<newPW>.*?</newPW>`)
 )
+
+// ErrNotConnected is returned by Send when the client has no open connection.
+var ErrNotConnected = errors.New("epp: not connected")
 
 func redactCredentials(data string) string {
 	data = passwordRegex.ReplaceAllString(data, "<pw>***REDACTED***</pw>")
@@ -109,7 +114,45 @@ func getTLSVersionString(version uint16) string {
 	}
 }
 
-// Client represents an EPP client connection with TLS configuration, retry logic, and rate limiting.
+// Timeouts groups the network deadlines used by a Client.
+// Zero values fall back to the defaults set in NewClient.
+type Timeouts struct {
+	Dial     time.Duration // TLS dial + handshake
+	Greeting time.Duration // waiting for the server <greeting> after connect
+	Read     time.Duration // waiting for a command response (when ctx has no deadline)
+	Write    time.Duration // writing one command frame
+}
+
+// DefaultTimeouts are applied by NewClient.
+var DefaultTimeouts = Timeouts{
+	Dial:     10 * time.Second,
+	Greeting: 30 * time.Second,
+	Read:     30 * time.Second,
+	Write:    10 * time.Second,
+}
+
+// DefaultObjectURIs are the object mappings requested at login when
+// WithLoginServices is not used (RFC 5731, 5733, 5732).
+var DefaultObjectURIs = []string{
+	frames.NameSpaceDomain,
+	frames.NameSpaceContact,
+	frames.NameSpaceHost,
+}
+
+// DefaultExtensionURIs are the extensions requested at login when
+// WithLoginServices is not used (RFC 5910, RFC 3915, RFC 8334).
+var DefaultExtensionURIs = []string{
+	frames.NameSpaceDNSSEC11,
+	frames.NameSpaceRGP10,
+	frames.NameSpaceLaunch10,
+}
+
+// Client represents one EPP session: a TLS connection plus the login state on it.
+// RFC 5734 Section 2: https://www.rfc-editor.org/rfc/rfc5734.html#section-2
+//
+// A Client serializes Send calls with a mutex because EPP allows only one
+// command in flight per session (RFC 5734 Section 4). For parallel commands
+// use several Clients, e.g. via SessionPool.
 type Client struct {
 	Conn               net.Conn
 	TLSConfig          *tls.Config
@@ -121,6 +164,15 @@ type Client struct {
 	Logger             *zap.Logger
 	LoginVersion       string
 	LoginLanguage      string
+	Timeouts           Timeouts
+
+	// ObjectURIs / ExtensionURIs override the services requested at login.
+	// When nil, the defaults are used and filtered against the server greeting.
+	ObjectURIs    []string
+	ExtensionURIs []string
+
+	mu       sync.Mutex // serializes Send and guards Conn/greeting
+	greeting *frames.Greeting
 }
 
 func isRetryableError(err error) bool {
@@ -134,6 +186,7 @@ func isRetryableError(err error) bool {
 	return false
 }
 
+// calculateBackoff returns baseDelay * 2^attempt, capped at 30s.
 func calculateBackoff(attempt int, baseDelay time.Duration) time.Duration {
 	backoff := float64(baseDelay) * math.Pow(2, float64(attempt))
 	maxBackoff := float64(30 * time.Second)
@@ -143,194 +196,248 @@ func calculateBackoff(attempt int, baseDelay time.Duration) time.Duration {
 	return time.Duration(backoff)
 }
 
-// Close closes the EPP connection and releases associated resources.
-func (c *Client) Close() error {
-	if c.Conn != nil {
-		return c.Conn.Close()
+// jitter adds up to ±25% randomness so many clients reconnecting at once do
+// not retry in lockstep.
+func jitter(d time.Duration) time.Duration {
+	if d <= 0 {
+		return d
 	}
-	return nil
+	delta := float64(d) * 0.25
+	return d + time.Duration((rand.Float64()*2-1)*delta)
 }
 
-// IsConnected returns true if the client has an active network connection.
+// Close closes the EPP connection and releases associated resources.
+// It does not send <logout>; call Logout first for a clean session end
+// (RFC 5730 Section 2.9.1.2).
+func (c *Client) Close() error {
+	c.mu.Lock()
+	defer c.mu.Unlock()
+	return c.closeLocked()
+}
+
+func (c *Client) closeLocked() error {
+	if c.Conn == nil {
+		return nil
+	}
+	err := c.Conn.Close()
+	c.Conn = nil
+	c.greeting = nil
+	return err
+}
+
+// IsConnected returns true while the client holds an open network connection.
 func (c *Client) IsConnected() bool {
+	c.mu.Lock()
+	defer c.mu.Unlock()
 	return c.Conn != nil
 }
 
-// Connect establishes a TLS connection to the EPP server and reads the greeting message.
+// Greeting returns the parsed <greeting> received at connect time (or from the
+// last Hello), or nil when not connected.
+// RFC 5730 Section 2.4: https://www.rfc-editor.org/rfc/rfc5730.html#section-2.4
+func (c *Client) Greeting() *frames.Greeting {
+	c.mu.Lock()
+	defer c.mu.Unlock()
+	return c.greeting
+}
+
+func (c *Client) timeouts() Timeouts {
+	t := c.Timeouts
+	if t.Dial <= 0 {
+		t.Dial = DefaultTimeouts.Dial
+	}
+	if t.Greeting <= 0 {
+		t.Greeting = DefaultTimeouts.Greeting
+	}
+	if t.Read <= 0 {
+		t.Read = DefaultTimeouts.Read
+	}
+	if t.Write <= 0 {
+		t.Write = DefaultTimeouts.Write
+	}
+	return t
+}
+
+// Connect establishes a TLS connection to the EPP server and reads the greeting.
+// It is ConnectContext with a background context.
 // RFC 5734 Section 2: https://www.rfc-editor.org/rfc/rfc5734.html#section-2
-func (client *Client) Connect(addr string) ([]byte, error) {
+func (c *Client) Connect(addr string) ([]byte, error) {
+	return c.ConnectContext(context.Background(), addr)
+}
+
+// ConnectContext establishes a TLS connection to the EPP server, reads and
+// parses the server <greeting>, and returns the raw greeting bytes.
+// RFC 5734 Section 2: https://www.rfc-editor.org/rfc/rfc5734.html#section-2
+// RFC 5730 Section 2.4: https://www.rfc-editor.org/rfc/rfc5730.html#section-2.4
+//
+// Requirements:
+//   - TLSConfig.Certificates must hold the client certificate (mutual TLS,
+//     RFC 5734 Section 9). Use WithStaticCertificate or WithTLSConfig.
+//   - TLS 1.2 is the minimum version unless TLSConfig.MinVersion is set higher.
+func (c *Client) ConnectContext(ctx context.Context, addr string) ([]byte, error) {
 	if addr == "" {
 		return nil, fmt.Errorf("addr cannot be empty")
 	}
-
 	host, _, err := net.SplitHostPort(addr)
 	if err != nil {
 		return nil, fmt.Errorf("addr must be host:port: %w", err)
 	}
-
 	if host == "" {
 		return nil, fmt.Errorf("host cannot be empty")
 	}
 
-	if client.TLSConfig == nil {
-		client.TLSConfig = &tls.Config{}
+	c.mu.Lock()
+	defer c.mu.Unlock()
+
+	if c.Conn != nil {
+		return nil, fmt.Errorf("already connected; call Close first")
 	}
 
-	if len(client.TLSConfig.Certificates) == 0 {
-		return nil, fmt.Errorf("client TLS certificate not set in TLSConfig.Certificates")
+	if c.TLSConfig == nil {
+		c.TLSConfig = &tls.Config{}
+	}
+	if len(c.TLSConfig.Certificates) == 0 && c.TLSConfig.GetClientCertificate == nil {
+		return nil, fmt.Errorf("client TLS certificate not set (use WithStaticCertificate, WithCertificateLoader or WithTLSConfig)")
 	}
 
-	client.TLSConfig.ServerName = host
-	client.TLSConfig.MinVersion = tls.VersionTLS13
-	client.TLSConfig.InsecureSkipVerify = client.InsecureSkipVerify
-
-	if client.InsecureSkipVerify {
-		client.Logger.Warn("TLS certificate verification is DISABLED — do not use in production",
+	tlsCfg := c.TLSConfig.Clone()
+	if tlsCfg.ServerName == "" {
+		tlsCfg.ServerName = host
+	}
+	if tlsCfg.MinVersion == 0 {
+		// RFC 5734 Section 9 / ICANN registry requirements: TLS 1.2 or newer.
+		tlsCfg.MinVersion = tls.VersionTLS12
+	}
+	tlsCfg.InsecureSkipVerify = c.InsecureSkipVerify
+	if c.InsecureSkipVerify {
+		c.Logger.Warn("TLS certificate verification is DISABLED — do not use in production",
 			zap.String("addr", addr))
 	}
 
-	ctx, cancel := context.WithTimeout(context.Background(), 10*time.Second)
+	to := c.timeouts()
+	dialCtx, cancel := context.WithTimeout(ctx, to.Dial)
 	defer cancel()
 
-	d := tls.Dialer{Config: client.TLSConfig}
-	conn, err := d.DialContext(ctx, "tcp", addr)
+	d := tls.Dialer{Config: tlsCfg}
+	conn, err := d.DialContext(dialCtx, "tcp", addr)
 	if err != nil {
-		client.Logger.Error("TLS dial failed", zap.String("addr", addr), zap.Error(err))
+		c.Logger.Error("TLS dial failed", zap.String("addr", addr), zap.Error(err))
 		return nil, fmt.Errorf("tls dial failed: %w", err)
 	}
 
-	client.Logger.Debug("TLS connection established", zap.String("addr", addr))
-
 	if tlsConn, ok := conn.(*tls.Conn); ok {
-		if err := tlsConn.HandshakeContext(ctx); err != nil {
-			conn.Close()
-			return nil, fmt.Errorf("handshake failed: %w", err)
-		}
-
 		st := tlsConn.ConnectionState()
-		client.Logger.Debug("TLS handshake completed",
+		c.Logger.Debug("TLS handshake completed",
 			zap.String("version", getTLSVersionString(st.Version)),
 			zap.String("cipherSuite", tls.CipherSuiteName(st.CipherSuite)),
 			zap.Int("serverCerts", len(st.PeerCertificates)),
-			zap.Int("clientCerts", len(client.TLSConfig.Certificates)),
 			zap.Bool("handshakeComplete", st.HandshakeComplete),
 		)
 	}
 
-	err = conn.SetReadDeadline(time.Now().Add(30 * time.Second))
+	greeting, err := c.readWithDeadline(ctx, conn, to.Greeting)
 	if err != nil {
 		conn.Close()
-		return nil, fmt.Errorf("failed to set read deadline: %w", err)
+		return nil, fmt.Errorf("read greeting failed: %w", err)
+	}
+	c.Logger.Sugar().Debugf("EPP greeting:\n%s", prettyXML(string(greeting)))
+
+	parsed, err := frames.ParseGreeting(greeting)
+	if err != nil {
+		conn.Close()
+		return nil, fmt.Errorf("parse greeting failed: %w", err)
 	}
 
-	client.Logger.Debug("Reading EPP greeting")
+	c.Conn = conn
+	c.greeting = parsed
+	c.Logger.Info("Connected to EPP server",
+		zap.String("addr", addr),
+		zap.String("svID", parsed.ServerID),
+		zap.Strings("objURI", parsed.ServiceMenu.ObjectURIs),
+		zap.Strings("extURI", parsed.ServiceMenu.ExtensionURIs),
+	)
+	return greeting, nil
+}
+
+// readWithDeadline reads one EPP frame, honouring both ctx and a fallback timeout.
+func (c *Client) readWithDeadline(ctx context.Context, conn net.Conn, fallback time.Duration) ([]byte, error) {
+	deadline := time.Now().Add(fallback)
+	if d, ok := ctx.Deadline(); ok && d.Before(deadline) {
+		deadline = d
+	}
+	_ = conn.SetReadDeadline(deadline)
 
 	type result struct {
-		data []byte
-		err  error
+		msg []byte
+		err error
 	}
-
 	ch := make(chan result, 1)
 	go func() {
-		greeting, err := client.readEPPMessage(conn)
-		ch <- result{data: greeting, err: err}
+		msg, err := c.readEPPMessage(conn)
+		ch <- result{msg, err}
 	}()
 
 	select {
+	case <-ctx.Done():
+		_ = conn.Close() // unblock the reader
+		return nil, ctx.Err()
 	case res := <-ch:
-		if res.err != nil {
-			conn.Close()
-			return nil, fmt.Errorf("read greeting failed: %w", res.err)
-		}
-		client.Logger.Debug("EPP greeting received", zap.Int("bytes", len(res.data)))
-		client.Conn = conn
-		client.Logger.Info("Connected to EPP server", zap.String("addr", addr))
-		return res.data, nil
-
-	case <-time.After(30 * time.Second):
-		conn.Close()
-		return nil, fmt.Errorf("timeout reading EPP greeting")
+		return res.msg, res.err
 	}
 }
 
-// Send transmits an EPP command and waits for the response.
-// Enforces rate limiting if configured. Respects context deadlines and cancellation.
+// Send transmits one EPP frame and waits for the response.
+// RFC 5734 Section 4: https://www.rfc-editor.org/rfc/rfc5734.html#section-4
+//
+// Calls are serialized per Client. Rate limiting (if configured) is applied
+// before the frame is written. On any transport error, or when ctx is
+// cancelled, the connection is closed and the client must reconnect.
 func (c *Client) Send(ctx context.Context, data []byte) ([]byte, error) {
-	if c.Conn == nil {
-		return nil, fmt.Errorf("connection is nil")
-	}
 	if len(data) == 0 {
 		return nil, fmt.Errorf("data cannot be empty")
 	}
-
 	if c.RateLimiter != nil {
 		if err := c.RateLimiter.Wait(ctx); err != nil {
 			return nil, fmt.Errorf("rate limit wait failed: %w", err)
 		}
 	}
 
-	select {
-	case <-ctx.Done():
-		return nil, ctx.Err()
-	default:
+	c.mu.Lock()
+	defer c.mu.Unlock()
+
+	if c.Conn == nil {
+		return nil, ErrNotConnected
+	}
+	if err := ctx.Err(); err != nil {
+		return nil, err
 	}
 
-	errCh := make(chan error, 1)
-	go func() {
-		errCh <- WriteMessage(c.Conn, data)
-	}()
-
-	select {
-	case <-ctx.Done():
-		_ = c.Conn.Close()
-		return nil, ctx.Err()
-	case err := <-errCh:
-		if err != nil {
-			_ = c.Conn.Close()
-			return nil, fmt.Errorf("write message failed: %w", err)
-		}
-	}
-
+	to := c.timeouts()
 	c.Logger.Sugar().Debugf("EPP request:\n%s", prettyXML(redactCredentials(string(data))))
 
-	if deadline, ok := ctx.Deadline(); ok {
-		_ = c.Conn.SetReadDeadline(deadline)
-	} else {
-		_ = c.Conn.SetReadDeadline(time.Now().Add(10 * time.Second))
+	if err := writeMessage(c.Conn, data, to.Write); err != nil {
+		_ = c.closeLocked()
+		return nil, fmt.Errorf("write message failed: %w", err)
 	}
 
-	type result struct {
-		msg []byte
-		err error
+	msg, err := c.readWithDeadline(ctx, c.Conn, to.Read)
+	if err != nil {
+		_ = c.closeLocked()
+		return nil, fmt.Errorf("read message failed: %w", err)
 	}
-	resultCh := make(chan result, 1)
-	go func() {
-		msg, err := c.readEPPMessage(c.Conn)
-		resultCh <- result{msg: msg, err: err}
-	}()
-
-	select {
-	case <-ctx.Done():
-		_ = c.Conn.Close()
-		return nil, ctx.Err()
-	case res := <-resultCh:
-		if res.err != nil {
-			_ = c.Conn.Close()
-			return nil, fmt.Errorf("read message failed: %w", res.err)
-		}
-		c.Logger.Sugar().Debugf("EPP response:\n%s", prettyXML(string(res.msg)))
-		return res.msg, nil
-	}
+	c.Logger.Sugar().Debugf("EPP response:\n%s", prettyXML(string(msg)))
+	return msg, nil
 }
 
-// SendWithRetry attempts to send an EPP command with exponential backoff retry logic.
-// Only retries on temporary network errors. Non-retryable errors return immediately.
+// SendWithRetry sends with exponential backoff (plus jitter) on temporary
+// network errors. Non-retryable errors are returned immediately. Because Send
+// closes the connection on failure, a retry only succeeds if the caller's
+// connection is still open; for session-level recovery use SessionPool.
 func (c *Client) SendWithRetry(ctx context.Context, data []byte) ([]byte, error) {
 	maxRetries := c.MaxRetries
 	if maxRetries <= 0 {
 		maxRetries = 3
 	}
-
 	baseDelay := c.RetryDelay
 	if baseDelay <= 0 {
 		baseDelay = 1 * time.Second
@@ -339,13 +446,12 @@ func (c *Client) SendWithRetry(ctx context.Context, data []byte) ([]byte, error)
 	var lastErr error
 	for attempt := 0; attempt <= maxRetries; attempt++ {
 		if attempt > 0 {
-			backoff := calculateBackoff(attempt-1, baseDelay)
+			backoff := jitter(calculateBackoff(attempt-1, baseDelay))
 			c.Logger.Info("Retrying EPP command",
 				zap.Int("attempt", attempt),
 				zap.Int("maxRetries", maxRetries),
 				zap.Duration("backoff", backoff),
 			)
-
 			select {
 			case <-ctx.Done():
 				return nil, ctx.Err()
@@ -357,23 +463,80 @@ func (c *Client) SendWithRetry(ctx context.Context, data []byte) ([]byte, error)
 		if err == nil {
 			return resp, nil
 		}
-
 		lastErr = err
 		if !isRetryableError(err) {
 			return nil, fmt.Errorf("non-retryable error: %w", err)
 		}
-
-		if attempt == maxRetries {
-			return nil, fmt.Errorf("max retries (%d) exceeded: %w", maxRetries, lastErr)
-		}
 	}
-
-	return nil, fmt.Errorf("unexpected retry loop exit: %w", lastErr)
+	return nil, fmt.Errorf("max retries (%d) exceeded: %w", maxRetries, lastErr)
 }
 
-// Login authenticates to the EPP server with the specified credentials.
+// loginServices returns the objURI/extURI lists to request. Explicit lists are
+// sent verbatim; the defaults are filtered against the server greeting so the
+// client never requests a service the server did not advertise.
 // RFC 5730 Section 2.9.1.1: https://www.rfc-editor.org/rfc/rfc5730.html#section-2.9.1.1
+func (c *Client) loginServices() (objURIs, extURIs []string) {
+	objURIs, extURIs = c.ObjectURIs, c.ExtensionURIs
+	explicitObj, explicitExt := objURIs != nil, extURIs != nil
+	if !explicitObj {
+		objURIs = DefaultObjectURIs
+	}
+	if !explicitExt {
+		extURIs = DefaultExtensionURIs
+	}
+	g := c.greeting
+	if g == nil {
+		return objURIs, extURIs
+	}
+	if !explicitObj && len(g.ServiceMenu.ObjectURIs) > 0 {
+		objURIs = intersect(objURIs, g.ServiceMenu.ObjectURIs, c.Logger, "objURI")
+	}
+	if !explicitExt && len(g.ServiceMenu.ExtensionURIs) > 0 {
+		extURIs = intersect(extURIs, g.ServiceMenu.ExtensionURIs, c.Logger, "extURI")
+	}
+	return objURIs, extURIs
+}
+
+func intersect(want, offered []string, logger *zap.Logger, kind string) []string {
+	var out []string
+	for _, w := range want {
+		found := false
+		for _, o := range offered {
+			if o == w {
+				found = true
+				break
+			}
+		}
+		if found {
+			out = append(out, w)
+		} else {
+			logger.Debug("Server does not advertise service; omitting from login",
+				zap.String("kind", kind), zap.String("uri", w))
+		}
+	}
+	return out
+}
+
+// Login authenticates the session.
+// RFC 5730 Section 2.9.1.1: https://www.rfc-editor.org/rfc/rfc5730.html#section-2.9.1.1
+//
+// The <svcs> block is derived from DefaultObjectURIs/DefaultExtensionURIs
+// filtered by the server greeting, or from WithLoginServices when set.
 func (c *Client) Login(ctx context.Context, username, password string) ([]byte, error) {
+	return c.login(ctx, username, password, "")
+}
+
+// LoginWithNewPassword authenticates and changes the password in the same
+// command (<newPW>).
+// RFC 5730 Section 2.9.1.1: https://www.rfc-editor.org/rfc/rfc5730.html#section-2.9.1.1
+func (c *Client) LoginWithNewPassword(ctx context.Context, username, password, newPassword string) ([]byte, error) {
+	if newPassword == "" {
+		return nil, fmt.Errorf("new password cannot be empty")
+	}
+	return c.login(ctx, username, password, newPassword)
+}
+
+func (c *Client) login(ctx context.Context, username, password, newPassword string) ([]byte, error) {
 	if username == "" {
 		return nil, fmt.Errorf("username cannot be empty")
 	}
@@ -390,65 +553,52 @@ func (c *Client) Login(ctx context.Context, username, password string) ([]byte, 
 		language = "en"
 	}
 
+	c.mu.Lock()
+	objURIs, extURIs := c.loginServices()
+	c.mu.Unlock()
+
 	login := frames.Login{
-		ClientID: username,
-		Password: password,
+		ClientID:    username,
+		Password:    password,
+		NewPassword: newPassword,
 		Options: frames.LoginOptions{
 			Version:  version,
 			Language: language,
 		},
 		Services: frames.LoginServices{
-			ObjectURI: []string{
-				"urn:ietf:params:xml:ns:domain-1.0",
-				"urn:ietf:params:xml:ns:contact-1.0",
-				"urn:ietf:params:xml:ns:host-1.0",
-			},
+			ObjectURI: objURIs,
 			ServiceExtension: frames.LoginServiceExtension{
-				ExtensionURI: []string{
-					"urn:ietf:params:xml:ns:secDNS-1.1",
-					"urn:ietf:params:xml:ns:rgp-1.0",
-					"urn:ietf:params:xml:ns:launch-1.0",
-				},
+				ExtensionURI: extURIs,
 			},
 		},
 	}
-
-	txnID := ""
-	if c.TxnIDGenerator != nil {
-		txnID = c.TxnIDGenerator.Generate()
-	}
-
-	encoded, err := EncodeWithTxnID(login, ClientXMLAttributes(), txnID)
-	if err != nil {
-		return nil, err
-	}
-	return c.Send(ctx, encoded)
+	return c.sendCommand(ctx, login, "login")
 }
 
-// Logout terminates the EPP session gracefully by sending a logout command.
+// Logout ends the session. The server closes the connection after replying
+// with result 1500, so the caller should Close afterwards.
 // RFC 5730 Section 2.9.1.2: https://www.rfc-editor.org/rfc/rfc5730.html#section-2.9.1.2
 func (c *Client) Logout(ctx context.Context) ([]byte, error) {
-	logout := frames.Logout{}
+	return c.sendCommand(ctx, frames.Logout{}, "logout")
+}
 
-	txnID := ""
-	if c.TxnIDGenerator != nil {
-		txnID = c.TxnIDGenerator.Generate()
-	}
-
-	encoded, err := EncodeWithTxnID(logout, ClientXMLAttributes(), txnID)
+// Hello asks the server to resend its greeting and refreshes Greeting().
+// RFC 5730 Section 2.3: https://www.rfc-editor.org/rfc/rfc5730.html#section-2.3
+func (c *Client) Hello(ctx context.Context) ([]byte, error) {
+	encoded, err := Encode(frames.Hello{}, ClientXMLAttributes())
 	if err != nil {
 		return nil, err
 	}
-	return c.Send(ctx, encoded)
-}
-
-// Hello sends an EPP hello command to request the server greeting.
-func (c *Client) Hello(ctx context.Context) ([]byte, error) {
-	helloXML := []byte(`<?xml version="1.0" encoding="UTF-8"?>
-<epp xmlns="urn:ietf:params:xml:ns:epp-1.0">
-  <hello/>
-</epp>`)
-	return c.Send(ctx, helloXML)
+	raw, err := c.Send(ctx, encoded)
+	if err != nil {
+		return nil, err
+	}
+	if g, perr := frames.ParseGreeting(raw); perr == nil && g.ServerID != "" {
+		c.mu.Lock()
+		c.greeting = g
+		c.mu.Unlock()
+	}
+	return raw, nil
 }
 
 var _ FullEPPClient = (*Client)(nil)

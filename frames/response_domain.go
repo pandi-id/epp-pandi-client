@@ -5,10 +5,16 @@ import "time"
 /**
 response check domain
 */
-// DomainChekDataType implements extension for chekData from domain-1.0.
-type DomainChekDataType struct {
+// DomainCheckDataType represents the <domain:chkData> response element.
+// RFC 5731 Section 3.1.1: https://www.rfc-editor.org/rfc/rfc5731.html#section-3.1.1
+type DomainCheckDataType struct {
 	CheckData DomainCheckData `xml:"urn:ietf:params:xml:ns:domain-1.0 chkData"`
 }
+
+// DomainChekDataType is the misspelled original name.
+//
+// Deprecated: use DomainCheckDataType.
+type DomainChekDataType = DomainCheckDataType
 
 // DomainCheckData represents the response data for a domain check command.
 type DomainCheckData struct {

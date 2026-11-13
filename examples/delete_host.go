@@ -2,31 +2,26 @@ package examples
 
 import (
 	"context"
-	"encoding/xml"
 	"fmt"
 
+	"github.com/al0fayz/epp-pandi-client/epp"
 	"github.com/al0fayz/epp-pandi-client/frames"
 )
 
-func DeleteHost() {
-	hostFrame := frames.HostDeleteType{}
-	hostFrame.SetHost("ns3.bejak.id")
-	client, err := Login()
-	if err != nil {
-		fmt.Println(err)
-	}
-	resDelete, err := client.DeleteHost(context.Background(), &hostFrame)
-	if err != nil {
-		fmt.Println(err)
-	}
-	//print xml
-	fmt.Println(string(resDelete))
-	response := frames.Response{}
-	if err := xml.Unmarshal(resDelete, &response); err != nil {
-		fmt.Println(err)
-	}
-	fmt.Println("Code is ", response.Result[0].Code)
-	fmt.Println("Message", response.Result[0].Message)
+// DeleteHost removes a host object. Fails with 2305 while any domain delegates to it.
+// RFC 5732 Section 3.2.2: https://www.rfc-editor.org/rfc/rfc5732.html#section-3.2.2
+func DeleteHost(client *epp.Client) error {
+	cmd := &frames.HostDeleteType{}
+	cmd.SetHost("ns1.example.id")
 
-	client.Conn.Close() //close connection
+	raw, err := client.DeleteHost(context.Background(), cmd)
+	if err != nil {
+		return fmt.Errorf("delete host: %w", err)
+	}
+	resp, err := epp.DecodeResponse(raw)
+	if err != nil {
+		return err
+	}
+	fmt.Printf("Result: %d %s\n", resp.Code(), resp.Message())
+	return nil
 }

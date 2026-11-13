@@ -29,11 +29,12 @@ The certificate file should contain:
 
 ### 3. Place Certificate Files
 
-Place your certificate files in the `test/` directory:
+Place your certificate files in the `ssl-certs/` directory (gitignored), or anywhere
+referenced by `EPP_CERT_PATH` / `EPP_KEY_PATH`:
 ```
-test/
-├── cert.pem    # Your client certificate
-└── key.pem     # Your private key
+ssl-certs/
+├── localhost.crt    # Your client certificate
+└── localhost.key    # Your private key
 ```
 
 ### 4. Configure Connection
@@ -79,13 +80,21 @@ cp .env.example .env
 # 2. Edit .env with your credentials and certificate paths
 nano .env
 
-# 3. Run the example client
-go run cmd/epp-client/main.go
+# 3. Run one command inside a full session (login → command → logout)
+go run ./examples/cmd/eppctl check-domain example.id
+EPP_DEBUG=true go run ./examples/cmd/eppctl hello     # prints every XML frame
+
+# 4. Or use the menu runner and uncomment examples in it
+go run ./examples/cmd/epp-client/main.go
 ```
+
+See `eppctl --help` output for the full command list (`check-domain`, `info-domain`,
+`check-contact`, `info-contact`, `check-host`, `info-host`, `poll`, `poll-ack`,
+`multi-session`).
 
 ### Running Specific Examples
 
-The main example file (`cmd/epp-client/main.go`) contains commented-out examples. Uncomment the ones you want to run:
+The menu runner (`examples/cmd/epp-client/main.go`) contains commented-out examples. Uncomment the ones you want to run:
 
 ```go
 func main() {
@@ -145,7 +154,7 @@ defer client.Close()
 1. **Production**: Always use `Login()` for production environments with proper certificate validation
 2. **Testing**: Use `LoginInsecure()` only for testing with self-signed certificates
 3. **Certificate Validation**: The client validates server certificates against system root CAs
-4. **TLS Version**: Minimum TLS 1.2 is enforced for security
+4. **TLS Version**: TLS 1.2 is the minimum (RFC 5734 §9 / ICANN). Set `tls.Config.MinVersion` to `tls.VersionTLS13` via `WithTLSConfig` to require 1.3.
 
 ## Troubleshooting
 
@@ -246,7 +255,7 @@ EPP_INSECURE_SKIP_VERIFY=true
 
 Run the built-in connection test:
 ```bash
-go run cmd/epp-client/main.go
+go run ./examples/cmd/epp-client/main.go
 ```
 
 This will:
@@ -424,7 +433,7 @@ Avg Latency:         125ms
 ### Example Output
 
 ```bash
-$ go run cmd/epp-client/main.go
+$ go run ./examples/cmd/epp-client/main.go
 
 === EPP Load Test Configuration ===
 Concurrent Clients: 10

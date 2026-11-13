@@ -2,48 +2,35 @@ package examples
 
 import (
 	"context"
-	"encoding/xml"
 	"fmt"
 
+	"github.com/al0fayz/epp-pandi-client/epp"
 	"github.com/al0fayz/epp-pandi-client/frames"
 )
 
-func InfoHost() {
-	host := "ns1.pandi.id"
-	hostFrame := frames.HostInfoType{}
-	hostFrame.SetHost(host)
-	client, err := Login()
-	if err != nil {
-		fmt.Println(err)
-	}
-	//info host
-	resInfo, err := client.InfoHost(context.Background(), &hostFrame)
-	if err != nil {
-		fmt.Println(err)
-	}
-	//response check host
-	//print xml
-	// fmt.Println(string(resInfo))
+// InfoHost retrieves a host object.
+// RFC 5732 Section 3.1.2: https://www.rfc-editor.org/rfc/rfc5732.html#section-3.1.2
+func InfoHost(client *epp.Client) error {
+	cmd := &frames.HostInfoType{}
+	cmd.SetHost("ns1.example.id")
 
-	response := frames.Response{
-		ResultData: &frames.HostInfoDataType{},
+	raw, err := client.InfoHost(context.Background(), cmd)
+	if err != nil {
+		return fmt.Errorf("info host: %w", err)
 	}
-	if err := xml.Unmarshal(resInfo, &response); err != nil {
-		fmt.Println(err)
-	}
-	fmt.Println("code is ", response.Result[0].Code)
-	fmt.Println("Message", response.Result[0].Message)
-	infoData := response.ResultData.(*frames.HostInfoDataType).InfoData
-	fmt.Println(infoData.Name)
-	fmt.Println(infoData.ClientID)
-	fmt.Println(infoData.CreateID)
-	fmt.Println(infoData.CreateDate)
-	//status
-	fmt.Println(infoData.Status[0].Status)
-	//addr
-	fmt.Println(infoData.Address[0].Address)
-	fmt.Println(infoData.Address[0].IP)
 
-	//dnssec
-	client.Conn.Close() //close connection
+	resp, data, err := epp.Decode[frames.HostInfoDataType](raw, nil)
+	if err != nil {
+		return err
+	}
+	d := data.InfoData
+	fmt.Printf("Result: %d %s\n", resp.Code(), resp.Message())
+	fmt.Printf("Name:    %s\nROID:    %s\nSponsor: %s\nCreated: %s\n", d.Name, d.ROID, d.ClientID, d.CreateDate.Format("2006-01-02"))
+	for _, a := range d.Address {
+		fmt.Printf("Addr:    %s (%s)\n", a.Address, a.IP)
+	}
+	for _, s := range d.Status {
+		fmt.Printf("Status:  %s\n", s.HostStatusType)
+	}
+	return nil
 }

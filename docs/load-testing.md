@@ -179,9 +179,9 @@ Pool Exhausted:  0 times
 
 ## Menjalankan Load Test
 
-### Via `cmd/epp-client/main.go`
+### Via `examples/cmd/epp-client/main.go`
 
-Edit `cmd/epp-client/main.go` dan uncomment fungsi benchmark yang diinginkan:
+Edit `examples/cmd/epp-client/main.go` dan uncomment fungsi benchmark yang diinginkan:
 
 ```go
 func main() {
@@ -195,7 +195,7 @@ func main() {
 Kemudian jalankan:
 
 ```bash
-go run cmd/epp-client/main.go
+go run ./examples/cmd/epp-client/main.go
 ```
 
 ### Go Benchmark Test (`epp/benchmark_test.go`)

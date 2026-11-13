@@ -18,27 +18,23 @@ const (
 	rootLocalName = "epp"
 )
 
-// ReadMessage reads one full message from conn with proper error handling
-// DEPRECATED: Use ReadEPPMessage from read.go instead for better error handling
-func ReadMessage(conn net.Conn) ([]byte, error) {
-	return ReadEPPMessage(conn)
+// WriteMessage writes one EPP frame (4-byte big-endian length header that
+// includes itself, followed by data) with a 10 second write deadline.
+// RFC 5734 Section 4: https://www.rfc-editor.org/rfc/rfc5734.html#section-4
+func WriteMessage(conn net.Conn, data []byte) error {
+	return writeMessage(conn, data, 10*time.Second)
 }
 
-// WriteMessage writes data to w with the correct header.
-func WriteMessage(conn net.Conn, data []byte) error {
-	// Begin by writing the len(b) as Big Endian uint32, including the
-	// size of the content length header.
-	// https://tools.ietf.org/html/rfc5734#section-4
+func writeMessage(conn net.Conn, data []byte, timeout time.Duration) error {
 	contentSize := len(data)
 	headerSize := binary.Size(uint32(contentSize))
 	totalSize := contentSize + headerSize
 
-	// Bounds check.
 	if totalSize > math.MaxUint32 {
 		return errors.New("content is too large")
 	}
 
-	err := conn.SetWriteDeadline(time.Now().Add(10 * time.Second))
+	err := conn.SetWriteDeadline(time.Now().Add(timeout))
 	if err != nil {
 		return err
 	}
@@ -114,7 +110,9 @@ func EncodeWithTxnID(data interface{}, xmlAttributes []xml.Attr, txnID string) (
 		return nil, err
 	}
 
-	addNameSpaceAlias(document, false)
+	if err := addNameSpaceAlias(document, false); err != nil {
+		return nil, err
+	}
 
 	if txnID != "" {
 		injectClientTransactionID(document, txnID)
@@ -162,42 +160,48 @@ func findElementByName(elem *xmltree.Element, name string) *xmltree.Element {
 	return nil
 }
 
-// addNameSpaceAlias will check each node/element in the XML tree and if the
-// node has an xml.Name.Space value set an alias will be created and then added
-// to all child nodes. The alias will only be setup for the root element.
-func addNameSpaceAlias(document *xmltree.Element, nsAdded bool) *xmltree.Element {
-	namespaceAliases := map[string]string{
-		frames.NameSpaceDomain:   "domain",
-		frames.NameSpaceHost:     "host",
-		frames.NameSpaceContact:  "contact",
-		frames.NameSpaceDNSSEC10: "sed",
-		frames.NameSpaceDNSSEC11: "secDNS",
-		frames.NameSpaceIIS12:    "iis",
-		frames.NameSpaceRGP10:    "rgp",
-		frames.NameSpaceLaunch10: "launch",
-	}
+// namespaceAliases maps every XML namespace this client can emit to the
+// prefix used on the wire. Any new extension namespace MUST be registered here,
+// otherwise Encode returns ErrUnknownNamespace.
+var namespaceAliases = map[string]string{
+	frames.NameSpaceDomain:   "domain",
+	frames.NameSpaceHost:     "host",
+	frames.NameSpaceContact:  "contact",
+	frames.NameSpaceDNSSEC10: "secDNS",
+	frames.NameSpaceDNSSEC11: "secDNS",
+	frames.NameSpaceIIS12:    "iis",
+	frames.NameSpaceRGP10:    "rgp",
+	frames.NameSpaceLaunch10: "launch",
+}
 
+// ErrUnknownNamespace is returned by Encode when a frame uses an XML namespace
+// that has no registered prefix.
+var ErrUnknownNamespace = errors.New("epp: unknown XML namespace (register it in namespaceAliases)")
+
+// addNameSpaceAlias walks the XML tree; for every element whose Name.Space is
+// set it prefixes the local name with the registered alias and declares the
+// xmlns:alias attribute on the outermost such element.
+func addNameSpaceAlias(document *xmltree.Element, nsAdded bool) error {
 	if document.Name.Space != "" {
 		alias, ok := namespaceAliases[document.Name.Space]
 		if !ok {
-			return nil
+			return fmt.Errorf("%w: %q", ErrUnknownNamespace, document.Name.Space)
 		}
 
 		if !nsAdded {
-			xmlns := fmt.Sprintf("xmlns:%s", alias)
-			document.SetAttr("", xmlns, document.Name.Space)
-
-			// Namespace alias is now added so flip to true to skip child
-			// elements.
+			document.SetAttr("", "xmlns:"+alias, document.Name.Space)
+			// Namespace alias is now declared; children only need the prefix.
 			nsAdded = true
 		}
 
-		document.Name.Local = fmt.Sprintf("%s:%s", alias, document.Name.Local)
+		document.Name.Local = alias + ":" + document.Name.Local
 	}
 
-	for i, child := range document.Children {
-		document.Children[i] = *addNameSpaceAlias(&child, nsAdded)
+	for i := range document.Children {
+		if err := addNameSpaceAlias(&document.Children[i], nsAdded); err != nil {
+			return err
+		}
 	}
 
-	return document
+	return nil
 }

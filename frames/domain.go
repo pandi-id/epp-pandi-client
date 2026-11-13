@@ -1,11 +1,11 @@
 package frames
 
-import "time"
+import (
+	"fmt"
+	"time"
+)
 
-/**
-created by ahmad ropai <akhmadrofai@gmail.com>
-see https://datatracker.ietf.org/doc/html/rfc5731 for more detail
-*/
+// Reference: https://datatracker.ietf.org/doc/html/rfc5731
 // DomainCheckType implements extension for check from domain-1.0.
 // RFC 5731 Section 3.1.1: https://www.rfc-editor.org/rfc/rfc5731.html#section-3.1.1
 //
@@ -28,6 +28,15 @@ func (d *DomainCheckType) SetMultiDomain(domains []string) {
 // SetExtension attaches an extension payload (e.g. LaunchCheckExtensionType) to the check command.
 func (d *DomainCheckType) SetExtension(ext interface{}) {
 	d.Extension = &ExtensionBlock{Value: ext}
+}
+
+// Validate requires at least one name and validates any extension.
+// RFC 5731 Section 3.1.1: https://www.rfc-editor.org/rfc/rfc5731.html#section-3.1.1
+func (d *DomainCheckType) Validate() error {
+	if len(d.Check.Names) == 0 {
+		return fmt.Errorf("domain check: at least one name is required")
+	}
+	return d.Extension.Validate()
 }
 
 // DomainInfoType implements extension for info from domain-1.0.
@@ -62,7 +71,7 @@ func (d *DomainInfoType) SetDomain(domain string) {
 	d.Info.Name.Name = domain
 }
 func (d *DomainInfoType) SetAuthInfo(password string) {
-	d.Info.AuthInfo.Password = password
+	d.Info.AuthInfo = &AuthInfo{Password: password}
 }
 
 /**
@@ -78,7 +87,7 @@ type DomainRenewType struct {
 type DomainRenew struct {
 	Name       string    `xml:"name"`
 	ExpireDate time.Time `xml:"curExpDate"`
-	Period     Period    `xml:"period,omitempty"`
+	Period     *Period   `xml:"period,omitempty"`
 }
 
 func (d *DomainRenewType) SetDomain(domain string) {
@@ -88,7 +97,7 @@ func (d *DomainRenewType) SetExpDate(exp time.Time) {
 	d.Renew.ExpireDate = exp
 }
 func (d *DomainRenewType) SetPeriod(period Period) {
-	d.Renew.Period = period
+	d.Renew.Period = &period
 }
 
 /**
@@ -139,21 +148,18 @@ type DomainTransferType struct {
 // DomainTransfer represents a domain transfer command.
 type DomainTransfer struct {
 	Name     string    `xml:"name"`
-	Period   Period    `xml:"period,omitempty"`
-	Authinfo *AuthInfo `xml:"authInfo,omitempty"`
+	Period   *Period   `xml:"period,omitempty"`
+	AuthInfo *AuthInfo `xml:"authInfo,omitempty"`
 }
 
 func (d *DomainTransferTypeCommand) SetDomain(domain string) {
 	d.Command.Transfer.Name = domain
 }
 func (d *DomainTransferTypeCommand) SetAuthInfo(password string) {
-	var AuthInfo *AuthInfo = &AuthInfo{
-		Password: password,
-	}
-	d.Command.Transfer.Authinfo = AuthInfo
+	d.Command.Transfer.AuthInfo = &AuthInfo{Password: password}
 }
 func (d *DomainTransferTypeCommand) SetPeriod(period Period) {
-	d.Command.Transfer.Period = period
+	d.Command.Transfer.Period = &period
 }
 func (d *DomainTransferTypeCommand) SetOperation(op TransferOp) {
 	d.Command.Operation = op
