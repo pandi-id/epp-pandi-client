@@ -20,7 +20,11 @@ import (
 )
 
 var (
-	passwordRegex = regexp.MustCompile(`<pw>.*?</pw>`)
+	// passwordRegex matches the login <pw> and every authInfo password,
+	// prefixed or not and with or without attributes (<domain:pw roid="…">,
+	// <contact:pw>), so neither the session password nor a transfer
+	// authorization code reaches the debug log.
+	passwordRegex = regexp.MustCompile(`(?s)<((?:[A-Za-z_][\w.-]*:)?pw)(\s[^>]*)?>.*?</(?:[A-Za-z_][\w.-]*:)?pw>`)
 	newPwRegex    = regexp.MustCompile(`<newPW>.*?</newPW>`)
 )
 
@@ -28,7 +32,7 @@ var (
 var ErrNotConnected = errors.New("epp: not connected")
 
 func redactCredentials(data string) string {
-	data = passwordRegex.ReplaceAllString(data, "<pw>***REDACTED***</pw>")
+	data = passwordRegex.ReplaceAllString(data, "<$1$2>***REDACTED***</$1>")
 	data = newPwRegex.ReplaceAllString(data, "<newPW>***REDACTED***</newPW>")
 	return data
 }
@@ -432,7 +436,11 @@ func (c *Client) Send(ctx context.Context, data []byte) ([]byte, error) {
 	}
 
 	to := c.timeouts()
-	c.Logger.Sugar().Debugf("EPP request:\n%s", prettyXML(redactCredentials(string(data))))
+	// Format the frames only when Debug is on; the default logger is a no-op.
+	debug := c.Logger.Core().Enabled(zap.DebugLevel)
+	if debug {
+		c.Logger.Sugar().Debugf("EPP request:\n%s", prettyXML(redactCredentials(string(data))))
+	}
 
 	if err := writeMessage(c.Conn, data, to.Write); err != nil {
 		_ = c.closeLocked()
@@ -444,7 +452,10 @@ func (c *Client) Send(ctx context.Context, data []byte) ([]byte, error) {
 		_ = c.closeLocked()
 		return nil, fmt.Errorf("read message failed: %w", err)
 	}
-	c.Logger.Sugar().Debugf("EPP response:\n%s", prettyXML(string(msg)))
+	if debug {
+		// <domain:infData> returns authInfo to the sponsoring registrar.
+		c.Logger.Sugar().Debugf("EPP response:\n%s", prettyXML(redactCredentials(string(msg))))
+	}
 
 	// RFC 5730 Section 3: results 1500, 2500, 2501 and 2502 mean the server is
 	// closing the connection. Drop ours too so IsConnected reflects reality and

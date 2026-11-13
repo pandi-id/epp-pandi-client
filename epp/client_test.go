@@ -158,6 +158,31 @@ func TestRedactCredentials(t *testing.T) {
 			input:    "<domain>example.com</domain>",
 			expected: "<domain>example.com</domain>",
 		},
+		{
+			name:     "domain_authinfo_with_roid",
+			input:    `<domain:authInfo><domain:pw roid="SH8013-REP">2fooBAR</domain:pw></domain:authInfo>`,
+			expected: `<domain:authInfo><domain:pw roid="SH8013-REP">***REDACTED***</domain:pw></domain:authInfo>`,
+		},
+		{
+			name:     "contact_authinfo",
+			input:    "<contact:authInfo><contact:pw>2fooBAR</contact:pw></contact:authInfo>",
+			expected: "<contact:authInfo><contact:pw>***REDACTED***</contact:pw></contact:authInfo>",
+		},
+		{
+			name:     "login_and_authinfo_in_one_frame",
+			input:    "<pw>old</pw><domain:pw>auth1</domain:pw><contact:pw>auth2</contact:pw>",
+			expected: "<pw>***REDACTED***</pw><domain:pw>***REDACTED***</domain:pw><contact:pw>***REDACTED***</contact:pw>",
+		},
+		{
+			name:     "empty_authinfo_untouched",
+			input:    "<domain:authInfo><domain:pw/></domain:authInfo>",
+			expected: "<domain:authInfo><domain:pw/></domain:authInfo>",
+		},
+		{
+			name:     "similar_names_untouched",
+			input:    "<domain:pwx>keep</domain:pwx><newpw>keep</newpw>",
+			expected: "<domain:pwx>keep</domain:pwx><newpw>keep</newpw>",
+		},
 	}
 
 	for _, tt := range tests {

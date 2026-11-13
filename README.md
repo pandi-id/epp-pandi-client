@@ -105,7 +105,7 @@ such as update, delete and logout.
 | `WithoutTransactionID()` | Send commands without `clTRID` (allowed by RFC 5730, rejected by most registries) |
 | `WithLoginServices(objURIs, extURIs)` | Exact service lists for `<login>`; by default the built-in lists are filtered against the greeting |
 | `WithLoginLanguage(tag)` / `WithLoginVersion(v)` | `<lang>` and `<version>` in `<login>` (defaults `en`, `1.0`) |
-| `WithDebug(true)` | Development logger that prints the greeting and every request and response as XML, passwords redacted |
+| `WithDebug(true)` | Development logger that prints the greeting and every request and response as XML, passwords and authInfo redacted |
 | `WithLogger(*zap.Logger)` | Your own structured logger |
 
 ### Certificates
@@ -328,9 +328,11 @@ tells you which.
 
 `WithDebug(true)`, or `EPP_DEBUG=true` for the examples, installs a
 development logger that prints the greeting and every request and response
-as indented XML. Passwords in `<pw>` and `<newPW>` are redacted. For
-production use `WithLogger` with your own `zap.Logger`; the client logs
-connection events at Info and frames at Debug.
+as indented XML. The login `<pw>` and `<newPW>` and every authInfo password
+(`<domain:pw>`, `<contact:pw>`) are redacted, in requests and in responses.
+For production use `WithLogger` with your own `zap.Logger`; the client logs
+connection events at Info and frames at Debug, and formats frames only when
+Debug is enabled.
 
 ## Examples and CLI
 

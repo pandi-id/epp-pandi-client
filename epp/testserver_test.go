@@ -30,6 +30,10 @@ type fakeEPPServer struct {
 	Commands atomic.Int32 // number of commands answered
 	Logouts  atomic.Int32
 	Delay    time.Duration // artificial response delay
+
+	// respond, when set, answers commands other than <hello> and <logout>;
+	// a nil return falls back to the canned 1000 response.
+	respond func(req []byte) []byte
 }
 
 const fakeGreeting = `<?xml version="1.0" encoding="UTF-8"?>
@@ -84,6 +88,14 @@ func selfSignedCert(t *testing.T) tls.Certificate {
 
 func newFakeEPPServer(t *testing.T) *fakeEPPServer {
 	t.Helper()
+	return newFakeEPPServerWithResponder(t, nil)
+}
+
+// newFakeEPPServerWithResponder is newFakeEPPServer with custom answers.
+// respond is set before the server starts accepting, so handlers read it
+// without a data race.
+func newFakeEPPServerWithResponder(t *testing.T, respond func(req []byte) []byte) *fakeEPPServer {
+	t.Helper()
 	cert := selfSignedCert(t)
 	cfg := &tls.Config{
 		Certificates: []tls.Certificate{cert},
@@ -94,7 +106,7 @@ func newFakeEPPServer(t *testing.T) *fakeEPPServer {
 	if err != nil {
 		t.Fatal(err)
 	}
-	s := &fakeEPPServer{ln: ln, cert: cert, Addr: ln.Addr().String()}
+	s := &fakeEPPServer{ln: ln, cert: cert, Addr: ln.Addr().String(), respond: respond}
 	go s.serve()
 	t.Cleanup(func() { ln.Close() })
 	return s
@@ -154,6 +166,12 @@ func (s *fakeEPPServer) handle(conn net.Conn) {
 			_ = writeFrame(conn, []byte(fakeLogout))
 			return // RFC 5730 §2.9.1.2: server ends the session
 		default:
+			if s.respond != nil {
+				if resp := s.respond(req); resp != nil {
+					_ = writeFrame(conn, resp)
+					continue
+				}
+			}
 			clTRID := extractBetween(req, "<clTRID>", "</clTRID>")
 			_ = writeFrame(conn, []byte(fmtOK(clTRID)))
 		}

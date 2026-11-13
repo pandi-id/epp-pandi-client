@@ -3,6 +3,22 @@
 All notable changes to this library are documented here. The format follows
 [Keep a Changelog](https://keepachangelog.com/) and versions follow semver.
 
+## [Unreleased]
+
+### Fixed
+- Debug logging redacted only the login `<pw>` and `<newPW>`. AuthInfo
+  passwords (`<domain:pw>`, `<contact:pw>`, with or without `roid`) were
+  logged in clear text: in requests (create, transfer, info with authInfo)
+  and in responses, which were not redacted at all (`<domain:infData>`
+  returns authInfo to the sponsoring registrar). Every `pw` element, prefixed
+  or not, is now redacted, and responses go through the same redaction as
+  requests. Only the log is affected; `Send` still returns the raw response.
+
+### Changed
+- `Send` formats the request/response log text (redaction and indentation)
+  only when the logger has Debug enabled, so the default no-op logger costs
+  nothing per command.
+
 ## [2.0.1] — 2026-11-13
 
 Correctness release: every change below makes the client emit XML that

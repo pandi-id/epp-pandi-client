@@ -1,15 +1,78 @@
 package epp
 
 import (
+	"bytes"
 	"context"
 	"errors"
+	"fmt"
 	"strings"
 	"sync"
 	"testing"
 	"time"
 
+	"go.uber.org/zap"
+	"go.uber.org/zap/zaptest/observer"
+
 	"github.com/al0fayz/epp-pandi-client/v2/frames"
 )
+
+const fakeInfoWithAuthInfo = `<?xml version="1.0" encoding="UTF-8"?>
+<epp xmlns="urn:ietf:params:xml:ns:epp-1.0"><response><result code="1000"><msg>Command completed successfully</msg></result><resData><domain:infData xmlns:domain="urn:ietf:params:xml:ns:domain-1.0"><domain:name>example.id</domain:name><domain:roid>D1-ID</domain:roid><domain:clID>user</domain:clID><domain:authInfo><domain:pw>response-secret</domain:pw></domain:authInfo></domain:infData></resData><trID><clTRID>%s</clTRID><svTRID>SV-3</svTRID></trID></response></epp>`
+
+// TestSendDebugLogRedactsPasswords verifies the debug log of a session never
+// carries the login password or an authInfo password, in requests or in
+// responses. RFC 5730 Section 2.9.1.1, RFC 5731 Section 2.6.
+func TestSendDebugLogRedactsPasswords(t *testing.T) {
+	srv := newFakeEPPServerWithResponder(t, func(req []byte) []byte {
+		if !bytes.Contains(req, []byte("<info>")) {
+			return nil
+		}
+		return []byte(fmt.Sprintf(fakeInfoWithAuthInfo, extractBetween(req, "<clTRID>", "</clTRID>")))
+	})
+	core, logs := observer.New(zap.DebugLevel)
+	c, err := NewClient(srv.clientOpts(WithLogger(zap.New(core)))...)
+	if err != nil {
+		t.Fatal(err)
+	}
+	if _, err := c.Connect(srv.Addr); err != nil {
+		t.Fatalf("connect: %v", err)
+	}
+	defer c.Close()
+
+	ctx := context.Background()
+	if _, err := c.Login(ctx, "user", "login-secret"); err != nil {
+		t.Fatalf("login: %v", err)
+	}
+	transfer := &frames.DomainTransferTypeCommand{}
+	transfer.SetDomain("example.id")
+	transfer.SetAuthInfo("request-secret")
+	transfer.SetOperation(frames.TransferOpRequest)
+	if _, err := c.TransferDomain(ctx, transfer); err != nil {
+		t.Fatalf("transfer: %v", err)
+	}
+	info := &frames.DomainInfoType{}
+	info.SetDomain("example.id")
+	raw, err := c.InfoDomain(ctx, info)
+	if err != nil {
+		t.Fatalf("info: %v", err)
+	}
+	if !strings.Contains(string(raw), "response-secret") {
+		t.Fatal("redaction must only affect the log, not the returned response")
+	}
+
+	markers := 0
+	for _, e := range logs.All() {
+		for _, secret := range []string{"login-secret", "request-secret", "response-secret"} {
+			if strings.Contains(e.Message, secret) {
+				t.Errorf("debug log leaks %q:\n%s", secret, e.Message)
+			}
+		}
+		markers += strings.Count(e.Message, "***REDACTED***")
+	}
+	if markers != 3 {
+		t.Errorf("expected 3 redacted passwords (login, transfer, info response), got %d", markers)
+	}
+}
 
 // TestClientSessionAgainstFakeServer exercises connect → login → command → logout
 // over a real TLS socket. RFC 5730 Section 2.9.1 / RFC 5734 Section 2.
