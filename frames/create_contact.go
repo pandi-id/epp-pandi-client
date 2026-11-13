@@ -144,6 +144,12 @@ func (c *ContactCreateType) Validate() error {
 	if c.Create.Email == "" {
 		return fmt.Errorf("contact create: email is required")
 	}
+	if len(c.Create.PostalInfo) > 2 {
+		return fmt.Errorf("contact create: at most two postalInfo entries (one int, one loc) are allowed")
+	}
+	if c.Create.AuthInfo == nil || c.Create.AuthInfo.Password == "" {
+		return fmt.Errorf("contact create: authInfo is required (RFC 5733 Section 3.2.1, contact-1.0.xsd createType)")
+	}
 	return c.Create.Disclose.Validate()
 }
 

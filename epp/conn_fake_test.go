@@ -29,7 +29,7 @@ func TestClientSessionAgainstFakeServer(t *testing.T) {
 	}
 
 	ctx := context.Background()
-	raw, err := c.Login(ctx, "user", "pass")
+	raw, err := c.Login(ctx, "user", "pass-word")
 	if err != nil {
 		t.Fatalf("login: %v", err)
 	}
@@ -71,7 +71,7 @@ func TestClientSessionAgainstFakeServer(t *testing.T) {
 // server closed (here via logout → 1500) and retries once.
 func TestSessionPoolDoRetriesLostSession(t *testing.T) {
 	srv := newFakeEPPServer(t)
-	pool, err := NewSessionPool(srv.Addr, "user", "pass", PoolConfig{MinSessions: 1, MaxSessions: 1}, srv.clientOpts()...)
+	pool, err := NewSessionPool(srv.Addr, "user", "pass-word", PoolConfig{MinSessions: 1, MaxSessions: 1}, srv.clientOpts()...)
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -157,7 +157,7 @@ func TestSendIsSerialized(t *testing.T) {
 func TestSessionPoolLifecycle(t *testing.T) {
 	srv := newFakeEPPServer(t)
 
-	pool, err := NewSessionPool(srv.Addr, "user", "pass", PoolConfig{
+	pool, err := NewSessionPool(srv.Addr, "user", "pass-word", PoolConfig{
 		MinSessions:    1,
 		MaxSessions:    2,
 		AcquireTimeout: 200 * time.Millisecond,
@@ -230,7 +230,7 @@ func TestSessionPoolLifecycle(t *testing.T) {
 // session after Close() closes it instead of panicking on a closed channel.
 func TestSessionPoolReleaseAfterClose(t *testing.T) {
 	srv := newFakeEPPServer(t)
-	pool, err := NewSessionPool(srv.Addr, "user", "pass", PoolConfig{MinSessions: 1, MaxSessions: 1}, srv.clientOpts()...)
+	pool, err := NewSessionPool(srv.Addr, "user", "pass-word", PoolConfig{MinSessions: 1, MaxSessions: 1}, srv.clientOpts()...)
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -252,7 +252,7 @@ func TestSessionPoolReleaseAfterClose(t *testing.T) {
 // TestSessionPoolMaxIdleTime verifies idle sessions are discarded on release.
 func TestSessionPoolMaxIdleTime(t *testing.T) {
 	srv := newFakeEPPServer(t)
-	pool, err := NewSessionPool(srv.Addr, "user", "pass", PoolConfig{
+	pool, err := NewSessionPool(srv.Addr, "user", "pass-word", PoolConfig{
 		MinSessions: 0, MaxSessions: 1, MaxIdleTime: 20 * time.Millisecond,
 	}, srv.clientOpts()...)
 	if err != nil {

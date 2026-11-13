@@ -1,5 +1,7 @@
 package frames
 
+import "fmt"
+
 // HostUpdateType represents a host update command.
 // RFC 5732 Section 3.2.5: https://www.rfc-editor.org/rfc/rfc5732.html#section-3.2.5
 type HostUpdateType struct {
@@ -7,11 +9,34 @@ type HostUpdateType struct {
 }
 
 // HostUpdate represents a host update request to the EPP server.
+//
+// Change is a pointer so <chg> is only emitted when a rename is requested;
+// host-1.0.xsd chgType requires a <name> child.
 type HostUpdate struct {
 	Name   string         `xml:"name"`
 	Add    *HostAddRemove `xml:"add,omitempty"`
 	Remove *HostAddRemove `xml:"rem,omitempty"`
-	Change string         `xml:"chg>name,omitempty"`
+	Change *HostChange    `xml:"chg,omitempty"`
+}
+
+// HostChange is the <host:chg> block: the new host name.
+type HostChange struct {
+	Name string `xml:"name"`
+}
+
+// Validate requires the host name and at least one of add, rem or chg.
+// RFC 5732 Section 3.2.5: https://www.rfc-editor.org/rfc/rfc5732.html#section-3.2.5
+func (h *HostUpdateType) Validate() error {
+	if h.Update.Name == "" {
+		return fmt.Errorf("host update: name is required")
+	}
+	if h.Update.Add == nil && h.Update.Remove == nil && h.Update.Change == nil {
+		return fmt.Errorf("host update: at least one of add, rem or chg is required (RFC 5732 Section 3.2.5)")
+	}
+	if h.Update.Change != nil && h.Update.Change.Name == "" {
+		return fmt.Errorf("host update: chg requires a new name")
+	}
+	return nil
 }
 
 // HostAddRemove represents data that can be added or removed while updating a host.
@@ -63,8 +88,9 @@ func (h *HostUpdateType) RemoveAddr(addr HostAddress) {
 	h.Update.Remove.Address = append(h.Update.Remove.Address, addr)
 }
 
+// ChangeHost renames the host (<host:chg><host:name>).
 func (h *HostUpdateType) ChangeHost(host string) {
-	h.Update.Change = host
+	h.Update.Change = &HostChange{Name: host}
 }
 
 func (h *HostUpdateType) AddStatus(status HostStatus) {

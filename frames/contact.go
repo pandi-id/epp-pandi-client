@@ -27,10 +27,19 @@ type ContactInfo struct {
 }
 
 // AuthInfo represents authentication information used when transferring domain.
+//
+// Null is used in a domain <update><chg> to remove existing authorization
+// information (RFC 5731 Section 3.2.5: "<domain:null/>").
 type AuthInfo struct {
-	Password  string `xml:"pw,omitempty"`
-	Extension string `xml:"ext,omitempty"`
+	Password  string    `xml:"pw,omitempty"`
+	Extension string    `xml:"ext,omitempty"`
+	Null      *EmptyTag `xml:"null,omitempty"`
 }
+
+// NullAuthInfo returns an <authInfo><null/></authInfo> value that clears the
+// stored authorization information in a domain update.
+// RFC 5731 Section 3.2.5: https://www.rfc-editor.org/rfc/rfc5731.html#section-3.2.5
+func NullAuthInfo() *AuthInfo { return &AuthInfo{Null: Empty()} }
 
 func (c *ContactInfoType) SetContact(contactId string) {
 	c.Info.Name = contactId

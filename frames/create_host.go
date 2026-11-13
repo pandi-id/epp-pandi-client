@@ -1,5 +1,7 @@
 package frames
 
+import "fmt"
+
 // Reference: https://datatracker.ietf.org/doc/html/rfc5732#section-3.2.1
 // HostCreateType represents a host create command.
 type HostCreateType struct {
@@ -29,6 +31,20 @@ const (
 
 func (h *HostCreateType) SetHost(host string) {
 	h.Create.Name = host
+}
+
+// Validate requires the host name and well-formed glue entries.
+// RFC 5732 Section 3.2.1: https://www.rfc-editor.org/rfc/rfc5732.html#section-3.2.1
+func (h *HostCreateType) Validate() error {
+	if h.Create.Name == "" {
+		return fmt.Errorf("host create: name is required")
+	}
+	for _, a := range h.Create.Address {
+		if a.Address == "" || (a.IP != HostIPv4 && a.IP != HostIPv6 && a.IP != "") {
+			return fmt.Errorf("host create: addr requires a value and ip of v4 or v6")
+		}
+	}
+	return nil
 }
 
 func (h *HostCreateType) AddAddr(host HostAddress) {

@@ -584,21 +584,9 @@ func (c *Client) login(ctx context.Context, username, password, newPassword stri
 	objURIs, extURIs := c.loginServices()
 	c.mu.Unlock()
 
-	login := frames.Login{
-		ClientID:    username,
-		Password:    password,
-		NewPassword: newPassword,
-		Options: frames.LoginOptions{
-			Version:  version,
-			Language: language,
-		},
-		Services: frames.LoginServices{
-			ObjectURI: objURIs,
-			ServiceExtension: frames.LoginServiceExtension{
-				ExtensionURI: extURIs,
-			},
-		},
-	}
+	login := frames.NewLogin(username, password, objURIs, extURIs)
+	login.NewPassword = newPassword
+	login.Options = frames.LoginOptions{Version: version, Language: language}
 	return c.sendCommand(ctx, login, "login")
 }
 

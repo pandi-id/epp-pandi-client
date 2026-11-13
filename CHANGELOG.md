@@ -119,6 +119,25 @@ the migration notes. Earlier tags (`v1.0.x`, `v1.1.0`) keep the old path.
   schema-validating registries rejected. `SetExpDate(time.Time)` keeps working;
   `SetCurExpDate("YYYY-MM-DD")` was added.
 
+### Fixed (schema audit follow-up)
+- `<login>` emitted an empty `<svcExtension/>` when no extension URI was
+  requested; epp-1.0.xsd requires at least one `<extURI>` inside it. The
+  element is now omitted (`LoginServices.ServiceExtension` is a pointer;
+  use `frames.NewLogin` / `SetExtensionURIs`). `Login.Validate` enforces the
+  schema minimums (clID ≥ 3, pw ≥ 6 characters, ≥ 1 objURI).
+- Host `<update>` always emitted an empty `<host:chg/>`; host-1.0.xsd chgType
+  requires `<name>`. `HostUpdate.Change` is now `*HostChange` and
+  `HostUpdateType.Validate` requires add, rem or chg.
+- Domain and contact `<create>` now require `authInfo` in `Validate`, as the
+  XSD createType does (`authInfo` is not optional in either schema).
+
+### Added (schema audit follow-up)
+- `frames.NullAuthInfo()` → `<authInfo><null/></authInfo>` to clear a domain's
+  authorization info in `<update><chg>` (RFC 5731 §3.2.5).
+- `DomainPanDataType`, `ContactPanDataType`, `HostPanDataType` for pending-action
+  notifications delivered through `<poll>` (RFC 5731/5733/5732 §3.3).
+- `HostCreateType.Validate`.
+
 ### Migrating from v1.1.1 / v1.1.2
 Those tags (published between the audit and this release) shipped early
 versions of some of the same features under different names:

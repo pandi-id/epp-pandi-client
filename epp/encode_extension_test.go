@@ -419,6 +419,7 @@ func TestEncodeContactDisclose(t *testing.T) {
 	c.SetContactID("c-1")
 	c.SetEmail("a@b.id")
 	c.AddPostalInfo(frames.PostalInfo{Type: frames.PostalInfoInternational, Name: "A", Address: frames.Address{City: "X", CountryCode: "ID"}})
+	c.SetAuthInfo("c0ntactP@ss")
 	c.SetDisclose(frames.NewDisclose(false).WithName(frames.PostalInfoInternational).WithVoice().WithEmail())
 
 	if err := c.Validate(); err != nil {
@@ -475,5 +476,109 @@ func TestEncodeRenewCurExpDateIsXSDate(t *testing.T) {
 	}
 	if err := (&frames.DomainRenewType{Renew: frames.DomainRenew{Name: "x.id"}}).Validate(); err == nil {
 		t.Error("missing curExpDate should fail validation")
+	}
+}
+
+// TestEncodeLoginAndHostUpdateShapes pins two schema rules: <svcExtension> is
+// omitted when there are no extURIs (epp-1.0.xsd requires extURI+ inside it),
+// and <host:chg> is omitted unless a rename is requested.
+func TestEncodeLoginAndHostUpdateShapes(t *testing.T) {
+	login := frames.NewLogin("registrar", "s3cret!", []string{frames.NameSpaceDomain}, nil)
+	if err := login.Validate(); err != nil {
+		t.Fatal(err)
+	}
+	out, err := Encode(login, ClientXMLAttributes())
+	if err != nil {
+		t.Fatal(err)
+	}
+	got := collapse(out)
+	if strings.Contains(got, "svcExtension") {
+		t.Fatalf("svcExtension must be omitted without extURIs:\n%s", out)
+	}
+	if !strings.Contains(got, `<login><clID>registrar</clID><pw>s3cret!</pw><options><version>1.0</version><lang>en</lang></options><svcs><objURI>urn:ietf:params:xml:ns:domain-1.0</objURI></svcs></login>`) {
+		t.Fatalf("unexpected login shape:\n%s", out)
+	}
+	login.SetExtensionURIs([]string{frames.NameSpaceDNSSEC11})
+	out, _ = Encode(login, ClientXMLAttributes())
+	if !strings.Contains(collapse(out), `<svcExtension><extURI>urn:ietf:params:xml:ns:secDNS-1.1</extURI></svcExtension>`) {
+		t.Fatalf("svcExtension missing:\n%s", out)
+	}
+	if err := frames.NewLogin("ab", "s3cret!", []string{frames.NameSpaceDomain}, nil).Validate(); err == nil {
+		t.Error("2-char clID should fail")
+	}
+	if err := frames.NewLogin("registrar", "short", []string{frames.NameSpaceDomain}, nil).Validate(); err == nil {
+		t.Error("5-char pw should fail")
+	}
+
+	h := &frames.HostUpdateType{}
+	h.SetHost("ns1.example.id")
+	h.AddStatus(frames.HostStatus{HostStatusType: frames.HostStatusClientUpdateProhibited})
+	if err := h.Validate(); err != nil {
+		t.Fatal(err)
+	}
+	out, _ = Encode(h, ClientXMLAttributes())
+	if strings.Contains(collapse(out), "<host:chg") {
+		t.Fatalf("host:chg must be omitted without a rename:\n%s", out)
+	}
+	h.ChangeHost("ns2.example.id")
+	out, _ = Encode(h, ClientXMLAttributes())
+	if !strings.Contains(collapse(out), `<host:chg><host:name>ns2.example.id</host:name></host:chg>`) {
+		t.Fatalf("host:chg missing:\n%s", out)
+	}
+	if err := (&frames.HostUpdateType{Update: frames.HostUpdate{Name: "x"}}).Validate(); err == nil {
+		t.Error("host update with no add/rem/chg should fail")
+	}
+}
+
+// TestCreateRequiresAuthInfo pins the XSD createType rule for domain and contact.
+func TestCreateRequiresAuthInfo(t *testing.T) {
+	d := &frames.DomainCreateType{}
+	d.SetDomain("x.id")
+	d.SetRegistrant("r")
+	if err := d.Validate(); err == nil {
+		t.Error("domain create without authInfo should fail")
+	}
+	d.SetAuthInfo("s3cur3P@ss")
+	if err := d.Validate(); err != nil {
+		t.Errorf("domain create with authInfo: %v", err)
+	}
+
+	c := &frames.ContactCreateType{}
+	c.SetContactID("c1")
+	c.SetEmail("a@b.id")
+	c.AddPostalInfo(frames.PostalInfo{Type: frames.PostalInfoInternational, Name: "A", Address: frames.Address{City: "X", CountryCode: "ID"}})
+	if err := c.Validate(); err == nil {
+		t.Error("contact create without authInfo should fail")
+	}
+	c.SetAuthInfo("c0ntactP@ss")
+	if err := c.Validate(); err != nil {
+		t.Errorf("contact create with authInfo: %v", err)
+	}
+}
+
+// TestNullAuthInfoAndPanData covers <domain:null/> in an update and decoding
+// a pending-action notification from the poll queue.
+func TestNullAuthInfoAndPanData(t *testing.T) {
+	u := &frames.DomainUpdateType{}
+	u.SetDomain("x.id")
+	u.ChangeData(frames.DomainChange{AuthInfo: frames.NullAuthInfo()})
+	out, err := Encode(u, ClientXMLAttributes())
+	if err != nil {
+		t.Fatal(err)
+	}
+	if !strings.Contains(collapse(out), `<domain:chg><domain:authInfo><domain:null /></domain:authInfo></domain:chg>`) {
+		t.Fatalf("null authInfo not encoded:\n%s", out)
+	}
+
+	raw := []byte(`<?xml version="1.0"?><epp xmlns="urn:ietf:params:xml:ns:epp-1.0"><response><result code="1301"><msg>ack to dequeue</msg></result><msgQ count="1" id="77"><qDate>2026-05-25T07:00:00.0Z</qDate><msg>Pending action completed</msg></msgQ><resData><domain:panData xmlns:domain="urn:ietf:params:xml:ns:domain-1.0"><domain:name paResult="1">example.id</domain:name><domain:paTRID><clTRID>EPP-1</clTRID><svTRID>SV-9</svTRID></domain:paTRID><domain:paDate>2026-05-25T07:00:00.0Z</domain:paDate></domain:panData></resData><trID><svTRID>SV-10</svTRID></trID></response></epp>`)
+	resp, pan, err := Decode[frames.DomainPanDataType](raw, nil)
+	if err != nil {
+		t.Fatal(err)
+	}
+	if resp.Code() != frames.CodeSuccessAckToDequeue || resp.MessageQ == nil || resp.MessageQ.ID != "77" {
+		t.Fatalf("msgQ not decoded: %+v", resp.MessageQ)
+	}
+	if !pan.PanData.Name.PendingActivationResult || pan.PanData.Name.Name != "example.id" || pan.PanData.PaTRID.ServerTransactionID != "SV-9" {
+		t.Fatalf("panData not decoded: %+v", pan.PanData)
 	}
 }

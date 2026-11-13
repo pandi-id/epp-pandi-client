@@ -163,6 +163,9 @@ func (d *DomainCreateType) Validate() error {
 	if d.Create.Period != nil && (d.Create.Period.Value < 1 || d.Create.Period.Value > 99) {
 		return fmt.Errorf("domain create: period must be 1..99, got %d", d.Create.Period.Value)
 	}
+	if d.Create.AuthInfo == nil || d.Create.AuthInfo.Password == "" {
+		return fmt.Errorf("domain create: authInfo is required (RFC 5731 Section 3.2.1, domain-1.0.xsd createType)")
+	}
 	return d.Extension.Validate()
 }
 
