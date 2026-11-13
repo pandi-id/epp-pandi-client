@@ -44,7 +44,7 @@ func LaunchCheckDomain(client *epp.Client) error {
 	for _, cd := range ext.CD {
 		claim := "no claim"
 		if cd.Name.Exists {
-			claim = fmt.Sprintf("claim key: %s", cd.ClaimKey)
+			claim = fmt.Sprintf("claim key: %s", cd.ClaimKey())
 		}
 		fmt.Printf("  %-30s %s\n", cd.Name.Value, claim)
 	}

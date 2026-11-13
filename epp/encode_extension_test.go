@@ -7,6 +7,7 @@ import (
 	"regexp"
 	"strings"
 	"testing"
+	"time"
 
 	"github.com/al0fayz/epp-pandi-client/frames"
 )
@@ -50,6 +51,41 @@ func TestEncodeExtensionsHaveNoValueWrapper(t *testing.T) {
 	feeCreate.SetDomain("premium.id")
 	feeCreate.SetRegistrant("reg-1")
 	feeCreate.SetExtension(frames.FeeCreateExtensionType{FeeTransform: frames.NewFeeAck("IDR", 5000000, "Registration Fee")})
+
+	sunrise := &frames.DomainCreateType{}
+	sunrise.SetDomain("my-trademark.id")
+	sunrise.SetRegistrant("reg-1")
+	sunrise.SetExtension(frames.NewSunriseCreate("UEQ5NGJXd2dkbVZ5\nYzJsdmJqMGlNUzR3SWo4Kw=="))
+
+	codeMark := &frames.DomainCreateType{}
+	codeMark.SetDomain("my-trademark.id")
+	codeMark.SetRegistrant("reg-1")
+	codeMark.SetExtension(frames.LaunchExtensionCreateSunriseType{Create: frames.LaunchCreateSunrise{
+		Phase: frames.LaunchPhase{Name: "sunrise"},
+		CodeMarks: []frames.LaunchCodeMark{{
+			Code: &frames.LaunchCode{ValidatorID: "sample", Value: "49FD46E6C4B45C55D4AC"},
+			Mark: &frames.Mark{Trademarks: []frames.Trademark{{
+				ID: "1234-2", MarkName: "Example One", Jurisdiction: "US", RegNum: "234235",
+				Holders: []frames.MarkHolder{{Entitlement: frames.MarkHolderOwner, Org: "Example Inc.", Addr: frames.MarkAddr{Street: []string{"123 Example Dr."}, City: "Reston", CC: "US"}}},
+				Labels:  []string{"example-one"}, GoodsAndServices: "Services.",
+				RegDate: mustTime("2009-08-16T09:00:00Z"),
+			}}},
+		}},
+	}})
+
+	idnCreate := &frames.DomainCreateType{}
+	idnCreate.SetDomain("xn--mnchen-3ya.example")
+	idnCreate.SetRegistrant("reg-1")
+	idnCreate.SetExtension(frames.NewIDNCreate("de", "münchen.example"))
+
+	idnLang := &frames.DomainCreateType{}
+	idnLang.SetDomain("xn--mnchen-3ya.example")
+	idnLang.SetRegistrant("reg-1")
+	idnLang.SetExtension(frames.NewIDNLang("de"))
+
+	launchDelete := &frames.DomainDeleteType{}
+	launchDelete.SetDomain("my-trademark.id")
+	launchDelete.SetExtension(frames.LaunchDeleteExtensionType{Delete: frames.LaunchApplication{Phase: frames.LaunchPhase{Name: "sunrise"}, ApplicationID: "abc123"}})
 
 	launchInfo := &frames.DomainInfoType{}
 	launchInfo.SetDomain("example.id")
@@ -114,6 +150,47 @@ func TestEncodeExtensionsHaveNoValueWrapper(t *testing.T) {
 			frame: feeCreate,
 			want: []string{
 				`<extension><fee:create xmlns:fee="urn:ietf:params:xml:ns:epp:fee-1.0"><fee:currency>IDR</fee:currency><fee:fee description="Registration Fee">5000000.00</fee:fee></fee:create></extension>`,
+			},
+			deny: []string{"<Value>"},
+		},
+		{
+			name:  "sunrise create with encoded SMD (RFC 8334 §3.3.1, RFC 7848 §2.4)",
+			frame: sunrise,
+			want: []string{
+				`<extension><launch:create xmlns:launch="urn:ietf:params:xml:ns:launch-1.0"><launch:phase>sunrise</launch:phase><smd:encodedSignedMark xmlns:smd="urn:ietf:params:xml:ns:signedMark-1.0" encoding="base64">UEQ5NGJXd2dkbVZ5YzJsdmJqMGlNUzR3SWo4Kw==</smd:encodedSignedMark></launch:create></extension>`,
+			},
+			deny: []string{"<Value>", "launch:signedMark", "launch:smd"},
+		},
+		{
+			name:  "sunrise create with codeMark + mark (RFC 8334 §2.6.1, RFC 7848 §2.2)",
+			frame: codeMark,
+			want: []string{
+				`<launch:codeMark><launch:code validatorID="sample">49FD46E6C4B45C55D4AC</launch:code><mark:mark xmlns:mark="urn:ietf:params:xml:ns:mark-1.0"><mark:trademark><mark:id>1234-2</mark:id><mark:markName>Example One</mark:markName><mark:holder entitlement="owner"><mark:org>Example Inc.</mark:org><mark:addr><mark:street>123 Example Dr.</mark:street><mark:city>Reston</mark:city><mark:cc>US</mark:cc></mark:addr></mark:holder><mark:jurisdiction>US</mark:jurisdiction><mark:label>example-one</mark:label>`,
+				`<mark:regNum>234235</mark:regNum><mark:regDate>2009-08-16T09:00:00Z</mark:regDate></mark:trademark></mark:mark></launch:codeMark>`,
+			},
+			deny: []string{"<Value>"},
+		},
+		{
+			name:  "idn-1.0 create (draft-ietf-eppext-idnmap)",
+			frame: idnCreate,
+			want: []string{
+				`<extension><idn:data xmlns:idn="urn:ietf:params:xml:ns:idn-1.0"><idn:table>de</idn:table><idn:uname>münchen.example</idn:uname></idn:data></extension>`,
+			},
+			deny: []string{"<Value>"},
+		},
+		{
+			name:  "idnLang-1.0 create (Verisign)",
+			frame: idnLang,
+			want: []string{
+				`<extension><idnLang:tag xmlns:idnLang="http://www.verisign.com/epp/idnLang-1.0">de</idnLang:tag></extension>`,
+			},
+			deny: []string{"<Value>"},
+		},
+		{
+			name:  "launch delete (RFC 8334 §3.4)",
+			frame: launchDelete,
+			want: []string{
+				`<delete><domain:delete xmlns:domain="urn:ietf:params:xml:ns:domain-1.0"><domain:name>my-trademark.id</domain:name></domain:delete></delete><extension><launch:delete xmlns:launch="urn:ietf:params:xml:ns:launch-1.0"><launch:phase>sunrise</launch:phase><launch:applicationID>abc123</launch:applicationID></launch:delete></extension>`,
 			},
 			deny: []string{"<Value>"},
 		},
@@ -185,6 +262,59 @@ func TestEncodeUnknownNamespace(t *testing.T) {
 	_, err := Encode(bogus{X: "x"}, ClientXMLAttributes())
 	if !errors.Is(err, ErrUnknownNamespace) {
 		t.Fatalf("expected ErrUnknownNamespace, got %v", err)
+	}
+}
+
+func mustTime(s string) time.Time {
+	t, err := time.Parse(time.RFC3339, s)
+	if err != nil {
+		panic(err)
+	}
+	return t
+}
+
+// TestSunriseValidate covers the RFC 8334 §3.3.1 exclusivity rule and that
+// sendCommand-level validation sees it through the ExtensionBlock.
+func TestSunriseValidate(t *testing.T) {
+	var both frames.LaunchExtensionCreateSunriseType
+	both.Create.Phase = frames.LaunchPhase{Name: "sunrise"}
+	both.Create.EncodedSignedMark = frames.NewEncodedSignedMark("AA==")
+	both.Create.CodeMarks = []frames.LaunchCodeMark{{Code: &frames.LaunchCode{Value: "x"}}}
+	if err := both.Validate(); err == nil {
+		t.Error("codeMark + encodedSignedMark should be invalid")
+	}
+	var none frames.LaunchExtensionCreateSunriseType
+	none.Create.Phase = frames.LaunchPhase{Name: "sunrise"}
+	if err := none.Validate(); err == nil {
+		t.Error("sunrise without validation data should be invalid")
+	}
+	create := &frames.DomainCreateType{}
+	create.SetDomain("x.id")
+	create.SetExtension(none)
+	if err := create.Validate(); err == nil {
+		t.Error("DomainCreateType.Validate should propagate the extension error")
+	}
+}
+
+// TestDecodeLaunchClaimsCheck decodes the repo's claims check response template.
+func TestDecodeLaunchClaimsCheck(t *testing.T) {
+	raw, err := os.ReadFile(filepath.Join("..", "xml", "response", "extensions", "launch-check-claims.xml"))
+	if err != nil {
+		t.Fatal(err)
+	}
+	ext := &frames.LaunchCheckDataType{}
+	if _, _, err := Decode[frames.DomainCheckDataType](raw, ext); err != nil {
+		t.Fatal(err)
+	}
+	if len(ext.CheckData.CD) != 3 {
+		t.Fatalf("want 3 launch:cd, got %d", len(ext.CheckData.CD))
+	}
+	first := ext.CheckData.CD[0]
+	if !first.Name.Exists || first.ClaimKeys[0].ValidatorID != "tmch" || !strings.Contains(first.ClaimKey(), "2013041500/2/6/9/") {
+		t.Errorf("claim key not decoded: %+v", first)
+	}
+	if ext.CheckData.CD[2].Name.Exists || ext.CheckData.CD[2].ClaimKey() != "" {
+		t.Errorf("third cd should have no claim: %+v", ext.CheckData.CD[2])
 	}
 }
 

@@ -5,7 +5,9 @@
      mark-1.0:  urn:ietf:params:xml:ns:mark-1.0
      smd:       urn:ietf:params:xml:ns:signedMark-1.0
      Sunrise phase requires a Signed Mark Data (SMD) file from TMCH.
-     The <launch:smd> element contains the base64-encoded SMD from ICANN TMCH.
+     The <smd:encodedSignedMark> element (namespace signedMark-1.0, RFC 7848 §2.4)
+     carries the base64-encoded SMD from the ICANN TMCH. <launch:codeMark> is
+     the alternative for registries that run their own validator.
      RFC 8334 Section 3.3.1: https://www.rfc-editor.org/rfc/rfc8334.html#section-3.3.1 -->
 <epp xmlns="urn:ietf:params:xml:ns:epp-1.0"
      xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance"
@@ -34,11 +36,11 @@
         <launch:phase>sunrise</launch:phase>
         <!-- SMD: base64-encoded Signed Mark Data file from ICANN TMCH
              Obtain from: https://tmch.icann.org/ -->
-        <launch:smd>
+        <smd:encodedSignedMark xmlns:smd="urn:ietf:params:xml:ns:signedMark-1.0" encoding="base64">
           PD94bWwgdmVyc2lvbj0iMS4wIiBlbmNvZGluZz0iVVRGLTgiPz4KPHNtZDpzaWduZWRNYXJr
           <!-- ... full base64-encoded SMD content here ... -->
           TRUNCATED_FOR_EXAMPLE
-        </launch:smd>
+        </smd:encodedSignedMark>
       </launch:create>
     </extension>
     <clTRID>ABC-12345</clTRID>

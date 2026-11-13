@@ -146,6 +146,8 @@ var DefaultExtensionURIs = []string{
 	frames.NameSpaceRGP10,
 	frames.NameSpaceLaunch10,
 	frames.NameSpaceFee10,
+	frames.NameSpaceIDN10,
+	frames.NameSpaceIDNLang10,
 }
 
 // resultCodeRegex extracts the first <result code="NNNN"> of a response.

@@ -130,9 +130,18 @@ func (d *DomainRenewType) SetPeriod(period Period) {
 Delete Domain
 see https://datatracker.ietf.org/doc/html/rfc5731#section-3.2.2 for more detail
 */
-// DomainDeleteType implements extension for delete from domain-1.0.
+// DomainDeleteType implements the EPP <delete> command for domain objects.
+// RFC 5731 Section 3.2.2: https://www.rfc-editor.org/rfc/rfc5731.html#section-3.2.2
+//
+// The optional Extension carries e.g. LaunchDeleteExtensionType (RFC 8334 Section 3.4).
 type DomainDeleteType struct {
-	Delete DomainDelete `xml:"urn:ietf:params:xml:ns:domain-1.0 command>delete>delete"`
+	Delete    DomainDelete    `xml:"urn:ietf:params:xml:ns:domain-1.0 command>delete>delete"`
+	Extension *ExtensionBlock `xml:"command>extension,omitempty"`
+}
+
+// SetExtension attaches an extension payload (e.g. LaunchDeleteExtensionType) to the delete command.
+func (d *DomainDeleteType) SetExtension(ext interface{}) {
+	d.Extension = &ExtensionBlock{Value: ext}
 }
 
 // DomainDelete represents a domain delete command.

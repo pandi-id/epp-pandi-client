@@ -38,10 +38,15 @@ func main() {
 		// ── DNSSEC Info (RFC 5910) ───────────────────────────────────────────
 		// must(examples.InfoDomainDNSSEC(client))      // §5.1 — info with DNSSEC extension
 
-		// ── Launch Phase (RFC 8334) ──────────────────────────────────────────
+		// ── Launch Phase / TMCH (RFC 8334, RFC 7848) ─────────────────────────
 		// must(examples.LaunchCheckDomain(client))         // §3.1 — claims check
-		// must(examples.CreateDomainLaunchSunrise(client)) // §3.3 — sunrise create with SMD
-		// must(examples.CreateDomainLaunchClaims(client))  // §3.3 — claims create with notice
+		// must(examples.CreateDomainLaunchSunrise(client)) // §3.3.1 — sunrise create (EPP_SMD_FILE=path.smd)
+		// must(examples.CreateDomainLaunchClaims(client))  // §3.3.2 — claims create with notice
+		// must(examples.InspectSMD(os.Getenv("EPP_SMD_FILE"))) // parse a TMCH .smd file (no session needed)
+
+		// ── IDN ──────────────────────────────────────────────────────────────
+		// must(examples.CreateDomainIDN(client))        // idn-1.0 or idnLang-1.0, chosen from greeting
+		// must(examples.InfoDomainIDN(client))          // read the recorded IDN table
 
 		// ── Fee (RFC 8748) ───────────────────────────────────────────────────
 		// must(examples.FeeCheckDomain(client))        // §5.1.1 — quote create fee

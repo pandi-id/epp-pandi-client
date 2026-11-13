@@ -81,6 +81,29 @@ schema-valid XML. See "Changed" for the migration notes.
   session and retries once on a fresh session when the previous one was lost.
 - Examples `fee_domain.go`, `launch_info_domain.go`.
 
+### Added (third pass — registry-neutral extensions)
+- TMCH (RFC 7848): `frames/mark.go` with `Mark`, `Trademark`, `TreatyOrStatute`,
+  `Court`, `SignedMark`, `EncodedSignedMark`, `ParseSMD` (TMCH `.smd` files,
+  bare base64 or raw XML), `ValidAt`, `Covers`. Signatures are retained, not verified.
+- Launch (RFC 8334): `LaunchCodeMark`, `NewSunriseCreate`, delete/update
+  extensions (§3.4, §3.5), `validatorID` on `claimKey` and `noticeID`,
+  `LaunchInfoData.Mark`, `NewLaunchNotice`; `DomainDeleteType.SetExtension`.
+- IDN: `frames/idn.go` with `idn-1.0` (draft-ietf-eppext-idnmap) and Verisign
+  `idnLang-1.0`; both added to `DefaultExtensionURIs`.
+- Examples `idn_domain.go`, `tmch_smd.go`; `CreateDomainLaunchSunrise` reads
+  a real `.smd` file from `EPP_SMD_FILE`.
+
+### Fixed (third pass)
+- Sunrise create emitted `<launch:signedMark>`, which RFC 8334 does not define;
+  it now emits `<smd:encodedSignedMark encoding="base64">` (or `<launch:codeMark>`).
+  The XML template `launch-create-sunrise.xml` was corrected as well.
+
+### Changed (third pass, breaking)
+- `LaunchCreateSunrise.SignedMark string` replaced by
+  `EncodedSignedMark *EncodedSignedMark` and `CodeMarks []LaunchCodeMark`.
+- `LaunchNotice.NoticeID` is `LaunchNoticeID{ValidatorID, Value}` (use `NewLaunchNotice`).
+- `LaunchCD.ClaimKey` field replaced by `ClaimKeys []LaunchClaimKey` and a `ClaimKey()` method.
+
 ### Changed (second pass)
 - `aqwari.net/xml` dependency removed; the encoder is stdlib only. Output no
   longer carries the redundant default `xmlns="…"` next to `xmlns:prefix`, and

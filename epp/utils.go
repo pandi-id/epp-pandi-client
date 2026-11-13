@@ -63,16 +63,20 @@ func ClientXMLAttributes() []xml.Attr {
 // prefix used on the wire. Any new extension namespace MUST be registered here,
 // otherwise Encode returns ErrUnknownNamespace.
 var namespaceAliases = map[string]string{
-	frames.NameSpaceDomain:   "domain",
-	frames.NameSpaceHost:     "host",
-	frames.NameSpaceContact:  "contact",
-	frames.NameSpaceDNSSEC10: "secDNS",
-	frames.NameSpaceDNSSEC11: "secDNS",
-	frames.NameSpaceIIS12:    "iis",
-	frames.NameSpaceRGP10:    "rgp",
-	frames.NameSpaceLaunch10: "launch",
-	frames.NameSpaceFee10:    "fee",
-	frames.NameSpaceFee021:   "fee",
+	frames.NameSpaceDomain:       "domain",
+	frames.NameSpaceHost:         "host",
+	frames.NameSpaceContact:      "contact",
+	frames.NameSpaceDNSSEC10:     "secDNS",
+	frames.NameSpaceDNSSEC11:     "secDNS",
+	frames.NameSpaceIIS12:        "iis",
+	frames.NameSpaceRGP10:        "rgp",
+	frames.NameSpaceLaunch10:     "launch",
+	frames.NameSpaceFee10:        "fee",
+	frames.NameSpaceFee021:       "fee",
+	frames.NameSpaceMark10:       "mark",
+	frames.NameSpaceSignedMark10: "smd",
+	frames.NameSpaceIDN10:        "idn",
+	frames.NameSpaceIDNLang10:    "idnLang",
 }
 
 // ErrUnknownNamespace is returned by Encode when a frame uses an XML namespace

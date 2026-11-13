@@ -1,6 +1,15 @@
 # EPP Client
 
-An EPP (Extensible Provisioning Protocol) client library for Go, specifically designed for PANDI (Pengelola Nama Domain Internet Indonesia).
+An EPP (Extensible Provisioning Protocol) client library for Go. It was built for
+PANDI (Pengelola Nama Domain Internet Indonesia) but is registry-neutral: the
+services requested at login are negotiated from the server greeting and every
+extension is optional, so it works against gTLD and other ccTLD registries too.
+
+Supported: RFC 5730–5734 (core, domain, host, contact, TCP transport),
+RFC 5910 (DNSSEC), RFC 3915 (RGP restore), RFC 8334 (launch phases: sunrise,
+claims, applications), RFC 7848 (TMCH signed marks, `.smd` file parsing),
+RFC 8748 (fees, plus the `fee-0.21` draft), IDN (`idn-1.0` and Verisign
+`idnLang-1.0`), and IIS 1.2.
 
 ## Certificate Setup
 

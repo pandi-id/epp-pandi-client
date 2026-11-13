@@ -4,7 +4,7 @@ This file provides guidance to Claude Code (claude.ai/code) when working with co
 
 ## Project Overview
 
-Go library (`github.com/al0fayz/epp-pandi-client`, Go 1.26) implementing EPP (Extensible Provisioning Protocol) for PANDI, the Indonesian domain registry. Implements RFC 5730–5734, plus extensions RFC 5910 (DNSSEC), RFC 3915 (RGP restore), RFC 8334 (Launch/TMCH), and IIS 1.2. This is a **client library only** — no server or HTTP layer.
+Go library (`github.com/al0fayz/epp-pandi-client`, Go 1.26) implementing EPP (Extensible Provisioning Protocol). Built for PANDI, the Indonesian registry, but registry-neutral: login services are negotiated from the greeting and every extension is optional. Implements RFC 5730–5734, plus RFC 5910 (DNSSEC), RFC 3915 (RGP), RFC 8334 (launch phases), RFC 7848 (TMCH signed marks), RFC 8748 (fees), IDN (`idn-1.0`, Verisign `idnLang-1.0`) and IIS 1.2. This is a **client library only** — no server or HTTP layer.
 
 ## Commands
 
@@ -37,7 +37,7 @@ bash ssl-generator.sh
 
 **No test in this repo talks to a live server.** `test/epp_test.go` is a consolidated encode/decode suite for `frames/` types (the `frames/` package itself has no `_test.go` files). `epp/golden_test.go` parses the XML fixtures in `test/testdata/golden/`, located via a path relative to the `epp/` package dir. Live-server interaction happens only through `examples/`.
 
-`TODO.md` tracks the 2026-11-13 audit: what was fixed (P0 encoding bugs, pool bugs, RFC compliance items) and what remains (TMCH mark / IDN frames, launch delete/update, `Client` field encapsulation). `CHANGELOG.md` lists the breaking API changes. CI (`.github/workflows/ci.yml`) runs gofmt, `go mod tidy -diff`, vet, and `go test -race ./...`; `make ci` does the same locally.
+`TODO.md` tracks the 2026-11-13 audit: what was fixed (P0 encoding bugs, pool bugs, RFC compliance items) and what remains (`Client` field encapsulation, XML-DSig verification of SMDs, semver tag). `CHANGELOG.md` lists the breaking API changes. CI (`.github/workflows/ci.yml`) runs gofmt, `go mod tidy -diff`, vet, and `go test -race ./...`; `make ci` does the same locally.
 
 `epp/testserver_test.go` is an in-process TLS fake EPP server; use `newFakeEPPServer(t)` and `srv.clientOpts()` to test anything that needs a real connection (sessions, pool, keep-alive) without network access.
 
@@ -48,7 +48,7 @@ The example CLI reads `.env` (copy from `.env.example`) via `examples/config.go`
 ### Packages
 
 - **`epp/`** — `Client` (TLS conn, auth, retry, rate limit, txn IDs, zap logger) and all command methods. `interfaces.go` defines `FullEPPClient` (use for mocks/DI). `pool.go` has `SessionPool` (`Acquire`/`Release`, min/max sessions, keep-alive). `builder.go` is a fluent domain-create builder. `options.go` has the `WithXxx` functional options for `NewClient`.
-- **`frames/`** — XML structs for every command and response, one file per command family; extensions each have their own file (`dnssec.go`, `launch.go`, `restore_domain.go`, `iis.go`).
+- **`frames/`** — XML structs for every command and response, one file per command family; extensions each have their own file (`dnssec.go`, `launch.go`, `mark.go`, `fee.go`, `idn.go`, `restore_domain.go`, `iis.go`). `mark.go` also has `ParseSMD` for TMCH `.smd` files.
 - **`examples/`** — one function per RFC feature (`func X(client *epp.Client) error`, decoding via `epp.Decode`), plus load-test benchmarks. Not imported by `epp/` or `frames/`. `session.go` has `WithSession` (login → fn → logout), `multi_session.go` shows `SessionPool` usage, `cmd/eppctl/` is the per-command CLI, and `cmd/epp-client/` is the menu runner.
 - **`test/`** — offline encode/decode tests and `testdata/golden/` XML fixtures.
 - **`xml/`** — raw XML request/response templates for reference only.

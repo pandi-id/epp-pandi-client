@@ -48,10 +48,11 @@ Legenda: `[x]` selesai dan tercakup test, `[ ]` belum dikerjakan.
 
 ### Ekstensi yang belum ada frame-nya
 - [x] Fee extension RFC 8748 (`frames/fee.go`): `FeeCheckExtensionType`, `FeeCreate/Renew/Transfer/UpdateExtensionType`, tipe respons `FeeCheckDataType`, `FeeCreate/Renew/Transfer/Update/DeleteDataType`. Namespace dipilih lewat `frames.FeeNamespace` (default `fee-1.0`, bisa `fee-0.21`); tipe respons mendekode keduanya (test memakai template `fee-0.21` di repo). `fee-1.0` ditambahkan ke `DefaultExtensionURIs` dan hanya diminta bila server mengiklankannya. Contoh: `examples/fee_domain.go`.
-- [ ] TMCH signed mark `mark-1.0` (RFC 7848) untuk validasi SMD.
+- [x] TMCH `mark-1.0` / `signedMark-1.0` (RFC 7848) di `frames/mark.go`: tipe `Mark`, `Trademark`, `TreatyOrStatute`, `Court`, `SignedMark`, `EncodedSignedMark`, parser `ParseSMD` untuk file `.smd` TMCH (header + blok base64), `ValidAt`, `Covers`. Tanda tangan XML disimpan apa adanya, **tidak diverifikasi** (registry yang memverifikasi).
+- [x] **Bug kepatuhan:** sunrise create sebelumnya mengirim `<launch:signedMark>` (tidak ada di RFC 8334). Kini `<smd:encodedSignedMark encoding="base64">` atau `<launch:codeMark>` sesuai §3.3.1, dengan validasi eksklusif. Template `xml/commands/extensions/launch-create-sunrise.xml` diperbaiki.
 - [x] Launch info (RFC 8334 §3.2): `LaunchInfoExtensionType` + `DomainInfoType.SetExtension`; contoh `examples/launch_info_domain.go`.
-- [ ] Launch delete/update (RFC 8334 §3.4–3.5) — jarang dipakai; tambahkan bila PANDI menjalankan fase sunrise dengan aplikasi yang bisa dibatalkan.
-- [ ] IDN (`idn-1.0`) bila PANDI mendukung IDN.
+- [x] Launch delete/update (RFC 8334 §3.4–3.5): `LaunchDeleteExtensionType`, `LaunchUpdateExtensionType`; `DomainDeleteType.SetExtension`. `claimKey`/`noticeID` kini membawa atribut `validatorID`; `LaunchInfoData.Mark` untuk `includeMark`.
+- [x] IDN di `frames/idn.go`: `idn-1.0` (draft-ietf-eppext-idnmap, `<idn:data><idn:table>`) dan Verisign `idnLang-1.0` (`<idnLang:tag>`); keduanya di `DefaultExtensionURIs` dan hanya diminta bila diiklankan server. Contoh `examples/idn_domain.go` memilih dialek dari greeting.
 
 ## P2 — Kebersihan kode & pemeliharaan
 
@@ -84,6 +85,10 @@ Legenda: `[x]` selesai dan tercakup test, `[ ]` belum dikerjakan.
 - [ ] Satukan bahasa dokumentasi (docs/ Indonesia, README/AGENTS Inggris) atau sediakan keduanya.
 
 ---
+
+## Netral registry
+
+Modul kini tidak lagi mengandalkan hal khusus PANDI: daftar layanan login disaring dari greeting, semua ekstensi (secDNS, rgp, launch, fee, idn, idnLang) opsional, dan tidak ada konstanta PANDI di `epp/` maupun `frames/`. Yang masih bernuansa PANDI hanya nilai contoh di `examples/` (`.id`, kontak `billing`) dan `docs/`.
 
 ## Belum diverifikasi terhadap server PANDI
 

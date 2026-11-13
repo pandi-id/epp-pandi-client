@@ -4,6 +4,8 @@ import (
 	"context"
 	"encoding/xml"
 	"fmt"
+	"os"
+	"time"
 
 	"github.com/al0fayz/epp-pandi-client/epp"
 	"github.com/al0fayz/epp-pandi-client/frames"
@@ -110,16 +112,30 @@ func CreateDomainLaunchSunrise(client *epp.Client) error {
 	cmd.AddHostObj("ns1.example.id")
 	cmd.AddHostObj("ns2.example.id")
 
-	// Obtain the SMD file from https://smd.trademark-clearinghouse.com
-	const smdBase64 = "MIIEuTCCA6GgAwIBAgIBBjANBgkqhkiG9w0BAQsFADBvMQswCQYDVQQ..." // truncated
-	cmd.SetExtension(frames.LaunchExtensionCreateSunriseType{
-		Create: frames.LaunchCreateSunrise{
-			Phase:      frames.LaunchPhase{Name: "sunrise"},
-			SignedMark: smdBase64,
-		},
-	})
+	// The SMD file is downloaded from the TMCH (https://www.trademark-clearinghouse.com).
+	// ParseSMD accepts the .smd file as-is and yields the base64 payload plus the
+	// decoded mark, so the label and validity window can be checked locally first.
+	smdFile := os.Getenv("EPP_SMD_FILE")
+	if smdFile == "" {
+		return fmt.Errorf("set EPP_SMD_FILE to the path of a TMCH .smd file")
+	}
+	raw, err := os.ReadFile(smdFile)
+	if err != nil {
+		return fmt.Errorf("read smd: %w", err)
+	}
+	smd, err := frames.ParseSMD(raw)
+	if err != nil {
+		return err
+	}
+	if err := smd.SignedMark.ValidAt(time.Now()); err != nil {
+		return err
+	}
+	if !smd.SignedMark.Covers("my-trademark") {
+		return fmt.Errorf("smd %s does not cover label my-trademark (labels: %v)", smd.SignedMark.ID, smd.SignedMark.Mark.Labels())
+	}
+	cmd.SetExtension(frames.NewSunriseCreate(smd.Encoded))
 
-	raw, err := client.CreateDomain(context.Background(), cmd)
+	raw, err = client.CreateDomain(context.Background(), cmd)
 	if err != nil {
 		return fmt.Errorf("create domain sunrise: %w", err)
 	}
@@ -157,11 +173,7 @@ func CreateDomainLaunchClaims(client *epp.Client) error {
 		Create: frames.LaunchCreateClaims{
 			Phase: frames.LaunchPhase{Name: "claims"},
 			Notices: []frames.LaunchNotice{
-				{
-					NoticeID:     "49FD46E6C4B45C55D4AC",
-					NotAfter:     "2026-06-01T09:00:00.0Z",
-					AcceptedDate: "2026-05-13T08:00:00.0Z",
-				},
+				frames.NewLaunchNotice("49FD46E6C4B45C55D4AC", "2026-06-01T09:00:00.0Z", "2026-05-13T08:00:00.0Z"),
 			},
 		},
 	})
