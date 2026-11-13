@@ -3,6 +3,69 @@
 All notable changes to this library are documented here. The format follows
 [Keep a Changelog](https://keepachangelog.com/) and versions follow semver.
 
+## [2.0.1] — 2026-11-13
+
+Correctness release: every change below makes the client emit XML that
+validates against the IANA schemas, which 2.0.0 did not in a few places.
+Code that builds the affected frames through the setters is unaffected;
+code that fills these structs by literal needs the adjustments noted.
+
+### Changed (API, relative to 2.0.0)
+- `DomainRenew.ExpireDate` is `frames.Date` (xs:date) instead of `time.Time`.
+- `ContactTransferType` now has `Command.Transfer` / `Command.Operation`
+  (op attribute); build it with `frames.NewContactTransfer`.
+- `RgpRestoreReport` lost its `Op` field; the report sits in
+  `RgpRestoreElement.Report`. `SetReport` is unchanged for callers.
+- `LoginServices.ServiceExtension` is a pointer; `HostUpdate.Change` is `*HostChange`.
+- `Validate` now rejects domain/contact create without `authInfo`, mixed
+  `hostObj`/`hostAttr`, and host updates without add/rem/chg.
+
+### Fixed
+- `DomainRenew.ExpireDate` is now `frames.Date` and marshals as `YYYY-MM-DD`
+  (`xs:date`, RFC 5731 §3.2.3) instead of an RFC 3339 timestamp, which
+  schema-validating registries rejected. `SetExpDate(time.Time)` keeps working;
+  `SetCurExpDate("YYYY-MM-DD")` was added.
+
+### Fixed (schema audit)
+- `<login>` emitted an empty `<svcExtension/>` when no extension URI was
+  requested; epp-1.0.xsd requires at least one `<extURI>` inside it. The
+  element is now omitted (`LoginServices.ServiceExtension` is a pointer;
+  use `frames.NewLogin` / `SetExtensionURIs`). `Login.Validate` enforces the
+  schema minimums (clID ≥ 3, pw ≥ 6 characters, ≥ 1 objURI).
+- Host `<update>` always emitted an empty `<host:chg/>`; host-1.0.xsd chgType
+  requires `<name>`. `HostUpdate.Change` is now `*HostChange` and
+  `HostUpdateType.Validate` requires add, rem or chg.
+- Domain and contact `<create>` now require `authInfo` in `Validate`, as the
+  XSD createType does (`authInfo` is not optional in either schema).
+
+### Added
+- `frames.NullAuthInfo()` → `<authInfo><null/></authInfo>` to clear a domain's
+  authorization info in `<update><chg>` (RFC 5731 §3.2.5).
+- `DomainPanDataType`, `ContactPanDataType`, `HostPanDataType` for pending-action
+  notifications delivered through `<poll>` (RFC 5731/5733/5732 §3.3).
+- `HostCreateType.Validate`.
+
+### Fixed (XSD validation)
+Every encodable frame and every template under `xml/` is now validated with
+xmllint against the IANA schemas vendored in `test/testdata/xsd/`
+(`TestFramesValidateAgainstXSD`, `TestTemplatesValidateAgainstXSD`, `make validate-xml`).
+That pass found and fixed:
+- `<contact:transfer>` lacked the mandatory `op` attribute on the EPP
+  `<transfer>` element. `ContactTransferType` now mirrors the domain shape
+  (`Command.Transfer` + `Command.Operation`); use `frames.NewContactTransfer`.
+- The RGP restore report body was emitted directly under `<rgp:restore>`;
+  rgp-1.0.xsd requires it inside `<rgp:report>`. `RgpRestoreReport` lost its
+  `Op` field; `SetReport` builds the correct nesting. One or two statements
+  are accepted (schema `maxOccurs="2"`), not exactly two.
+- `<domain:ns>` is a schema choice: `hostObj`+ or `hostAttr`+, never both.
+  `NameServer.Validate` enforces it (called from domain create/update).
+- Templates: identifiers longer than 16 characters (eppcom clIDType),
+  odd-length DNSSEC digests, `rem`/`add` order in the DNSSEC update, files that
+  held several XML documents (now one document per file), the RFC 5730
+  abstract `obj` namespace example, and the fee check response moved to the
+  fee-1.0 layout.
+
+
 ## [2.0.0] — 2026-11-13
 
 Module path is now `github.com/al0fayz/epp-pandi-client/v2` (Go semantic
@@ -112,51 +175,6 @@ the migration notes. Earlier tags (`v1.0.x`, `v1.1.0`) keep the old path.
   `xmlns:prefix` is now the first attribute.
 - `DomainRestoreType.Extension` is `*ExtensionBlock` (was `*RgpUpdateType`);
   `SetDomain` installs the RGP restore request automatically.
-
-### Fixed (merge follow-up)
-- `DomainRenew.ExpireDate` is now `frames.Date` and marshals as `YYYY-MM-DD`
-  (`xs:date`, RFC 5731 §3.2.3) instead of an RFC 3339 timestamp, which
-  schema-validating registries rejected. `SetExpDate(time.Time)` keeps working;
-  `SetCurExpDate("YYYY-MM-DD")` was added.
-
-### Fixed (schema audit follow-up)
-- `<login>` emitted an empty `<svcExtension/>` when no extension URI was
-  requested; epp-1.0.xsd requires at least one `<extURI>` inside it. The
-  element is now omitted (`LoginServices.ServiceExtension` is a pointer;
-  use `frames.NewLogin` / `SetExtensionURIs`). `Login.Validate` enforces the
-  schema minimums (clID ≥ 3, pw ≥ 6 characters, ≥ 1 objURI).
-- Host `<update>` always emitted an empty `<host:chg/>`; host-1.0.xsd chgType
-  requires `<name>`. `HostUpdate.Change` is now `*HostChange` and
-  `HostUpdateType.Validate` requires add, rem or chg.
-- Domain and contact `<create>` now require `authInfo` in `Validate`, as the
-  XSD createType does (`authInfo` is not optional in either schema).
-
-### Added (schema audit follow-up)
-- `frames.NullAuthInfo()` → `<authInfo><null/></authInfo>` to clear a domain's
-  authorization info in `<update><chg>` (RFC 5731 §3.2.5).
-- `DomainPanDataType`, `ContactPanDataType`, `HostPanDataType` for pending-action
-  notifications delivered through `<poll>` (RFC 5731/5733/5732 §3.3).
-- `HostCreateType.Validate`.
-
-### Fixed (XSD validation pass)
-Every encodable frame and every template under `xml/` is now validated with
-xmllint against the IANA schemas vendored in `test/testdata/xsd/`
-(`TestFramesValidateAgainstXSD`, `TestTemplatesValidateAgainstXSD`, `make validate-xml`).
-That pass found and fixed:
-- `<contact:transfer>` lacked the mandatory `op` attribute on the EPP
-  `<transfer>` element. `ContactTransferType` now mirrors the domain shape
-  (`Command.Transfer` + `Command.Operation`); use `frames.NewContactTransfer`.
-- The RGP restore report body was emitted directly under `<rgp:restore>`;
-  rgp-1.0.xsd requires it inside `<rgp:report>`. `RgpRestoreReport` lost its
-  `Op` field; `SetReport` builds the correct nesting. One or two statements
-  are accepted (schema `maxOccurs="2"`), not exactly two.
-- `<domain:ns>` is a schema choice: `hostObj`+ or `hostAttr`+, never both.
-  `NameServer.Validate` enforces it (called from domain create/update).
-- Templates: identifiers longer than 16 characters (eppcom clIDType),
-  odd-length DNSSEC digests, `rem`/`add` order in the DNSSEC update, files that
-  held several XML documents (now one document per file), the RFC 5730
-  abstract `obj` namespace example, and the fee check response moved to the
-  fee-1.0 layout.
 
 ### Migrating from v1.1.1 / v1.1.2
 Those tags (published between the audit and this release) shipped early
