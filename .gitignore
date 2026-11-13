@@ -31,3 +31,6 @@
 coverage.txt
 coverage.html
 *.coverprofile
+
+# keep the directory, never its contents
+!/ssl-certs/.gitkeep

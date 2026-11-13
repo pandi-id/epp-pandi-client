@@ -8,7 +8,7 @@ import (
 	"testing"
 	"time"
 
-	"github.com/al0fayz/epp-pandi-client/frames"
+	"github.com/al0fayz/epp-pandi-client/v2/frames"
 )
 
 // TestClientSessionAgainstFakeServer exercises connect → login → command → logout

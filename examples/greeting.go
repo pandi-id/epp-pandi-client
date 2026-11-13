@@ -4,7 +4,7 @@ import (
 	"context"
 	"fmt"
 
-	"github.com/al0fayz/epp-pandi-client/epp"
+	"github.com/al0fayz/epp-pandi-client/v2/epp"
 )
 
 // Greeting sends an EPP <hello> command and prints the server greeting.

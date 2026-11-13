@@ -4,7 +4,7 @@ import (
 	"encoding/xml"
 	"fmt"
 
-	"github.com/al0fayz/epp-pandi-client/frames"
+	"github.com/al0fayz/epp-pandi-client/v2/frames"
 )
 
 // Decode unmarshals a raw EPP response, filling <resData> into a new T and

@@ -6,8 +6,8 @@ import (
 	"fmt"
 	"time"
 
-	"github.com/al0fayz/epp-pandi-client/epp"
-	"github.com/al0fayz/epp-pandi-client/frames"
+	"github.com/al0fayz/epp-pandi-client/v2/epp"
+	"github.com/al0fayz/epp-pandi-client/v2/frames"
 )
 
 // RenewDomain extends the registration period of an existing domain.

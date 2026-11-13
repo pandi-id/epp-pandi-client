@@ -6,7 +6,7 @@ import (
 	"testing"
 	"time"
 
-	"github.com/al0fayz/epp-pandi-client/frames"
+	"github.com/al0fayz/epp-pandi-client/v2/frames"
 	"golang.org/x/time/rate"
 )
 

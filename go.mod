@@ -1,4 +1,4 @@
-module github.com/al0fayz/epp-pandi-client
+module github.com/al0fayz/epp-pandi-client/v2
 
 go 1.26
 

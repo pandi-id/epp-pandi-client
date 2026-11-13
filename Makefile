@@ -24,6 +24,7 @@ certs:           ## Self-signed certs for local testing (ssl-certs/)
 eppctl:          ## Build the per-command CLI into ./bin/eppctl
 	mkdir -p bin && go build -o bin/eppctl ./examples/cmd/eppctl
 
-ci: fmt vet test-race
+ci: vet test-race       ## What to run before tagging a release
+	test -z "$$(gofmt -l .)"
 	go mod tidy -diff
 	go build ./examples/...

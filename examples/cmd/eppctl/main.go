@@ -32,9 +32,9 @@ import (
 	"fmt"
 	"os"
 
-	"github.com/al0fayz/epp-pandi-client/epp"
-	"github.com/al0fayz/epp-pandi-client/examples"
-	"github.com/al0fayz/epp-pandi-client/frames"
+	"github.com/al0fayz/epp-pandi-client/v2/epp"
+	"github.com/al0fayz/epp-pandi-client/v2/examples"
+	"github.com/al0fayz/epp-pandi-client/v2/frames"
 )
 
 type command struct {

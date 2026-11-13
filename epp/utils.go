@@ -12,7 +12,7 @@ import (
 	"strings"
 	"time"
 
-	"github.com/al0fayz/epp-pandi-client/frames"
+	"github.com/al0fayz/epp-pandi-client/v2/frames"
 )
 
 const rootLocalName = "epp"

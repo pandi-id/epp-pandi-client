@@ -4,8 +4,8 @@ import (
 	"context"
 	"fmt"
 
-	"github.com/al0fayz/epp-pandi-client/epp"
-	"github.com/al0fayz/epp-pandi-client/frames"
+	"github.com/al0fayz/epp-pandi-client/v2/epp"
+	"github.com/al0fayz/epp-pandi-client/v2/frames"
 )
 
 // CreateHost creates a nameserver object with IPv4 and IPv6 glue.

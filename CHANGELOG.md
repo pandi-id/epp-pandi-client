@@ -3,10 +3,12 @@
 All notable changes to this library are documented here. The format follows
 [Keep a Changelog](https://keepachangelog.com/) and versions follow semver.
 
-## [Unreleased] — 2026-11-13
+## [2.0.0] — 2026-11-13
 
-This release contains **breaking changes** in `frames/` made to produce
-schema-valid XML. See "Changed" for the migration notes.
+Module path is now `github.com/al0fayz/epp-pandi-client/v2` (Go semantic
+import versioning for a major release). This release contains **breaking
+changes** in `frames/` made to produce schema-valid XML; see "Changed" for
+the migration notes. Earlier tags (`v1.0.x`, `v1.1.0`) keep the old path.
 
 ### Fixed
 - Extensions attached through `ExtensionBlock` (DNSSEC create/update, Launch

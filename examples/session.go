@@ -5,7 +5,7 @@ import (
 	"fmt"
 	"time"
 
-	"github.com/al0fayz/epp-pandi-client/epp"
+	"github.com/al0fayz/epp-pandi-client/v2/epp"
 )
 
 // WithSession runs fn inside one complete EPP session:
