@@ -1,0 +1,24 @@
+<?xml version="1.0" encoding="UTF-8" standalone="no"?>
+<!-- EPP Poll Acknowledge Response
+     RFC 5730 Section 2.9.2.3: https://www.rfc-editor.org/rfc/rfc5730.html#section-2.9.2.3
+     After receiving a poll message (code 1301), the client sends:
+       <poll op="ack" msgID="12345"/>
+     The server dequeues the message and returns:
+       Result code 1000 — success
+       <msgQ count="N"> — number of messages still remaining in the queue
+     If count=0, the queue is now empty. -->
+<epp xmlns="urn:ietf:params:xml:ns:epp-1.0"
+     xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance"
+     xsi:schemaLocation="urn:ietf:params:xml:ns:epp-1.0 epp-1.0.xsd">
+  <response>
+    <result code="1000">
+      <msg>Command completed successfully</msg>
+    </result>
+    <!-- msgQ count is now 2 (one message was dequeued) -->
+    <msgQ count="2" id="12345"/>
+    <trID>
+      <clTRID>ABC-12345</clTRID>
+      <svTRID>54321-XYZ</svTRID>
+    </trID>
+  </response>
+</epp>

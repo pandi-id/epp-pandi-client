@@ -49,9 +49,15 @@ type ContactDelete struct {
 	Name string `xml:"id"`
 }
 
-func (c *ContactDeleteType) SetContactId(id string) {
+// SetContactID sets the contact identifier to delete.
+func (c *ContactDeleteType) SetContactID(id string) {
 	c.Delete.Name = id
 }
+
+// SetContactId sets the contact identifier to delete.
+//
+// Deprecated: use SetContactID.
+func (c *ContactDeleteType) SetContactId(id string) { c.SetContactID(id) }
 
 /**
 Transfer Contact

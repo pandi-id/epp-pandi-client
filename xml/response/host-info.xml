@@ -1,0 +1,37 @@
+<?xml version="1.0" encoding="UTF-8" standalone="no"?>
+<!-- EPP Host Info Response
+     RFC 5732 Section 3.1.2: https://www.rfc-editor.org/rfc/rfc5732.html#section-3.1.2
+     The server returns a <host:infData> element with the full host object details.
+     IP addresses are only returned if the host is subordinate (in-bailiwick):
+     its name falls within a zone that the registry manages.
+     Out-of-bailiwick hosts (glue-less delegations) have no IP addresses. -->
+<epp xmlns="urn:ietf:params:xml:ns:epp-1.0"
+     xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance"
+     xsi:schemaLocation="urn:ietf:params:xml:ns:epp-1.0 epp-1.0.xsd">
+  <response>
+    <result code="1000">
+      <msg>Command completed successfully</msg>
+    </result>
+    <resData>
+      <host:infData xmlns:host="urn:ietf:params:xml:ns:host-1.0">
+        <host:name>ns1.example.id</host:name>
+        <host:roid>NS1EXAMPLE-REG</host:roid>
+        <host:status s="ok"/>
+        <!-- IPv4 glue address -->
+        <host:addr ip="v4">192.0.2.1</host:addr>
+        <!-- IPv6 glue address -->
+        <host:addr ip="v6">2001:db8::1</host:addr>
+        <!-- Sponsoring registrar -->
+        <host:clID>pandi-registrar-001</host:clID>
+        <host:crID>pandi-registrar-001</host:crID>
+        <host:crDate>2024-01-15T08:00:00.0Z</host:crDate>
+        <host:upID>pandi-registrar-001</host:upID>
+        <host:upDate>2025-01-01T00:00:00.0Z</host:upDate>
+      </host:infData>
+    </resData>
+    <trID>
+      <clTRID>ABC-12345</clTRID>
+      <svTRID>54321-XYZ</svTRID>
+    </trID>
+  </response>
+</epp>

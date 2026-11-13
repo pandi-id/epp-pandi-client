@@ -1,5 +1,7 @@
 package frames
 
+import "fmt"
+
 // ContactStatusType represents contact status types.
 // RFC 5733 Section 2.2: https://www.rfc-editor.org/rfc/rfc5733.html#section-2.2
 type ContactStatusType string
@@ -57,50 +59,66 @@ type ContactChange struct {
 	Disclose   *Disclose    `xml:"disclose,omitempty"`
 }
 
-func (c *ContactUpdateType) SetContactId(id string) {
+// SetContactID sets the contact identifier to update.
+func (c *ContactUpdateType) SetContactID(id string) {
 	c.Update.Name = id
 }
 
-func (c *ContactUpdateType) ChangeAuthInfo(password string) {
+// SetContactId sets the contact identifier to update.
+//
+// Deprecated: use SetContactID.
+func (c *ContactUpdateType) SetContactId(id string) { c.SetContactID(id) }
+
+// Validate requires at least one of add, rem or chg and a valid disclose policy.
+// RFC 5733 Section 3.2.5: https://www.rfc-editor.org/rfc/rfc5733.html#section-3.2.5
+func (c *ContactUpdateType) Validate() error {
+	if c.Update.Name == "" {
+		return fmt.Errorf("contact update: id is required")
+	}
+	if c.Update.Add == nil && c.Update.Remove == nil && c.Update.Change == nil {
+		return fmt.Errorf("contact update: at least one of add, rem or chg is required (RFC 5733 Section 3.2.5)")
+	}
+	if c.Update.Change != nil {
+		return c.Update.Change.Disclose.Validate()
+	}
+	return nil
+}
+
+func (c *ContactUpdateType) ensureChange() {
 	if c.Update.Change == nil {
 		c.Update.Change = &ContactChange{}
 	}
+}
+
+func (c *ContactUpdateType) ChangeAuthInfo(password string) {
+	c.ensureChange()
 	c.Update.Change.AuthInfo = &AuthInfo{Password: password}
 }
 
 func (c *ContactUpdateType) ChangeEmail(email string) {
-	if c.Update.Change == nil {
-		c.Update.Change = &ContactChange{}
-	}
+	c.ensureChange()
 	c.Update.Change.Email = email
 }
 
 func (c *ContactUpdateType) ChangeVoice(voice E164Type) {
-	if c.Update.Change == nil {
-		c.Update.Change = &ContactChange{}
-	}
+	c.ensureChange()
 	c.Update.Change.Voice = &voice
 }
 
 func (c *ContactUpdateType) ChangeFax(fax E164Type) {
-	if c.Update.Change == nil {
-		c.Update.Change = &ContactChange{}
-	}
+	c.ensureChange()
 	c.Update.Change.Fax = &fax
 }
 
 func (c *ContactUpdateType) ChangePostalInfo(postal PostalInfo) {
-	if c.Update.Change == nil {
-		c.Update.Change = &ContactChange{}
-	}
+	c.ensureChange()
 	c.Update.Change.PostalInfo = append(c.Update.Change.PostalInfo, postal)
 }
 
-func (c *ContactUpdateType) ChangeDisclose(disclose Disclose) {
-	if c.Update.Change == nil {
-		c.Update.Change = &ContactChange{}
-	}
-	c.Update.Change.Disclose = &disclose
+// ChangeDisclose replaces the disclose policy (see NewDisclose).
+func (c *ContactUpdateType) ChangeDisclose(d *Disclose) {
+	c.ensureChange()
+	c.Update.Change.Disclose = d
 }
 
 func (c *ContactUpdateType) AddStatus(status ContactStatus) {

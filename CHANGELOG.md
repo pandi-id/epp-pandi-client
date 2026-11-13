@@ -113,6 +113,24 @@ the migration notes. Earlier tags (`v1.0.x`, `v1.1.0`) keep the old path.
 - `DomainRestoreType.Extension` is `*ExtensionBlock` (was `*RgpUpdateType`);
   `SetDomain` installs the RGP restore request automatically.
 
+### Migrating from v1.1.1 / v1.1.2
+Those tags (published between the audit and this release) shipped early
+versions of some of the same features under different names:
+- `frames.FeeAmount` → `frames.Fee`; `FeeTxnAck` → `FeeTransform`;
+  `FeeCheckExtensionType.Check` → fields `Currency`/`Commands` on the type itself;
+  `FeeCheckData.Items` → `CD`; `FeeCommandQuery` → `FeeCheckCommand`;
+  `FeeCommandResponse` → `FeeCommandData`. Default namespace is now `fee-1.0`
+  (set `frames.FeeNamespace = frames.NameSpaceFee021` for the draft).
+- `frames.Greeting.ServerName` → `ServerID`; `ServiceMenu.Extensions.ExtURIs` →
+  `ServiceMenu.ExtensionURIs`. The DCP block is kept as `Greeting.DCP`.
+- `frames.LaunchCD.ClaimKey` (pointer) → `ClaimKeys` slice plus `ClaimKey()` method.
+- `frames.Disclose` children are now empty typed elements (`DiscloseTypedField`,
+  `EmptyTag`) as RFC 5733 §2.9 requires; build with `NewDisclose(flag).WithEmail()…`
+  and attach with `SetDisclose` / `ChangeDisclose`.
+- `examples/helpers.go` was removed; use `epp.Decode` / `epp.DecodeResponse`.
+- `SetContactID` is the canonical spelling; `SetContactId` remains as a
+  deprecated alias.
+
 ### Deprecated
 - `frames.DomainChekDataType` (alias of `DomainCheckDataType`),
   `DomainCreateType.AddAddr` (use `AddHostObj`), `DomainCreateType.AddHostObject`

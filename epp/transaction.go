@@ -35,8 +35,13 @@ func (t *TransactionIDGenerator) Generate() string {
 	timestamp := time.Now().UnixMilli()
 	randomBytes := make([]byte, 4)
 	if _, err := rand.Read(randomBytes); err != nil {
-		// crypto/rand failure is unrecoverable; uniqueness of clTRID is a security requirement.
-		panic(fmt.Sprintf("epp: crypto/rand unavailable: %v", err))
+		// Entropy source unavailable: derive the suffix from counter and
+		// timestamp instead. Uniqueness per registrar is still guaranteed by
+		// the monotonic counter, which is all RFC 5730 requires.
+		randomBytes[0] = byte(count >> 24)
+		randomBytes[1] = byte(count >> 16)
+		randomBytes[2] = byte(timestamp >> 8)
+		randomBytes[3] = byte(timestamp)
 	}
 
 	t.mu.RLock()

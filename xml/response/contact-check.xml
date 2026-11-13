@@ -1,0 +1,33 @@
+<?xml version="1.0" encoding="UTF-8" standalone="no"?>
+<!-- EPP Contact Check Response
+     RFC 5733 Section 3.1.1: https://www.rfc-editor.org/rfc/rfc5733.html#section-3.1.1
+     The server returns a <contact:chkData> element containing one <contact:cd>
+     per queried contact ID:
+       <contact:id avail="1|0"> - availability flag
+       <contact:reason>          - optional reason when avail="0" -->
+<epp xmlns="urn:ietf:params:xml:ns:epp-1.0"
+     xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance"
+     xsi:schemaLocation="urn:ietf:params:xml:ns:epp-1.0 epp-1.0.xsd">
+  <response>
+    <result code="1000">
+      <msg>Command completed successfully</msg>
+    </result>
+    <resData>
+      <contact:chkData xmlns:contact="urn:ietf:params:xml:ns:contact-1.0">
+        <!-- avail="1": contact ID is available to be created -->
+        <contact:cd>
+          <contact:id avail="1">pandi-contact-new</contact:id>
+        </contact:cd>
+        <!-- avail="0": contact ID already exists in the registry -->
+        <contact:cd>
+          <contact:id avail="0">pandi-contact-001</contact:id>
+          <contact:reason>In use</contact:reason>
+        </contact:cd>
+      </contact:chkData>
+    </resData>
+    <trID>
+      <clTRID>ABC-12345</clTRID>
+      <svTRID>54321-XYZ</svTRID>
+    </trID>
+  </response>
+</epp>

@@ -1,5 +1,7 @@
 package frames
 
+import "fmt"
+
 // Reference: https://datatracker.ietf.org/doc/html/rfc5733#section-3.2.1
 // ContactCreateType represents a contact create command.
 type ContactCreateType struct {
@@ -29,22 +31,70 @@ type PostalInfo struct {
 	Type         PostalInfoType `xml:"type,attr"`
 }
 
-// Disclose represents fields that may be disclosed to the public.
+// Disclose represents the <contact:disclose> element that opts fields in or
+// out of public disclosure.
+// RFC 5733 Section 2.9: https://www.rfc-editor.org/rfc/rfc5733.html#section-2.9
+//
+// Every child is an EMPTY element. Flag gives the direction: flag="1" means the
+// listed elements MAY be disclosed, flag="0" means they MUST NOT be. Name, Org
+// and Addr carry a type attribute ("int" or "loc") scoping them to one
+// postalInfo entry. Use NewDisclose and the With* helpers.
 type Disclose struct {
-	Name         InternationalOrLocalType `xml:"name,omitempty"`
-	Organization InternationalOrLocalType `xml:"org,omitempty"`
-	Address      InternationalOrLocalType `xml:"addr,omitempty"`
-	Voice        bool                     `xml:"voice,omitempty"`
-	Fax          bool                     `xml:"fax,omitempty"`
-	Email        bool                     `xml:"email,omitempty"`
-	Flag         bool                     `xml:"flag,attr"`
+	Flag         bool                `xml:"flag,attr"`
+	Name         *DiscloseTypedField `xml:"name,omitempty"`
+	Organization *DiscloseTypedField `xml:"org,omitempty"`
+	Address      *DiscloseTypedField `xml:"addr,omitempty"`
+	Voice        *EmptyTag           `xml:"voice,omitempty"`
+	Fax          *EmptyTag           `xml:"fax,omitempty"`
+	Email        *EmptyTag           `xml:"email,omitempty"`
 }
 
-// InternationalOrLocalType represents a value with a type set to an available
-// postal info type.
-type InternationalOrLocalType struct {
-	Value string         `xml:",chardata"`
-	Type  PostalInfoType `xml:"type,attr"`
+// DiscloseTypedField is an empty <name>, <org> or <addr> element inside
+// <disclose> with a type attribute ("int" or "loc").
+type DiscloseTypedField struct {
+	Type PostalInfoType `xml:"type,attr"`
+}
+
+// NewDisclose starts a disclose policy; flag=true allows disclosure of the
+// listed fields, flag=false forbids it.
+func NewDisclose(flag bool) *Disclose { return &Disclose{Flag: flag} }
+
+// WithName lists <name type="..."> in the policy.
+func (d *Disclose) WithName(t PostalInfoType) *Disclose {
+	d.Name = &DiscloseTypedField{Type: t}
+	return d
+}
+
+// WithOrg lists <org type="..."> in the policy.
+func (d *Disclose) WithOrg(t PostalInfoType) *Disclose {
+	d.Organization = &DiscloseTypedField{Type: t}
+	return d
+}
+
+// WithAddr lists <addr type="..."> in the policy.
+func (d *Disclose) WithAddr(t PostalInfoType) *Disclose {
+	d.Address = &DiscloseTypedField{Type: t}
+	return d
+}
+
+// WithVoice lists <voice/> in the policy.
+func (d *Disclose) WithVoice() *Disclose { d.Voice = Empty(); return d }
+
+// WithFax lists <fax/> in the policy.
+func (d *Disclose) WithFax() *Disclose { d.Fax = Empty(); return d }
+
+// WithEmail lists <email/> in the policy.
+func (d *Disclose) WithEmail() *Disclose { d.Email = Empty(); return d }
+
+// Validate requires at least one listed element (RFC 5733 Section 2.9).
+func (d *Disclose) Validate() error {
+	if d == nil {
+		return nil
+	}
+	if d.Name == nil && d.Organization == nil && d.Address == nil && d.Voice == nil && d.Fax == nil && d.Email == nil {
+		return fmt.Errorf("contact disclose: at least one element must be listed (RFC 5733 Section 2.9)")
+	}
+	return nil
 }
 
 // PostalInfoType represents the type of a postal info.
@@ -72,9 +122,29 @@ type E164Type struct {
 	X     string `xml:"x,attr,omitempty"`
 }
 
-// create
-func (c *ContactCreateType) SetContactId(id string) {
+// SetContactID sets the contact identifier.
+func (c *ContactCreateType) SetContactID(id string) {
 	c.Create.ID = id
+}
+
+// SetContactId sets the contact identifier.
+//
+// Deprecated: use SetContactID.
+func (c *ContactCreateType) SetContactId(id string) { c.SetContactID(id) }
+
+// Validate checks required elements and the disclose policy.
+// RFC 5733 Section 3.2.1: https://www.rfc-editor.org/rfc/rfc5733.html#section-3.2.1
+func (c *ContactCreateType) Validate() error {
+	if c.Create.ID == "" {
+		return fmt.Errorf("contact create: id is required")
+	}
+	if len(c.Create.PostalInfo) == 0 {
+		return fmt.Errorf("contact create: at least one postalInfo is required")
+	}
+	if c.Create.Email == "" {
+		return fmt.Errorf("contact create: email is required")
+	}
+	return c.Create.Disclose.Validate()
 }
 
 func (c *ContactCreateType) SetAuthInfo(password string) {
@@ -95,7 +165,14 @@ func (c *ContactCreateType) AddPostalInfo(postal PostalInfo) {
 	c.Create.PostalInfo = append(c.Create.PostalInfo, postal)
 }
 
-// add disclose
+// SetDisclose attaches a disclose policy (see NewDisclose).
+func (c *ContactCreateType) SetDisclose(d *Disclose) {
+	c.Create.Disclose = d
+}
+
+// AddDisclose attaches a disclose policy by value.
+//
+// Deprecated: use SetDisclose with NewDisclose.
 func (c *ContactCreateType) AddDisclose(disclose Disclose) {
 	c.Create.Disclose = &disclose
 }

@@ -411,3 +411,32 @@ func TestDNSSECValidate(t *testing.T) {
 		t.Errorf("remove all + add should be valid: %v", err)
 	}
 }
+
+// TestEncodeContactDisclose pins the RFC 5733 §2.9 disclose shape: empty
+// children, typed name/org/addr, flag attribute.
+func TestEncodeContactDisclose(t *testing.T) {
+	c := &frames.ContactCreateType{}
+	c.SetContactID("c-1")
+	c.SetEmail("a@b.id")
+	c.AddPostalInfo(frames.PostalInfo{Type: frames.PostalInfoInternational, Name: "A", Address: frames.Address{City: "X", CountryCode: "ID"}})
+	c.SetDisclose(frames.NewDisclose(false).WithName(frames.PostalInfoInternational).WithVoice().WithEmail())
+
+	if err := c.Validate(); err != nil {
+		t.Fatal(err)
+	}
+	out, err := Encode(c, ClientXMLAttributes())
+	if err != nil {
+		t.Fatal(err)
+	}
+	got := collapse(out)
+	want := `<contact:disclose flag="false"><contact:name type="int" /><contact:voice /><contact:email /></contact:disclose>`
+	if !strings.Contains(got, want) {
+		t.Fatalf("missing %q in:\n%s", want, out)
+	}
+
+	empty := frames.NewDisclose(true)
+	c.SetDisclose(empty)
+	if err := c.Validate(); err == nil {
+		t.Error("disclose with no elements should be invalid")
+	}
+}

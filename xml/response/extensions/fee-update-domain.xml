@@ -1,0 +1,55 @@
+<?xml version="1.0" encoding="UTF-8" standalone="no"?>
+<!-- EPP Domain Update Response with Fee extension charge confirmation (RGP Restore) -->
+<!-- RFC 5731 Section 3.2.5:              https://www.rfc-editor.org/rfc/rfc5731.html#section-3.2.5 -->
+<!-- RFC 3915 Section 3.1:                https://www.rfc-editor.org/rfc/rfc3915.html#section-3.1   -->
+<!-- draft-ietf-regext-epp-fees Section 3: https://datatracker.ietf.org/doc/html/draft-ietf-regext-epp-fees -->
+<!--
+  When a domain restore request (update + rgp:restore op="request") also includes
+  a <fee:update> element acknowledging the restore fee, the server confirms the
+  transaction by returning <fee:updData> in the response <extension> block.
+
+  This is the response to the combined RGP restore + fee acknowledgement command
+  from xml/commands/extensions/fee-restore-domain.xml.
+
+  The domain status transitions from "redemptionPeriod" to "pendingRestore".
+  The registrar then has a limited window to submit the Restore Report (Step 2).
+
+  <fee:updData> contains:
+    - <fee:currency>: the currency used for the transaction
+    - <fee:fee>: the restore fee charged
+    - <fee:balance>: optional remaining account balance
+    - <fee:creditLimit>: optional credit limit
+-->
+<epp xmlns="urn:ietf:params:xml:ns:epp-1.0"
+     xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance"
+     xsi:schemaLocation="urn:ietf:params:xml:ns:epp-1.0 epp-1.0.xsd">
+  <response>
+    <!--
+      1000: Command completed successfully.
+      Domain moves from redemptionPeriod to pendingRestore status.
+      Submit Restore Report within 7 days to complete the process.
+    -->
+    <result code="1000">
+      <msg>Command completed successfully</msg>
+    </result>
+    <extension>
+      <!--
+        fee:updData confirms the restore fee charged.
+        The registrar should verify this matches the fee they acknowledged
+        in their <fee:update> command extension.
+      -->
+      <fee:updData xmlns:fee="urn:ietf:params:xml:ns:epp:fee-0.21">
+        <fee:currency>IDR</fee:currency>
+        <!-- Restore fee: IDR 2,500,000 (typically non-refundable) -->
+        <fee:fee description="Restore Fee" refundable="0">2500000.00</fee:fee>
+        <!-- Optional: remaining balance after the restore fee -->
+        <fee:balance>37500000.00</fee:balance>
+        <fee:creditLimit>0.00</fee:creditLimit>
+      </fee:updData>
+    </extension>
+    <trID>
+      <clTRID>ABC-12345</clTRID>
+      <svTRID>54321-XYZ</svTRID>
+    </trID>
+  </response>
+</epp>

@@ -1,0 +1,38 @@
+<?xml version="1.0" encoding="UTF-8" standalone="no"?>
+<!-- EPP Domain Check Response
+     RFC 5731 Section 3.1.1: https://www.rfc-editor.org/rfc/rfc5731.html#section-3.1.1
+     The server returns a <domain:chkData> element containing one <domain:cd>
+     per queried domain name. Each <domain:cd> holds:
+       <domain:name avail="1|0"> — availability flag
+       <domain:reason>           — optional reason when avail="0" (e.g. "In use") -->
+<epp xmlns="urn:ietf:params:xml:ns:epp-1.0"
+     xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance"
+     xsi:schemaLocation="urn:ietf:params:xml:ns:epp-1.0 epp-1.0.xsd">
+  <response>
+    <result code="1000">
+      <msg>Command completed successfully</msg>
+    </result>
+    <resData>
+      <domain:chkData xmlns:domain="urn:ietf:params:xml:ns:domain-1.0">
+        <!-- avail="1": domain is available for registration -->
+        <domain:cd>
+          <domain:name avail="1">example.id</domain:name>
+        </domain:cd>
+        <!-- avail="0": domain is already registered -->
+        <domain:cd>
+          <domain:name avail="0">taken.id</domain:name>
+          <domain:reason>In use</domain:reason>
+        </domain:cd>
+        <!-- avail="0": domain reserved by registry policy -->
+        <domain:cd>
+          <domain:name avail="0">reserved.id</domain:name>
+          <domain:reason>Reserved</domain:reason>
+        </domain:cd>
+      </domain:chkData>
+    </resData>
+    <trID>
+      <clTRID>ABC-12345</clTRID>
+      <svTRID>54321-XYZ</svTRID>
+    </trID>
+  </response>
+</epp>

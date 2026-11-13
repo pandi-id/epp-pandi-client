@@ -1,0 +1,33 @@
+<?xml version="1.0" encoding="UTF-8" standalone="no"?>
+<!-- EPP Host Check Response
+     RFC 5732 Section 3.1.1: https://www.rfc-editor.org/rfc/rfc5732.html#section-3.1.1
+     The server returns a <host:chkData> element containing one <host:cd>
+     per queried host name:
+       <host:name avail="1|0"> - availability flag
+       <host:reason>            - optional reason when avail="0" -->
+<epp xmlns="urn:ietf:params:xml:ns:epp-1.0"
+     xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance"
+     xsi:schemaLocation="urn:ietf:params:xml:ns:epp-1.0 epp-1.0.xsd">
+  <response>
+    <result code="1000">
+      <msg>Command completed successfully</msg>
+    </result>
+    <resData>
+      <host:chkData xmlns:host="urn:ietf:params:xml:ns:host-1.0">
+        <!-- avail="1": host name is available to be created -->
+        <host:cd>
+          <host:name avail="1">ns1.newdomain.id</host:name>
+        </host:cd>
+        <!-- avail="0": host already exists in the registry -->
+        <host:cd>
+          <host:name avail="0">ns1.example.id</host:name>
+          <host:reason>In use</host:reason>
+        </host:cd>
+      </host:chkData>
+    </resData>
+    <trID>
+      <clTRID>ABC-12345</clTRID>
+      <svTRID>54321-XYZ</svTRID>
+    </trID>
+  </response>
+</epp>

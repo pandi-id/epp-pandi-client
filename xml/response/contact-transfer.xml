@@ -1,0 +1,31 @@
+<?xml version="1.0" encoding="UTF-8" standalone="no"?>
+<!-- EPP Contact Transfer Response
+     RFC 5733 Section 3.2.4: https://www.rfc-editor.org/rfc/rfc5733.html#section-3.2.4
+     The server returns a <contact:trnData> element for transfer request/query responses.
+     Transfer status values mirror domain transfer statuses.
+     Note: Not all registries implement contact transfers. -->
+<epp xmlns="urn:ietf:params:xml:ns:epp-1.0"
+     xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance"
+     xsi:schemaLocation="urn:ietf:params:xml:ns:epp-1.0 epp-1.0.xsd">
+  <response>
+    <result code="1000">
+      <msg>Command completed successfully</msg>
+    </result>
+    <resData>
+      <contact:trnData xmlns:contact="urn:ietf:params:xml:ns:contact-1.0">
+        <contact:id>pandi-contact-001</contact:id>
+        <contact:trStatus>pending</contact:trStatus>
+        <!-- reID: gaining registrar -->
+        <contact:reID>pandi-registrar-002</contact:reID>
+        <contact:reDate>2026-05-25T08:00:00.0Z</contact:reDate>
+        <!-- acID: losing registrar who must approve or reject -->
+        <contact:acID>pandi-registrar-001</contact:acID>
+        <contact:acDate>2026-05-30T08:00:00.0Z</contact:acDate>
+      </contact:trnData>
+    </resData>
+    <trID>
+      <clTRID>ABC-12345</clTRID>
+      <svTRID>54321-XYZ</svTRID>
+    </trID>
+  </response>
+</epp>
