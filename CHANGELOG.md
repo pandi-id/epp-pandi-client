@@ -138,6 +138,26 @@ the migration notes. Earlier tags (`v1.0.x`, `v1.1.0`) keep the old path.
   notifications delivered through `<poll>` (RFC 5731/5733/5732 §3.3).
 - `HostCreateType.Validate`.
 
+### Fixed (XSD validation pass)
+Every encodable frame and every template under `xml/` is now validated with
+xmllint against the IANA schemas vendored in `test/testdata/xsd/`
+(`TestFramesValidateAgainstXSD`, `TestTemplatesValidateAgainstXSD`, `make validate-xml`).
+That pass found and fixed:
+- `<contact:transfer>` lacked the mandatory `op` attribute on the EPP
+  `<transfer>` element. `ContactTransferType` now mirrors the domain shape
+  (`Command.Transfer` + `Command.Operation`); use `frames.NewContactTransfer`.
+- The RGP restore report body was emitted directly under `<rgp:restore>`;
+  rgp-1.0.xsd requires it inside `<rgp:report>`. `RgpRestoreReport` lost its
+  `Op` field; `SetReport` builds the correct nesting. One or two statements
+  are accepted (schema `maxOccurs="2"`), not exactly two.
+- `<domain:ns>` is a schema choice: `hostObj`+ or `hostAttr`+, never both.
+  `NameServer.Validate` enforces it (called from domain create/update).
+- Templates: identifiers longer than 16 characters (eppcom clIDType),
+  odd-length DNSSEC digests, `rem`/`add` order in the DNSSEC update, files that
+  held several XML documents (now one document per file), the RFC 5730
+  abstract `obj` namespace example, and the fee check response moved to the
+  fee-1.0 layout.
+
 ### Migrating from v1.1.1 / v1.1.2
 Those tags (published between the audit and this release) shipped early
 versions of some of the same features under different names:

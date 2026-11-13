@@ -16,11 +16,11 @@
       <contact:chkData xmlns:contact="urn:ietf:params:xml:ns:contact-1.0">
         <!-- avail="1": contact ID is available to be created -->
         <contact:cd>
-          <contact:id avail="1">pandi-contact-new</contact:id>
+          <contact:id avail="1">pandi-contact-ne</contact:id>
         </contact:cd>
         <!-- avail="0": contact ID already exists in the registry -->
         <contact:cd>
-          <contact:id avail="0">pandi-contact-001</contact:id>
+          <contact:id avail="0">contact-001</contact:id>
           <contact:reason>In use</contact:reason>
         </contact:cd>
       </contact:chkData>

@@ -93,6 +93,13 @@ func (d *DomainUpdateType) Validate() error {
 	if d.Update.Add == nil && d.Update.Remove == nil && d.Update.Change == nil && d.Extension == nil {
 		return fmt.Errorf("domain update: at least one of add, rem, chg or an extension is required")
 	}
+	for _, blk := range []*DomainAddRemove{d.Update.Add, d.Update.Remove} {
+		if blk != nil {
+			if err := blk.NameServer.Validate(); err != nil {
+				return fmt.Errorf("domain update: %w", err)
+			}
+		}
+	}
 	return d.Extension.Validate()
 }
 

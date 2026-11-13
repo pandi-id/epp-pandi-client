@@ -15,7 +15,7 @@
     </result>
     <resData>
       <contact:infData xmlns:contact="urn:ietf:params:xml:ns:contact-1.0">
-        <contact:id>pandi-contact-001</contact:id>
+        <contact:id>contact-001</contact:id>
         <contact:roid>C0001-PANDI</contact:roid>
         <contact:status s="ok"/>
         <!-- International (ASCII) postal info -->
@@ -35,10 +35,10 @@
         <contact:fax x="">+62.2112345679</contact:fax>
         <contact:email>registrant@example.id</contact:email>
         <!-- Sponsoring registrar -->
-        <contact:clID>pandi-registrar-001</contact:clID>
-        <contact:crID>pandi-registrar-001</contact:crID>
+        <contact:clID>registrar-001</contact:clID>
+        <contact:crID>registrar-001</contact:crID>
         <contact:crDate>2024-01-15T08:00:00.0Z</contact:crDate>
-        <contact:upID>pandi-registrar-001</contact:upID>
+        <contact:upID>registrar-001</contact:upID>
         <contact:upDate>2025-03-01T10:00:00.0Z</contact:upDate>
         <!-- authInfo: only returned to sponsoring registrar -->
         <contact:authInfo>

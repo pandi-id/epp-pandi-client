@@ -385,6 +385,13 @@ session on logout, which is how connection, pool and keep-alive behaviour is
 tested. `test/epp_test.go` covers encoding and decoding of every frame, and
 `epp/encode_extension_test.go` pins the exact wire format of each extension.
 
+When `xmllint` is installed, `epp/xsd_test.go` additionally validates one
+instance of every command and extension the library can send, plus every
+template under `xml/`, against the official IANA schemas vendored in
+`test/testdata/xsd/` (RFC 5730–5733, 5910, 3915, 8334, 7848, 8748). Without
+`xmllint` those tests are skipped. `make validate-xml` runs the template
+check on its own.
+
 ## Registry notes
 
 - Login requests only the object and extension URIs the greeting advertises,
@@ -406,7 +413,6 @@ tested. `test/epp_test.go` covers encoding and decoding of every frame, and
   exported and mutable); planned for the next major version.
 - Launch phase `custom` sub-phases beyond what `LaunchPhase.SubType` carries.
 - Verisign-specific extensions other than `idnLang` (namestore, sync, rgp-poll).
-- A validation pass of every command against the IANA XSD files at test time.
 
 ## References
 

@@ -1,7 +1,7 @@
 <?xml version="1.0" encoding="UTF-8" standalone="no"?>
-<!-- draft-ietf-regext-epp-fees (fee-0.21)
+<!-- RFC 8748 (fee-1.0)
      Fee Extension - renew domain with fee acknowledgement.
-     Namespace: urn:ietf:params:xml:ns:epp:fee-0.21
+     Namespace: urn:ietf:params:xml:ns:epp:fee-1.0
      Same pattern as fee-create - acknowledge the renewal fee to prevent
      unexpected charges on premium domains. -->
 <epp xmlns="urn:ietf:params:xml:ns:epp-1.0"
@@ -17,7 +17,7 @@
       </domain:renew>
     </renew>
     <extension>
-      <fee:renew xmlns:fee="urn:ietf:params:xml:ns:epp:fee-0.21">
+      <fee:renew xmlns:fee="urn:ietf:params:xml:ns:epp:fee-1.0">
         <fee:currency>IDR</fee:currency>
         <fee:fee description="Renewal Fee">5000000.00</fee:fee>
       </fee:renew>

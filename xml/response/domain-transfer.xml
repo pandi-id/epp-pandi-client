@@ -25,10 +25,10 @@
         <!-- Initial status after a transfer request -->
         <domain:trStatus>pending</domain:trStatus>
         <!-- reID: gaining registrar (initiated the transfer) -->
-        <domain:reID>pandi-registrar-002</domain:reID>
+        <domain:reID>registrar-002</domain:reID>
         <domain:reDate>2026-05-25T08:00:00.0Z</domain:reDate>
         <!-- acID: current (losing) registrar who must approve or reject -->
-        <domain:acID>pandi-registrar-001</domain:acID>
+        <domain:acID>registrar-001</domain:acID>
         <!-- acDate: 5-day deadline for losing registrar to act -->
         <domain:acDate>2026-05-30T08:00:00.0Z</domain:acDate>
         <!-- exDate: new expiry if transfer is approved (extends by 1 year) -->

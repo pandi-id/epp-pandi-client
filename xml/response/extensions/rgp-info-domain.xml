@@ -34,18 +34,18 @@
           to the redemptionPeriod RGP status in the extension block.
         -->
         <domain:status s="pendingDelete"/>
-        <domain:registrant>pandi-registrant-001</domain:registrant>
-        <domain:contact type="admin">pandi-admin-001</domain:contact>
-        <domain:contact type="tech">pandi-tech-001</domain:contact>
-        <domain:contact type="billing">pandi-billing-001</domain:contact>
+        <domain:registrant>registrant-001</domain:registrant>
+        <domain:contact type="admin">admin-001</domain:contact>
+        <domain:contact type="tech">tech-001</domain:contact>
+        <domain:contact type="billing">billing-001</domain:contact>
         <domain:ns>
           <domain:hostObj>ns1.example.id</domain:hostObj>
           <domain:hostObj>ns2.example.id</domain:hostObj>
         </domain:ns>
-        <domain:clID>pandi-registrar-001</domain:clID>
-        <domain:crID>pandi-registrar-001</domain:crID>
+        <domain:clID>registrar-001</domain:clID>
+        <domain:crID>registrar-001</domain:crID>
         <domain:crDate>2023-01-15T08:00:00.0Z</domain:crDate>
-        <domain:upID>pandi-registrar-001</domain:upID>
+        <domain:upID>registrar-001</domain:upID>
         <!-- upDate reflects when the domain was deleted -->
         <domain:upDate>2026-03-25T08:00:00.0Z</domain:upDate>
         <!-- exDate was the date the domain expired/was deleted -->

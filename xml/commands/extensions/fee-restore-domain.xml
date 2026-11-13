@@ -1,7 +1,7 @@
 <?xml version="1.0" encoding="UTF-8" standalone="no"?>
-<!-- draft-ietf-regext-epp-fees (fee-0.21)
+<!-- RFC 8748 (fee-1.0)
      Fee Extension - RGP restore with fee acknowledgement.
-     Namespace: urn:ietf:params:xml:ns:epp:fee-0.21
+     Namespace: urn:ietf:params:xml:ns:epp:fee-1.0
      Restore fees typically apply during the redemption grace period.
      Combined with rgp-1.0 restore request (Step 1). -->
 <epp xmlns="urn:ietf:params:xml:ns:epp-1.0"
@@ -20,7 +20,7 @@
                   xsi:schemaLocation="urn:ietf:params:xml:ns:rgp-1.0 rgp-1.0.xsd">
         <rgp:restore op="request"/>
       </rgp:update>
-      <fee:update xmlns:fee="urn:ietf:params:xml:ns:epp:fee-0.21">
+      <fee:update xmlns:fee="urn:ietf:params:xml:ns:epp:fee-1.0">
         <fee:currency>IDR</fee:currency>
         <fee:fee description="Restore Fee">2500000.00</fee:fee>
       </fee:update>

@@ -1,5 +1,7 @@
 package frames
 
+import "fmt"
+
 // Reference: https://datatracker.ietf.org/doc/html/rfc5733
 // ContactCheckType represents a contact check command.
 type ContactCheckType struct {
@@ -71,13 +73,65 @@ func (c *ContactDeleteType) SetContactId(id string) { c.SetContactID(id) }
 /**
 Transfer Contact
 */
-// ContactTransferType represents a contact transfer command.
+// ContactTransferType implements the EPP <transfer> command for contact objects.
+// RFC 5733 Section 3.2.4: https://www.rfc-editor.org/rfc/rfc5733.html#section-3.2.4
+//
+// The op attribute (request, query, approve, reject, cancel) lives on the
+// <transfer> element of the EPP command, not on <contact:transfer>, and is
+// REQUIRED by epp-1.0.xsd.
 type ContactTransferType struct {
-	Transfer ContactTransfer `xml:"urn:ietf:params:xml:ns:contact-1.0 command>transfer>transfer"`
+	Command ContactTransferCommand `xml:"command>transfer"`
 }
 
-// ContactTransfer represents a contact transfer command.
+// ContactTransferCommand is <transfer op="..."> wrapping <contact:transfer>.
+type ContactTransferCommand struct {
+	Transfer  ContactTransfer `xml:"urn:ietf:params:xml:ns:contact-1.0 transfer"`
+	Operation TransferOp      `xml:"op,attr"`
+}
+
+// ContactTransfer is the <contact:transfer> body: id and, for request/query,
+// the authInfo that proves authorization.
 type ContactTransfer struct {
 	Name     string    `xml:"id"`
 	AuthInfo *AuthInfo `xml:"authInfo,omitempty"`
+}
+
+// NewContactTransfer builds a transfer command for the given operation.
+func NewContactTransfer(op TransferOp, contactID, authInfo string) *ContactTransferType {
+	t := &ContactTransferType{}
+	t.SetOperation(op)
+	t.SetContactID(contactID)
+	if authInfo != "" {
+		t.SetAuthInfo(authInfo)
+	}
+	return t
+}
+
+// SetOperation sets the op attribute.
+func (c *ContactTransferType) SetOperation(op TransferOp) { c.Command.Operation = op }
+
+// SetContactID sets the contact identifier.
+func (c *ContactTransferType) SetContactID(id string) { c.Command.Transfer.Name = id }
+
+// SetAuthInfo sets the authorization password.
+func (c *ContactTransferType) SetAuthInfo(password string) {
+	c.Command.Transfer.AuthInfo = &AuthInfo{Password: password}
+}
+
+// Validate requires id and op; request and query also require authInfo
+// (RFC 5733 Section 3.2.4).
+func (c *ContactTransferType) Validate() error {
+	if c.Command.Transfer.Name == "" {
+		return fmt.Errorf("contact transfer: id is required")
+	}
+	switch c.Command.Operation {
+	case TransferOpRequest, TransferOpQuery:
+		if c.Command.Transfer.AuthInfo == nil || c.Command.Transfer.AuthInfo.Password == "" {
+			return fmt.Errorf("contact transfer: authInfo is required for op=%s (RFC 5733 Section 3.2.4)", c.Command.Operation)
+		}
+	case TransferOpApprove, TransferOpReject, TransferOpCancel:
+	default:
+		return fmt.Errorf("contact transfer: op must be request, query, approve, reject or cancel")
+	}
+	return nil
 }

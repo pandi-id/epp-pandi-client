@@ -20,18 +20,18 @@
         <domain:name>example.id</domain:name>
         <domain:roid>EXAMPLE-REG</domain:roid>
         <domain:status s="ok"/>
-        <domain:registrant>pandi-registrant-001</domain:registrant>
-        <domain:contact type="admin">pandi-admin-001</domain:contact>
-        <domain:contact type="tech">pandi-tech-001</domain:contact>
-        <domain:contact type="billing">pandi-billing-001</domain:contact>
+        <domain:registrant>registrant-001</domain:registrant>
+        <domain:contact type="admin">admin-001</domain:contact>
+        <domain:contact type="tech">tech-001</domain:contact>
+        <domain:contact type="billing">billing-001</domain:contact>
         <domain:ns>
           <domain:hostObj>ns1.example.id</domain:hostObj>
           <domain:hostObj>ns2.example.id</domain:hostObj>
         </domain:ns>
-        <domain:clID>pandi-registrar-001</domain:clID>
-        <domain:crID>pandi-registrar-001</domain:crID>
+        <domain:clID>registrar-001</domain:clID>
+        <domain:crID>registrar-001</domain:crID>
         <domain:crDate>2024-01-15T08:00:00.0Z</domain:crDate>
-        <domain:upID>pandi-registrar-001</domain:upID>
+        <domain:upID>registrar-001</domain:upID>
         <domain:upDate>2025-03-01T10:30:00.0Z</domain:upDate>
         <domain:exDate>2027-01-15T08:00:00.0Z</domain:exDate>
         <domain:authInfo>
@@ -48,9 +48,7 @@
           <secDNS:alg>13</secDNS:alg>
           <!-- digestType 2 = SHA-256 (RFC 5910 Section 4.1) -->
           <secDNS:digestType>2</secDNS:digestType>
-          <secDNS:digest>
-            49FD46E6C4B45C55D4AC49FD46E6C4B45C55D4AC49FD46E6C4B45C55D4AC49F
-          </secDNS:digest>
+          <secDNS:digest>49FD46E6C4B45C55D4AC49FD46E6C4B45C55D4AC49FD46E6C4B45C55D4AC49</secDNS:digest>
           <!-- Optional keyData accompanying the DS record -->
           <secDNS:keyData>
             <!-- flags=257: Zone Key + SEP (Secure Entry Point), RFC 4034 Section 2.1 -->
@@ -70,9 +68,7 @@
           <secDNS:alg>8</secDNS:alg>
           <!-- digestType 2 = SHA-256 -->
           <secDNS:digestType>2</secDNS:digestType>
-          <secDNS:digest>
-            B4C3D2E1A09F8E7B4C3D2E1A09F8E7B4C3D2E1A09F8E7B4C3D2E1A09F8E7B4C
-          </secDNS:digest>
+          <secDNS:digest>B4C3D2E1A09F8E7B4C3D2E1A09F8E7B4C3D2E1A09F8E7B4C3D2E1A09F8E7B4</secDNS:digest>
         </secDNS:dsData>
       </secDNS:infData>
     </extension>

@@ -22,10 +22,10 @@
         <!-- IPv6 glue address -->
         <host:addr ip="v6">2001:db8::1</host:addr>
         <!-- Sponsoring registrar -->
-        <host:clID>pandi-registrar-001</host:clID>
-        <host:crID>pandi-registrar-001</host:crID>
+        <host:clID>registrar-001</host:clID>
+        <host:crID>registrar-001</host:crID>
         <host:crDate>2024-01-15T08:00:00.0Z</host:crDate>
-        <host:upID>pandi-registrar-001</host:upID>
+        <host:upID>registrar-001</host:upID>
         <host:upDate>2025-01-01T00:00:00.0Z</host:upDate>
       </host:infData>
     </resData>

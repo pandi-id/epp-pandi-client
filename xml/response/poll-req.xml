@@ -13,9 +13,6 @@
        domain:trnData  — transfer approved/rejected/cancelled notification
        domain:panData  — pending action notification (create/transfer approved or rejected)
        contact:panData — pending contact action notification -->
-
-<!-- Example 1: queued transfer notification -->
-<?xml version="1.0" encoding="UTF-8" standalone="no"?>
 <epp xmlns="urn:ietf:params:xml:ns:epp-1.0"
      xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance"
      xsi:schemaLocation="urn:ietf:params:xml:ns:epp-1.0 epp-1.0.xsd">
@@ -34,9 +31,9 @@
       <domain:trnData xmlns:domain="urn:ietf:params:xml:ns:domain-1.0">
         <domain:name>example.id</domain:name>
         <domain:trStatus>pending</domain:trStatus>
-        <domain:reID>pandi-registrar-002</domain:reID>
+        <domain:reID>registrar-002</domain:reID>
         <domain:reDate>2026-05-25T07:00:00.0Z</domain:reDate>
-        <domain:acID>pandi-registrar-001</domain:acID>
+        <domain:acID>registrar-001</domain:acID>
         <domain:acDate>2026-05-30T07:00:00.0Z</domain:acDate>
         <domain:exDate>2028-05-25T08:00:00.0Z</domain:exDate>
       </domain:trnData>
@@ -44,23 +41,6 @@
     <trID>
       <clTRID>ABC-12345</clTRID>
       <svTRID>54321-XYZ</svTRID>
-    </trID>
-  </response>
-</epp>
-
-<!-- Example 2: no messages in queue -->
-<?xml version="1.0" encoding="UTF-8" standalone="no"?>
-<epp xmlns="urn:ietf:params:xml:ns:epp-1.0"
-     xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance"
-     xsi:schemaLocation="urn:ietf:params:xml:ns:epp-1.0 epp-1.0.xsd">
-  <response>
-    <!-- 1300: queue is empty -->
-    <result code="1300">
-      <msg>Command completed successfully; no messages</msg>
-    </result>
-    <trID>
-      <clTRID>ABC-12346</clTRID>
-      <svTRID>54322-XYZ</svTRID>
     </trID>
   </response>
 </epp>

@@ -23,9 +23,9 @@
           <domain:hostObj>ns1.example.id</domain:hostObj>
           <domain:hostObj>ns2.example.id</domain:hostObj>
         </domain:ns>
-        <domain:registrant>pandi-registrant-001</domain:registrant>
-        <domain:contact type="admin">pandi-admin-001</domain:contact>
-        <domain:contact type="tech">pandi-tech-001</domain:contact>
+        <domain:registrant>registrant-001</domain:registrant>
+        <domain:contact type="admin">admin-001</domain:contact>
+        <domain:contact type="tech">tech-001</domain:contact>
         <domain:authInfo>
           <domain:pw>s3cr3tP@ssw0rd</domain:pw>
         </domain:authInfo>

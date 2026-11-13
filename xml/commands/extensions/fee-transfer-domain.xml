@@ -1,7 +1,7 @@
 <?xml version="1.0" encoding="UTF-8" standalone="no"?>
-<!-- draft-ietf-regext-epp-fees (fee-0.21)
+<!-- RFC 8748 (fee-1.0)
      Fee Extension - transfer domain with fee acknowledgement.
-     Namespace: urn:ietf:params:xml:ns:epp:fee-0.21
+     Namespace: urn:ietf:params:xml:ns:epp:fee-1.0
      Transfer fees apply when transferring premium domains.
      The gaining registrar acknowledges the transfer fee. -->
 <epp xmlns="urn:ietf:params:xml:ns:epp-1.0"
@@ -19,7 +19,7 @@
       </domain:transfer>
     </transfer>
     <extension>
-      <fee:transfer xmlns:fee="urn:ietf:params:xml:ns:epp:fee-0.21">
+      <fee:transfer xmlns:fee="urn:ietf:params:xml:ns:epp:fee-1.0">
         <fee:currency>IDR</fee:currency>
         <fee:fee description="Transfer Fee">5000000.00</fee:fee>
       </fee:transfer>

@@ -34,9 +34,6 @@
        2500 — Command failed; server closing connection (fatal)
        2501 — Authentication error; server closing connection
        2502 — Session limit exceeded; server closing connection -->
-
-<!-- Example: 2303 Object does not exist -->
-<?xml version="1.0" encoding="UTF-8" standalone="no"?>
 <epp xmlns="urn:ietf:params:xml:ns:epp-1.0">
   <response>
     <result code="2303">
@@ -44,71 +41,6 @@
       <value xmlns:domain="urn:ietf:params:xml:ns:domain-1.0">
         <domain:name>notfound.id</domain:name>
       </value>
-    </result>
-    <trID>
-      <clTRID>ABC-12345</clTRID>
-      <svTRID>54321-XYZ</svTRID>
-    </trID>
-  </response>
-</epp>
-
-<!-- Example: 2302 Object exists (duplicate) -->
-<?xml version="1.0" encoding="UTF-8" standalone="no"?>
-<epp xmlns="urn:ietf:params:xml:ns:epp-1.0">
-  <response>
-    <result code="2302">
-      <msg>Object exists</msg>
-      <value xmlns:domain="urn:ietf:params:xml:ns:domain-1.0">
-        <domain:name>taken.id</domain:name>
-      </value>
-    </result>
-    <trID>
-      <clTRID>ABC-12345</clTRID>
-      <svTRID>54321-XYZ</svTRID>
-    </trID>
-  </response>
-</epp>
-
-<!-- Example: 2200 Authentication error -->
-<?xml version="1.0" encoding="UTF-8" standalone="no"?>
-<epp xmlns="urn:ietf:params:xml:ns:epp-1.0">
-  <response>
-    <result code="2200">
-      <msg>Authentication error</msg>
-    </result>
-    <trID>
-      <clTRID>ABC-12345</clTRID>
-      <svTRID>54321-XYZ</svTRID>
-    </trID>
-  </response>
-</epp>
-
-<!-- Example: 2304 Object status prohibits operation -->
-<?xml version="1.0" encoding="UTF-8" standalone="no"?>
-<epp xmlns="urn:ietf:params:xml:ns:epp-1.0">
-  <response>
-    <result code="2304">
-      <msg>Object status prohibits operation</msg>
-      <extValue>
-        <value xmlns:domain="urn:ietf:params:xml:ns:domain-1.0">
-          <domain:status s="clientTransferProhibited"/>
-        </value>
-        <reason>Domain has clientTransferProhibited status</reason>
-      </extValue>
-    </result>
-    <trID>
-      <clTRID>ABC-12345</clTRID>
-      <svTRID>54321-XYZ</svTRID>
-    </trID>
-  </response>
-</epp>
-
-<!-- Example: 2400 Command failed (server internal error) -->
-<?xml version="1.0" encoding="UTF-8" standalone="no"?>
-<epp xmlns="urn:ietf:params:xml:ns:epp-1.0">
-  <response>
-    <result code="2400">
-      <msg>Command failed</msg>
     </result>
     <trID>
       <clTRID>ABC-12345</clTRID>

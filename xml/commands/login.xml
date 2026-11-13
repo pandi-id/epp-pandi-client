@@ -7,14 +7,14 @@
        secDNS-1.1  - DNSSEC (RFC 5910)
        launch-1.0  - Launch Phase (RFC 8334)
        rgp-1.0     - Redemption Grace Period (RFC 3915)
-       fee-0.21    - Fee Extension (draft-ietf-regext-epp-fees)
-       mark-1.0    - Trademark Clearinghouse / TMCH (RFC 8334) -->
+       fee-1.0    - Fee Extension (RFC 8748)
+       (mark-1.0 / signedMark-1.0 are nested inside launch and are not declared here) -->
 <epp xmlns="urn:ietf:params:xml:ns:epp-1.0"
      xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance"
      xsi:schemaLocation="urn:ietf:params:xml:ns:epp-1.0 epp-1.0.xsd">
   <command>
     <login>
-      <clID>pandi-registrar-001</clID>
+      <clID>registrar-001</clID>
       <pw>s3cr3tP@ssw0rd</pw>
       <options>
         <version>1.0</version>
@@ -28,8 +28,7 @@
           <extURI>urn:ietf:params:xml:ns:secDNS-1.1</extURI>
           <extURI>urn:ietf:params:xml:ns:launch-1.0</extURI>
           <extURI>urn:ietf:params:xml:ns:rgp-1.0</extURI>
-          <extURI>urn:ietf:params:xml:ns:epp:fee-0.21</extURI>
-          <extURI>urn:ietf:params:xml:ns:mark-1.0</extURI>
+          <extURI>urn:ietf:params:xml:ns:epp:fee-1.0</extURI>
         </svcExtension>
       </svcs>
     </login>

@@ -355,11 +355,11 @@ func TestDecodeFeeCheckResponse(t *testing.T) {
 		t.Fatalf("want 3 fee:cd, got %d", len(ext.CheckData.CD))
 	}
 	premium := ext.CheckData.CD[0]
-	if premium.ObjectID != "premium.id" || premium.Currency != "IDR" || len(premium.Commands) != 4 {
-		t.Fatalf("unexpected premium cd: %+v", premium)
+	if premium.ObjectID != "premium.id" || ext.CheckData.Currency != "IDR" || len(premium.Commands) != 4 {
+		t.Fatalf("unexpected premium cd: %+v (currency %q)", premium, ext.CheckData.Currency)
 	}
-	if premium.Commands[0].Name != frames.FeeCommandCreate || premium.Commands[0].Class != "premium" {
-		t.Fatalf("unexpected create quote: %+v", premium.Commands[0])
+	if premium.Commands[0].Name != frames.FeeCommandCreate || premium.Class != "premium" {
+		t.Fatalf("unexpected create quote: %+v class=%q", premium.Commands[0], premium.Class)
 	}
 	if total, _ := premium.Commands[0].Total(); total != 5000000 {
 		t.Fatalf("total = %v, want 5000000", total)

@@ -22,13 +22,13 @@
         <domain:status s="ok"/>
         <domain:status s="clientTransferProhibited"/>
         <!-- Registrant contact handle -->
-        <domain:registrant>pandi-registrant-001</domain:registrant>
+        <domain:registrant>registrant-001</domain:registrant>
         <!-- Admin contact (RFC 5731) -->
-        <domain:contact type="admin">pandi-admin-001</domain:contact>
+        <domain:contact type="admin">admin-001</domain:contact>
         <!-- Tech contact (RFC 5731) -->
-        <domain:contact type="tech">pandi-tech-001</domain:contact>
+        <domain:contact type="tech">tech-001</domain:contact>
         <!-- Billing contact (PANDI Extension) -->
-        <domain:contact type="billing">pandi-billing-001</domain:contact>
+        <domain:contact type="billing">billing-001</domain:contact>
         <!-- Delegated nameservers -->
         <domain:ns>
           <domain:hostObj>ns1.example.id</domain:hostObj>
@@ -38,12 +38,12 @@
         <domain:host>ns1.example.id</domain:host>
         <domain:host>ns2.example.id</domain:host>
         <!-- Sponsoring registrar -->
-        <domain:clID>pandi-registrar-001</domain:clID>
+        <domain:clID>registrar-001</domain:clID>
         <!-- Creating registrar -->
-        <domain:crID>pandi-registrar-001</domain:crID>
+        <domain:crID>registrar-001</domain:crID>
         <domain:crDate>2024-01-15T08:00:00.0Z</domain:crDate>
         <!-- Last updating registrar -->
-        <domain:upID>pandi-registrar-001</domain:upID>
+        <domain:upID>registrar-001</domain:upID>
         <domain:upDate>2025-03-01T10:30:00.0Z</domain:upDate>
         <!-- Registration expiry date -->
         <domain:exDate>2027-01-15T08:00:00.0Z</domain:exDate>

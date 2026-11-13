@@ -112,8 +112,7 @@ type DomainRestoreReportType struct {
 // SetReport installs the <rgp:restore op="report"> extension with the given report.
 // RFC 3915 Section 3.2: https://www.rfc-editor.org/rfc/rfc3915.html#section-3.2
 func (d *DomainRestoreReportType) SetReport(report RgpRestoreReport) {
-	report.Op = RestoreOpReport
-	d.Extension = &RgpReportExtension{Rgp: RgpReportUpdateType{Restore: report}}
+	d.Extension = &RgpReportExtension{Rgp: RgpReportUpdateType{Restore: RgpRestoreElement{Op: RestoreOpReport, Report: &report}}}
 }
 
 // Validate ensures the report and its required fields are present.
@@ -124,9 +123,15 @@ func (d *DomainRestoreReportType) Validate() error {
 	if d.Extension == nil {
 		return fmt.Errorf("domain restore report: rgp report extension is required (RFC 3915 Section 3.2)")
 	}
-	r := d.Extension.Rgp.Restore
-	if r.PreData == "" || r.PostData == "" || r.DeleteTime == "" || r.RestoreTime == "" || r.RestoreReason == "" || len(r.Statements) < 2 {
-		return fmt.Errorf("domain restore report: preData, postData, delTime, resTime, resReason and two statements are required (RFC 3915 Section 3.2)")
+	if d.Extension.Rgp.Restore.Op != RestoreOpReport || d.Extension.Rgp.Restore.Report == nil {
+		return fmt.Errorf("domain restore report: <rgp:restore op=\"report\"> with a <rgp:report> is required (RFC 3915 Section 3.2)")
+	}
+	r := d.Extension.Rgp.Restore.Report
+	if r.PreData == "" || r.PostData == "" || r.DeleteTime == "" || r.RestoreTime == "" || r.RestoreReason == "" {
+		return fmt.Errorf("domain restore report: preData, postData, delTime, resTime and resReason are required (RFC 3915 Section 3.2)")
+	}
+	if len(r.Statements) < 1 || len(r.Statements) > 2 {
+		return fmt.Errorf("domain restore report: one or two statements are required (rgp-1.0.xsd reportType)")
 	}
 	return nil
 }
@@ -143,23 +148,30 @@ type RgpReportExtension struct {
 
 // RgpReportUpdateType represents the <rgp:update> element containing a restore report.
 type RgpReportUpdateType struct {
-	Restore RgpRestoreReport `xml:"restore"`
+	Restore RgpRestoreElement `xml:"restore"`
 }
 
-// RgpRestoreReport represents the full restore report body.
+// RgpRestoreElement is <rgp:restore op="report"> with its <rgp:report> child.
+// rgp-1.0.xsd restoreType: attribute op, element report (optional).
+type RgpRestoreElement struct {
+	Op     RestoreOp         `xml:"op,attr"`
+	Report *RgpRestoreReport `xml:"report,omitempty"`
+}
+
+// RgpRestoreReport is the <rgp:report> body.
 // RFC 3915 Section 3.2: https://www.rfc-editor.org/rfc/rfc3915.html#section-3.2
 //
-// Required fields: PreData, PostData, DeleteTime, RestoreTime, RestoreReason, Statements.
-// Optional: Other (free-form field for additional info).
+// Required: PreData, PostData, DeleteTime, RestoreTime, RestoreReason and one
+// or two Statements (rgp-1.0.xsd reportType, statement maxOccurs="2").
+// Optional: Other.
 type RgpRestoreReport struct {
-	Op            RestoreOp `xml:"op,attr"`
-	PreData       string    `xml:"preData"`
-	PostData      string    `xml:"postData"`
-	DeleteTime    string    `xml:"delTime"`
-	RestoreTime   string    `xml:"resTime"`
-	RestoreReason string    `xml:"resReason"`
-	Statements    []string  `xml:"statement"`
-	Other         string    `xml:"other,omitempty"`
+	PreData       string   `xml:"preData"`
+	PostData      string   `xml:"postData"`
+	DeleteTime    string   `xml:"delTime"`
+	RestoreTime   string   `xml:"resTime"`
+	RestoreReason string   `xml:"resReason"`
+	Statements    []string `xml:"statement"`
+	Other         string   `xml:"other,omitempty"`
 }
 
 // SetDomain sets the domain name for the restore report.

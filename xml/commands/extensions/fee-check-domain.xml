@@ -1,7 +1,7 @@
 <?xml version="1.0" encoding="UTF-8" standalone="no"?>
-<!-- draft-ietf-regext-epp-fees (fee-0.21)
+<!-- RFC 8748 (fee-1.0)
      Fee Extension - check domain with pricing information.
-     Namespace: urn:ietf:params:xml:ns:epp:fee-0.21
+     Namespace: urn:ietf:params:xml:ns:epp:fee-1.0
      The fee extension allows querying and confirming registration fees
      before committing to a domain create/renew/transfer/restore.
      <fee:check> wraps each domain:name with pricing query details:
@@ -21,7 +21,7 @@
       </domain:check>
     </check>
     <extension>
-      <fee:check xmlns:fee="urn:ietf:params:xml:ns:epp:fee-0.21">
+      <fee:check xmlns:fee="urn:ietf:params:xml:ns:epp:fee-1.0">
         <fee:currency>IDR</fee:currency>
         <fee:command name="create">
           <fee:period unit="y">1</fee:period>

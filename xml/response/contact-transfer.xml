@@ -13,13 +13,13 @@
     </result>
     <resData>
       <contact:trnData xmlns:contact="urn:ietf:params:xml:ns:contact-1.0">
-        <contact:id>pandi-contact-001</contact:id>
+        <contact:id>contact-001</contact:id>
         <contact:trStatus>pending</contact:trStatus>
         <!-- reID: gaining registrar -->
-        <contact:reID>pandi-registrar-002</contact:reID>
+        <contact:reID>registrar-002</contact:reID>
         <contact:reDate>2026-05-25T08:00:00.0Z</contact:reDate>
         <!-- acID: losing registrar who must approve or reject -->
-        <contact:acID>pandi-registrar-001</contact:acID>
+        <contact:acID>registrar-001</contact:acID>
         <contact:acDate>2026-05-30T08:00:00.0Z</contact:acDate>
       </contact:trnData>
     </resData>

@@ -166,6 +166,9 @@ func (d *DomainCreateType) Validate() error {
 	if d.Create.AuthInfo == nil || d.Create.AuthInfo.Password == "" {
 		return fmt.Errorf("domain create: authInfo is required (RFC 5731 Section 3.2.1, domain-1.0.xsd createType)")
 	}
+	if err := d.Create.NameServer.Validate(); err != nil {
+		return fmt.Errorf("domain create: %w", err)
+	}
 	return d.Extension.Validate()
 }
 
@@ -200,11 +203,34 @@ type Period struct {
 	Unit  PeriodUnit `xml:"unit,attr"`
 }
 
-// NameServer represents a name server for a domain.
+// NameServer represents the <domain:ns> element.
 // RFC 5731 Section 1.1: https://www.rfc-editor.org/rfc/rfc5731.html#section-1.1
+//
+// domain-1.0.xsd nsType is a choice: either one or more <hostObj> (references
+// to host objects) or one or more <hostAttr> (host names with glue), never a
+// mix of both in one element.
 type NameServer struct {
 	HostObject    []string        `xml:"hostObj,omitempty"`
 	HostAttribute []HostAttribute `xml:"hostAttr,omitempty"`
+}
+
+// Validate enforces the hostObj/hostAttr choice.
+func (n *NameServer) Validate() error {
+	if n == nil {
+		return nil
+	}
+	switch {
+	case len(n.HostObject) > 0 && len(n.HostAttribute) > 0:
+		return fmt.Errorf("domain ns: hostObj and hostAttr cannot be mixed (domain-1.0.xsd nsType is a choice)")
+	case len(n.HostObject) == 0 && len(n.HostAttribute) == 0:
+		return fmt.Errorf("domain ns: at least one hostObj or hostAttr is required")
+	}
+	for _, h := range n.HostAttribute {
+		if h.HostName == "" {
+			return fmt.Errorf("domain ns: hostAttr requires hostName")
+		}
+	}
+	return nil
 }
 
 // HostAttribute represents attributes for a host for a domain.

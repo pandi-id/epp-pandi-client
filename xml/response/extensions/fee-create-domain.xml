@@ -1,7 +1,7 @@
 <?xml version="1.0" encoding="UTF-8" standalone="no"?>
 <!-- EPP Domain Create Response with Fee extension charge confirmation -->
 <!-- RFC 5731 Section 3.2.1:              https://www.rfc-editor.org/rfc/rfc5731.html#section-3.2.1 -->
-<!-- draft-ietf-regext-epp-fees Section 3: https://datatracker.ietf.org/doc/html/draft-ietf-regext-epp-fees -->
+<!-- RFC 8748 Section 3: https://datatracker.ietf.org/doc/html/RFC 8748 -->
 <!--
   When a domain creation includes a <fee:create> element in the command
   extension acknowledging the fee, the server confirms the transaction
@@ -38,7 +38,7 @@
         The registrar should verify this matches the fee they acknowledged
         in their <fee:create> command extension.
       -->
-      <fee:creData xmlns:fee="urn:ietf:params:xml:ns:epp:fee-0.21">
+      <fee:creData xmlns:fee="urn:ietf:params:xml:ns:epp:fee-1.0">
         <fee:currency>IDR</fee:currency>
         <!-- Actual fee charged: IDR 5,000,000 for 1-year premium registration -->
         <fee:fee description="Registration Fee" refundable="1"

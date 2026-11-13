@@ -22,6 +22,8 @@ go run ./examples/cmd/epp-client/main.go            # menu runner: uncomment cal
 bash ssl-generator.sh                               # self-signed certs into ssl-certs/ for local testing
 ```
 
+**Schema validation:** `epp/xsd_test.go` validates every encodable frame and every `xml/` template against the IANA XSDs in `test/testdata/xsd/` using `xmllint` (skipped when absent). Add a case to `TestFramesValidateAgainstXSD` for every new frame or extension; it is the fastest way to catch empty elements, wrong nesting or wrong order.
+
 **No test talks to a live server.** `epp/testserver_test.go` is an in-process TLS fake EPP server; use `newFakeEPPServer(t)` and `srv.clientOpts()` for anything that needs a real connection (sessions, pool, keep-alive). `test/epp_test.go` is the encode/decode suite for `frames/`; `epp/golden_test.go` parses fixtures in `test/testdata/golden/` via a path relative to `epp/`.
 
 `ssl-certs/` (except `.gitkeep`) and `.env` are gitignored and must stay so. There is no CI workflow in the repo by the owner's choice; `make ci` is the pre-release gate.

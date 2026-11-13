@@ -11,12 +11,7 @@ import (
 // TransferContact requests transfer of a contact using its authInfo.
 // RFC 5733 Section 3.2.4: https://www.rfc-editor.org/rfc/rfc5733.html#section-3.2.4
 func TransferContact(client *epp.Client) error {
-	cmd := &frames.ContactTransferType{
-		Transfer: frames.ContactTransfer{
-			Name:     "contact-001",
-			AuthInfo: &frames.AuthInfo{Password: "c0ntactP@ss"},
-		},
-	}
+	cmd := frames.NewContactTransfer(frames.TransferOpRequest, "contact-001", "c0ntactP@ss")
 
 	raw, err := client.TransferContact(context.Background(), cmd)
 	if err != nil {

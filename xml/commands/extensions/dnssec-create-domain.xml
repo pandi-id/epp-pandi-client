@@ -26,9 +26,9 @@
           <domain:hostObj>ns1.example.id</domain:hostObj>
           <domain:hostObj>ns2.example.id</domain:hostObj>
         </domain:ns>
-        <domain:registrant>pandi-registrant-001</domain:registrant>
-        <domain:contact type="admin">pandi-admin-001</domain:contact>
-        <domain:contact type="tech">pandi-tech-001</domain:contact>
+        <domain:registrant>registrant-001</domain:registrant>
+        <domain:contact type="admin">admin-001</domain:contact>
+        <domain:contact type="tech">tech-001</domain:contact>
         <domain:authInfo>
           <domain:pw>s3cr3tP@ssw0rd</domain:pw>
         </domain:authInfo>
@@ -42,7 +42,7 @@
           <secDNS:keyTag>12345</secDNS:keyTag>
           <secDNS:alg>13</secDNS:alg>
           <secDNS:digestType>2</secDNS:digestType>
-          <secDNS:digest>49FD46E6C4B45C55D4AC69CBD3CD34AC1AFF6B7BC6B7C7CC9D8E1A1B2C3D4E5F6</secDNS:digest>
+          <secDNS:digest>49FD46E6C4B45C55D4AC69CBD3CD34AC1AFF6B7BC6B7C7CC9D8E1A1B2C3D4E5F</secDNS:digest>
           <!-- Optional: include the full DNSKEY record -->
           <secDNS:keyData>
             <secDNS:flags>257</secDNS:flags>

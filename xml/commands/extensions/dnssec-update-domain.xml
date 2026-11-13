@@ -1,11 +1,10 @@
 <?xml version="1.0" encoding="UTF-8" standalone="no"?>
-<!-- RFC 5910 Section 4: https://www.rfc-editor.org/rfc/rfc5910.html#section-4
-     DNSSEC Extension - update-domain to add, remove, or replace DS records.
-     Namespace: urn:ietf:params:xml:ns:secDNS-1.1
-     <secDNS:add>   - add new DS/keyData records
-     <secDNS:rem>   - remove specific DS records by matching fields, or use <secDNS:all> to remove all
-     <secDNS:chg>   - replace all existing DS records (maxSigLife change)
-     RFC 5910 Section 4.1.2: https://www.rfc-editor.org/rfc/rfc5910.html#section-4.1.2 -->
+<!-- RFC 5910 Section 5.2.5: https://www.rfc-editor.org/rfc/rfc5910.html#section-5.2.5
+     DNSSEC extension on domain <update>: remove old DS data, add new DS data,
+     optionally change maxSigLife. secDNS-1.1.xsd updType is the sequence
+     rem?, add?, chg? in that order; each block, when present, must be non-empty.
+     urgent="1" asks the server to apply the change ahead of its normal schedule.
+     Namespace: urn:ietf:params:xml:ns:secDNS-1.1 -->
 <epp xmlns="urn:ietf:params:xml:ns:epp-1.0"
      xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance"
      xsi:schemaLocation="urn:ietf:params:xml:ns:epp-1.0 epp-1.0.xsd">
@@ -19,7 +18,16 @@
     <extension>
       <secDNS:update xmlns:secDNS="urn:ietf:params:xml:ns:secDNS-1.1"
                      xsi:schemaLocation="urn:ietf:params:xml:ns:secDNS-1.1 secDNS-1.1.xsd">
-        <!-- Add new DS record (e.g. algorithm rollover - add new before removing old) -->
+        <!-- Remove the old DS record (matched on all four fields) -->
+        <secDNS:rem>
+          <secDNS:dsData>
+            <secDNS:keyTag>12345</secDNS:keyTag>
+            <secDNS:alg>13</secDNS:alg>
+            <secDNS:digestType>2</secDNS:digestType>
+            <secDNS:digest>49FD46E6C4B45C55D4AC69CBD3CD34AC1AFF6B7BC6B7C7CC9D8E1A1B2C3D4E5F</secDNS:digest>
+          </secDNS:dsData>
+        </secDNS:rem>
+        <!-- Add the new DS record (algorithm rollover) -->
         <secDNS:add>
           <secDNS:dsData>
             <secDNS:keyTag>54321</secDNS:keyTag>
@@ -28,15 +36,10 @@
             <secDNS:digest>9876543210ABCDEF9876543210ABCDEF9876543210ABCDEF9876543210ABCDEF</secDNS:digest>
           </secDNS:dsData>
         </secDNS:add>
-        <!-- Remove specific old DS record -->
-        <secDNS:rem>
-          <secDNS:dsData>
-            <secDNS:keyTag>12345</secDNS:keyTag>
-            <secDNS:alg>13</secDNS:alg>
-            <secDNS:digestType>2</secDNS:digestType>
-            <secDNS:digest>49FD46E6C4B45C55D4AC69CBD3CD34AC1AFF6B7BC6B7C7CC9D8E1A1B2C3D4E5F6</secDNS:digest>
-          </secDNS:dsData>
-        </secDNS:rem>
+        <!-- Optional: change the maximum signature lifetime (seconds) -->
+        <secDNS:chg>
+          <secDNS:maxSigLife>604800</secDNS:maxSigLife>
+        </secDNS:chg>
       </secDNS:update>
     </extension>
     <clTRID>ABC-12345</clTRID>

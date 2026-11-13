@@ -1,7 +1,7 @@
 <?xml version="1.0" encoding="UTF-8" standalone="no"?>
-<!-- draft-ietf-regext-epp-fees (fee-0.21)
+<!-- RFC 8748 (fee-1.0)
      Fee Extension - create domain with fee acknowledgement.
-     Namespace: urn:ietf:params:xml:ns:epp:fee-0.21
+     Namespace: urn:ietf:params:xml:ns:epp:fee-1.0
      The <fee:create> extension MUST be included when creating premium domains
      to acknowledge the agreed fee. The server rejects the command if the
      acknowledged fee does not match the actual fee.
@@ -20,9 +20,9 @@
           <domain:hostObj>ns1.example.id</domain:hostObj>
           <domain:hostObj>ns2.example.id</domain:hostObj>
         </domain:ns>
-        <domain:registrant>pandi-registrant-001</domain:registrant>
-        <domain:contact type="admin">pandi-admin-001</domain:contact>
-        <domain:contact type="tech">pandi-tech-001</domain:contact>
+        <domain:registrant>registrant-001</domain:registrant>
+        <domain:contact type="admin">admin-001</domain:contact>
+        <domain:contact type="tech">tech-001</domain:contact>
         <domain:authInfo>
           <domain:pw>s3cr3tP@ssw0rd</domain:pw>
         </domain:authInfo>
@@ -30,7 +30,7 @@
     </create>
     <extension>
       <!-- Fee acknowledgement: server will reject if fee does not match -->
-      <fee:create xmlns:fee="urn:ietf:params:xml:ns:epp:fee-0.21">
+      <fee:create xmlns:fee="urn:ietf:params:xml:ns:epp:fee-1.0">
         <fee:currency>IDR</fee:currency>
         <fee:fee description="Registration Fee">5000000.00</fee:fee>
       </fee:create>
