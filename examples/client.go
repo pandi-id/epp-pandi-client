@@ -12,7 +12,7 @@ import (
 	"fmt"
 	"net"
 
-	"github.com/al0fayz/epp-pandi-client/v2/epp"
+	"github.com/teknispandi/epp-pandi-client/v2/epp"
 )
 
 // Login creates a connected and authenticated EPP client.

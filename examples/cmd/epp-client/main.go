@@ -6,8 +6,8 @@ import (
 	"context"
 	"log"
 
-	"github.com/al0fayz/epp-pandi-client/v2/epp"
-	"github.com/al0fayz/epp-pandi-client/v2/examples"
+	"github.com/teknispandi/epp-pandi-client/v2/epp"
+	"github.com/teknispandi/epp-pandi-client/v2/examples"
 )
 
 func main() {

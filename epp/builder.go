@@ -1,7 +1,7 @@
 package epp
 
 import (
-	"github.com/al0fayz/epp-pandi-client/v2/frames"
+	"github.com/teknispandi/epp-pandi-client/v2/frames"
 )
 
 type DomainCreateBuilder struct {

@@ -6,6 +6,11 @@ All notable changes to this library are documented here. The format follows
 ## [2.0.3] — unreleased
 
 ### Changed
+- Repository moved to https://github.com/teknispandi/epp-pandi-client; the
+  module path is now `github.com/teknispandi/epp-pandi-client/v2`. Tags
+  v2.0.0–v2.0.2 were pushed to the new repository for history but carry the
+  old module path and cannot be fetched with `go get` from it; v2.0.3 is the
+  first version usable from the new path.
 - Minimum Go version lowered from 1.26 to 1.23 (`golang.org/x/time` pinned to v0.12.0).
 - `go.mod` retracts v2.0.0 and v2.0.1, which emitted schema-invalid XML in a
   few commands; `go get` resolves to v2.0.2 or newer automatically.
@@ -95,7 +100,7 @@ That pass found and fixed:
 
 ## [2.0.0] — 2026-11-13
 
-Module path is now `github.com/al0fayz/epp-pandi-client/v2` (Go semantic
+Module path is now `github.com/teknispandi/epp-pandi-client/v2` (Go semantic
 import versioning for a major release). This release contains **breaking
 changes** in `frames/` made to produce schema-valid XML; see "Changed" for
 the migration notes. Earlier tags (`v1.0.x`, `v1.1.0`) keep the old path.

@@ -5,8 +5,8 @@ import (
 	"encoding/xml"
 	"fmt"
 
-	"github.com/al0fayz/epp-pandi-client/v2/epp"
-	"github.com/al0fayz/epp-pandi-client/v2/frames"
+	"github.com/teknispandi/epp-pandi-client/v2/epp"
+	"github.com/teknispandi/epp-pandi-client/v2/frames"
 )
 
 // LaunchCheckDomain performs a claims check during the launch phase.

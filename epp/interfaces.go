@@ -3,7 +3,7 @@ package epp
 import (
 	"context"
 
-	"github.com/al0fayz/epp-pandi-client/v2/frames"
+	"github.com/teknispandi/epp-pandi-client/v2/frames"
 )
 
 // EPPClient defines the interface for EPP protocol operations.
