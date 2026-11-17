@@ -5,6 +5,9 @@ All notable changes to this library are documented here. The format follows
 
 ## [2.0.3] — unreleased
 
+### Added
+- MIT `LICENSE` file.
+
 ### Changed
 - Repository moved to https://github.com/teknispandi/epp-pandi-client; the
   module path is now `github.com/teknispandi/epp-pandi-client/v2`. Tags

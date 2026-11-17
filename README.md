@@ -431,3 +431,7 @@ check on its own.
 Releases follow semantic versioning. Changes are recorded in
 [CHANGELOG.md](CHANGELOG.md). Breaking changes bump the major version and the
 module path (`/v2`, `/v3`, …) as Go requires.
+
+## License
+
+MIT, see [LICENSE](LICENSE).
