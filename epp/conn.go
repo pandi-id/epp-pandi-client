@@ -12,6 +12,7 @@ import (
 	"regexp"
 	"strings"
 	"sync"
+	"syscall"
 	"time"
 
 	"github.com/al0fayz/epp-pandi-client/v2/frames"
@@ -203,10 +204,11 @@ func isRetryableError(err error) bool {
 		return false
 	}
 	var netErr net.Error
-	if errors.As(err, &netErr) {
-		return netErr.Temporary() || netErr.Timeout()
+	if errors.As(err, &netErr) && netErr.Timeout() {
+		return true
 	}
-	return false
+	// Connection reset or closed by the peer while sending is worth one retry.
+	return errors.Is(err, syscall.ECONNRESET) || errors.Is(err, syscall.EPIPE)
 }
 
 // calculateBackoff returns baseDelay * 2^attempt, capped at 30s.
@@ -360,14 +362,14 @@ func (c *Client) ConnectContext(ctx context.Context, addr string) ([]byte, error
 
 	greeting, err := c.readWithDeadline(ctx, conn, to.Greeting)
 	if err != nil {
-		conn.Close()
+		_ = conn.Close()
 		return nil, fmt.Errorf("read greeting failed: %w", err)
 	}
 	c.Logger.Sugar().Debugf("EPP greeting:\n%s", prettyXML(string(greeting)))
 
 	parsed, err := frames.ParseGreeting(greeting)
 	if err != nil {
-		conn.Close()
+		_ = conn.Close()
 		return nil, fmt.Errorf("parse greeting failed: %w", err)
 	}
 

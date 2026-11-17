@@ -41,7 +41,7 @@ func ParseDate(s string) (Date, error) {
 }
 
 // String returns the xs:date form.
-func (d Date) String() string { return d.Time.Format("2006-01-02") }
+func (d Date) String() string { return d.Format("2006-01-02") }
 
 // MarshalText implements encoding.TextMarshaler (used by encoding/xml).
 func (d Date) MarshalText() ([]byte, error) { return []byte(d.String()), nil }

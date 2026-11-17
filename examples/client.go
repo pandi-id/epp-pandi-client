@@ -43,12 +43,12 @@ func connect() (*epp.Client, error) {
 
 	addr := net.JoinHostPort(HOST, PORT)
 	if _, err := client.Connect(addr); err != nil {
-		client.Close()
+		_ = client.Close()
 		return nil, fmt.Errorf("connect %s: %w", addr, err)
 	}
 
 	if _, err := client.Login(context.Background(), USERNAME, PASSWORD); err != nil {
-		client.Close()
+		_ = client.Close()
 		return nil, fmt.Errorf("login: %w", err)
 	}
 

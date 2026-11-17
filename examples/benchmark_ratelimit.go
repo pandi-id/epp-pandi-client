@@ -95,7 +95,7 @@ func runRateLimitTest(rateLimit float64, concurrentClients int, requestsPerClien
 				atomic.AddInt64(&result.FailedRequests, int64(requestsPerClient))
 				return
 			}
-			defer client.Close()
+			defer func() { _ = client.Close() }()
 
 			ctx := context.Background()
 			if _, err := client.Login(ctx, USERNAME, PASSWORD); err != nil {
@@ -103,7 +103,7 @@ func runRateLimitTest(rateLimit float64, concurrentClients int, requestsPerClien
 				atomic.AddInt64(&result.FailedRequests, int64(requestsPerClient))
 				return
 			}
-			defer client.Logout(ctx)
+			defer func() { _, _ = client.Logout(ctx) }()
 
 			for j := 0; j < requestsPerClient; j++ {
 				reqStart := time.Now()
@@ -227,7 +227,7 @@ func BenchmarkRateLimitLight() {
 
 	for _, limit := range rateLimits {
 		fmt.Printf("\n--- Rate Limit: %.0f req/sec ---\n", limit)
-		runRateLimitTest(limit, 5, 10)
+		_, _ = runRateLimitTest(limit, 5, 10)
 		time.Sleep(1 * time.Second)
 	}
 }
@@ -241,7 +241,7 @@ func BenchmarkRateLimitHeavy() {
 
 	for _, limit := range rateLimits {
 		fmt.Printf("\n--- Rate Limit: %.0f req/sec ---\n", limit)
-		runRateLimitTest(limit, 20, 50)
+		_, _ = runRateLimitTest(limit, 20, 50)
 		time.Sleep(2 * time.Second)
 	}
 }

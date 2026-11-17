@@ -37,7 +37,7 @@ func TestSendDebugLogRedactsPasswords(t *testing.T) {
 	if _, err := c.Connect(srv.Addr); err != nil {
 		t.Fatalf("connect: %v", err)
 	}
-	defer c.Close()
+	defer func() { _ = c.Close() }()
 
 	ctx := context.Background()
 	if _, err := c.Login(ctx, "user", "login-secret"); err != nil {
@@ -138,7 +138,7 @@ func TestSessionPoolDoRetriesLostSession(t *testing.T) {
 	if err != nil {
 		t.Fatal(err)
 	}
-	defer pool.Close()
+	defer func() { _ = pool.Close() }()
 
 	calls := 0
 	err = pool.Do(context.Background(), func(ctx context.Context, c *Client) error {
@@ -189,7 +189,7 @@ func TestSendIsSerialized(t *testing.T) {
 	if _, err := c.Connect(srv.Addr); err != nil {
 		t.Fatal(err)
 	}
-	defer c.Close()
+	defer func() { _ = c.Close() }()
 
 	var wg sync.WaitGroup
 	errs := make(chan error, 20)
@@ -321,7 +321,7 @@ func TestSessionPoolMaxIdleTime(t *testing.T) {
 	if err != nil {
 		t.Fatal(err)
 	}
-	defer pool.Close()
+	defer func() { _ = pool.Close() }()
 
 	s, err := pool.Acquire(context.Background())
 	if err != nil {

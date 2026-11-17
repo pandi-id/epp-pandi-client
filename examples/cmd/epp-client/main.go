@@ -11,7 +11,7 @@ import (
 )
 
 func main() {
-	err := examples.WithSession(func(ctx context.Context, client *epp.Client) error {
+	must(examples.WithSession(func(ctx context.Context, client *epp.Client) error {
 		log.Printf("connected to %s", client.Greeting().ServerID)
 
 		// ── Domain Operations (RFC 5731) ─────────────────────────────────────
@@ -77,10 +77,7 @@ func main() {
 		// must(examples.DeleteHost(client))
 
 		return nil
-	})
-	if err != nil {
-		log.Fatal(err)
-	}
+	}))
 
 	// ── Multi-session / benchmarks (open their own sessions) ─────────────────
 	// must(examples.ExampleLogin())

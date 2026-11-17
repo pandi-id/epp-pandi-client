@@ -12,7 +12,7 @@ import (
 // RFC 5733 Section 3.2.2: https://www.rfc-editor.org/rfc/rfc5733.html#section-3.2.2
 func DeleteContact(client *epp.Client) error {
 	cmd := &frames.ContactDeleteType{}
-	cmd.SetContactId("contact-001")
+	cmd.SetContactID("contact-001")
 
 	raw, err := client.DeleteContact(context.Background(), cmd)
 	if err != nil {

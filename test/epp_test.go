@@ -25,13 +25,6 @@ import (
 // HELPERS
 // =============================================================================
 
-type testCase struct {
-	name       string
-	xmlData    string
-	resultData interface{}
-	validate   func(*testing.T, *frames.Response)
-}
-
 func unmarshalAndValidate(t *testing.T, xmlData string, resultData interface{}) *frames.Response {
 	t.Helper()
 
@@ -74,16 +67,6 @@ func wrapEPPResponse(content string) string {
 		content + "\n" +
 		`  </response>` + "\n" +
 		`</epp>`
-}
-
-func wrapResultWithTRID(code int, msg, clientTRID, serverTRID string) string {
-	return `    <result code="` + string(rune(code+'0')) + `">` + "\n" +
-		`      <msg>` + msg + `</msg>` + "\n" +
-		`    </result>` + "\n" +
-		`    <trID>` + "\n" +
-		`      <clTRID>` + clientTRID + `</clTRID>` + "\n" +
-		`      <svTRID>` + serverTRID + `</svTRID>` + "\n" +
-		`    </trID>`
 }
 
 // =============================================================================

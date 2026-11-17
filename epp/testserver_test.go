@@ -108,7 +108,7 @@ func newFakeEPPServerWithResponder(t *testing.T, respond func(req []byte) []byte
 	}
 	s := &fakeEPPServer{ln: ln, cert: cert, Addr: ln.Addr().String(), respond: respond}
 	go s.serve()
-	t.Cleanup(func() { ln.Close() })
+	t.Cleanup(func() { _ = ln.Close() })
 	return s
 }
 
@@ -145,7 +145,7 @@ func readFrame(r io.Reader) ([]byte, error) {
 }
 
 func (s *fakeEPPServer) handle(conn net.Conn) {
-	defer conn.Close()
+	defer func() { _ = conn.Close() }()
 	if err := writeFrame(conn, []byte(fakeGreeting)); err != nil {
 		return
 	}

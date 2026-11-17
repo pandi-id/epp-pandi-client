@@ -70,7 +70,7 @@ func RunPoolLoadTest(config PoolBenchmarkConfig) (*PoolBenchmarkResult, error) {
 	if err != nil {
 		return nil, fmt.Errorf("failed to create session pool: %w", err)
 	}
-	defer pool.Close()
+	defer func() { _ = pool.Close() }()
 
 	fmt.Printf("Session pool initialized successfully\n\n")
 
@@ -105,7 +105,7 @@ func RunPoolLoadTest(config PoolBenchmarkConfig) (*PoolBenchmarkResult, error) {
 
 				err = performOperation(ctx, session.Client, config.Operation, config.Domain)
 
-				session.Release()
+				_ = session.Release()
 
 				reqLatency := time.Since(reqStart)
 
@@ -187,7 +187,7 @@ func BenchmarkPoolCheckDomainLight() {
 		Timeout:           30 * time.Second,
 	}
 
-	RunPoolLoadTest(config)
+	_, _ = RunPoolLoadTest(config)
 }
 
 func BenchmarkPoolCheckDomainMedium() {
@@ -203,7 +203,7 @@ func BenchmarkPoolCheckDomainMedium() {
 		Timeout:           30 * time.Second,
 	}
 
-	RunPoolLoadTest(config)
+	_, _ = RunPoolLoadTest(config)
 }
 
 func BenchmarkPoolCheckDomainHeavy() {
@@ -219,7 +219,7 @@ func BenchmarkPoolCheckDomainHeavy() {
 		Timeout:           60 * time.Second,
 	}
 
-	RunPoolLoadTest(config)
+	_, _ = RunPoolLoadTest(config)
 }
 
 func BenchmarkPoolInfoDomainMedium() {
@@ -235,7 +235,7 @@ func BenchmarkPoolInfoDomainMedium() {
 		Timeout:           30 * time.Second,
 	}
 
-	RunPoolLoadTest(config)
+	_, _ = RunPoolLoadTest(config)
 }
 
 func BenchmarkPoolHelloHeavy() {
@@ -251,5 +251,5 @@ func BenchmarkPoolHelloHeavy() {
 		Timeout:           30 * time.Second,
 	}
 
-	RunPoolLoadTest(config)
+	_, _ = RunPoolLoadTest(config)
 }

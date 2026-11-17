@@ -81,7 +81,7 @@ func NewSessionPool(addr, username, password string, config PoolConfig, opts ...
 		session, err := pool.createSession(context.Background())
 		if err != nil {
 			pool.releaseSlot()
-			pool.Close()
+			_ = pool.Close()
 			return nil, fmt.Errorf("failed to initialize pool: %w", err)
 		}
 		session.inUse = false
@@ -102,7 +102,7 @@ func (p *SessionPool) createSession(ctx context.Context) (*PooledSession, error)
 	}
 
 	if _, err := client.Login(ctx, p.username, p.password); err != nil {
-		client.Close()
+		_ = client.Close()
 		return nil, err
 	}
 
@@ -171,7 +171,7 @@ func (p *SessionPool) acquire(ctx context.Context, healthRetries int) (*PooledSe
 // checkout marks an idle session as in use after running the optional health check.
 func (p *SessionPool) checkout(ctx context.Context, session *PooledSession, healthRetries int) (*PooledSession, error) {
 	if p.config.HealthCheckFunc != nil && !p.config.HealthCheckFunc(session.Client) {
-		session.Client.Close()
+		_ = session.Client.Close()
 		p.releaseSlot()
 		if healthRetries >= maxHealthCheckRetries {
 			return nil, fmt.Errorf("%w: %d consecutive sessions failed health check", ErrPoolExhausted, healthRetries+1)

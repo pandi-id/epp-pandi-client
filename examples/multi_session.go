@@ -65,7 +65,7 @@ func MultiSession(domains []string, sessions, workers int) ([]MultiSessionResult
 	if err != nil {
 		return nil, fmt.Errorf("create session pool: %w", err)
 	}
-	defer pool.Close()
+	defer func() { _ = pool.Close() }()
 
 	fmt.Printf("Pool ready: %d session(s), %d worker(s), %d domain(s)\n", sessions, workers, len(domains))
 
@@ -128,7 +128,7 @@ func checkOne(pool *epp.SessionPool, workerID int, domain string) MultiSessionRe
 		res.Err = fmt.Errorf("acquire session: %w", err)
 		return res
 	}
-	defer session.Release()
+	defer func() { _ = session.Release() }()
 
 	cmd := &frames.DomainCheckType{}
 	cmd.SetMultiDomain([]string{domain})

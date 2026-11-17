@@ -27,7 +27,7 @@ server or HTTP layer.
 go get github.com/al0fayz/epp-pandi-client/v2
 ```
 
-Requires Go 1.26 or newer. The module path carries `/v2` because the 2.0.0
+Requires Go 1.23 or newer. The module path carries `/v2` because the 2.0.0
 release changed the public API of the `frames` package; see
 [CHANGELOG.md](CHANGELOG.md) for migration notes.
 
@@ -378,7 +378,9 @@ production registry.
 
 ```bash
 make test        # go test ./...
-make ci          # vet, race tests, gofmt and tidy checks, example build
+make ci          # vet, race tests, gofmt and tidy checks, XSD validation, example build
+make lint        # golangci-lint (optional, needs the tool installed)
+make vuln        # govulncheck
 ```
 
 No test needs network access. `epp/testserver_test.go` starts an in-process

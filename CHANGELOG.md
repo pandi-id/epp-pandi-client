@@ -3,7 +3,18 @@
 All notable changes to this library are documented here. The format follows
 [Keep a Changelog](https://keepachangelog.com/) and versions follow semver.
 
-## [Unreleased]
+## [2.0.3] — unreleased
+
+### Changed
+- Minimum Go version lowered from 1.26 to 1.23 (`golang.org/x/time` pinned to v0.12.0).
+- `go.mod` retracts v2.0.0 and v2.0.1, which emitted schema-invalid XML in a
+  few commands; `go get` resolves to v2.0.2 or newer automatically.
+- Retryable network errors are timeouts, `ECONNRESET` and `EPIPE`; the
+  deprecated `net.Error.Temporary` is no longer consulted.
+- Lint clean (errcheck, staticcheck, unused); `make lint` and `make vuln`
+  targets; package documentation for `epp`.
+
+## [2.0.2] — 2026-11-13
 
 ### Fixed
 - Debug logging redacted only the login `<pw>` and `<newPW>`. AuthInfo

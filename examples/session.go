@@ -23,7 +23,7 @@ func WithSession(fn func(ctx context.Context, client *epp.Client) error) error {
 	if err != nil {
 		return err
 	}
-	defer client.Close()
+	defer func() { _ = client.Close() }()
 
 	ctx, cancel := context.WithTimeout(context.Background(), 60*time.Second)
 	defer cancel()

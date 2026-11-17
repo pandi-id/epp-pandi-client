@@ -75,7 +75,7 @@ func RunLoadTest(config BenchmarkConfig) (*BenchmarkResult, error) {
 				log.Printf("Client %d: Failed to connect: %v", clientID, err)
 				return
 			}
-			defer client.Close()
+			defer func() { _ = client.Close() }()
 
 			ctx, cancel := context.WithTimeout(context.Background(), config.Timeout)
 			defer cancel()
@@ -118,7 +118,7 @@ func RunLoadTest(config BenchmarkConfig) (*BenchmarkResult, error) {
 				}
 			}
 
-			client.Logout(ctx)
+			_, _ = client.Logout(ctx)
 		}(i)
 	}
 
@@ -205,7 +205,7 @@ func BenchmarkCheckDomainLight() {
 		Timeout:           30 * time.Second,
 	}
 
-	RunLoadTest(config)
+	_, _ = RunLoadTest(config)
 }
 
 func BenchmarkCheckDomainMedium() {
@@ -218,7 +218,7 @@ func BenchmarkCheckDomainMedium() {
 		Timeout:           30 * time.Second,
 	}
 
-	RunLoadTest(config)
+	_, _ = RunLoadTest(config)
 }
 
 func BenchmarkCheckDomainHeavy() {
@@ -231,7 +231,7 @@ func BenchmarkCheckDomainHeavy() {
 		Timeout:           60 * time.Second,
 	}
 
-	RunLoadTest(config)
+	_, _ = RunLoadTest(config)
 }
 
 func BenchmarkInfoDomainLight() {
@@ -244,7 +244,7 @@ func BenchmarkInfoDomainLight() {
 		Timeout:           30 * time.Second,
 	}
 
-	RunLoadTest(config)
+	_, _ = RunLoadTest(config)
 }
 
 func BenchmarkHelloLight() {
@@ -257,5 +257,5 @@ func BenchmarkHelloLight() {
 		Timeout:           30 * time.Second,
 	}
 
-	RunLoadTest(config)
+	_, _ = RunLoadTest(config)
 }

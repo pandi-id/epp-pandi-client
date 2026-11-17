@@ -233,7 +233,7 @@ func TestEncodeOmitsUnsetOptionalStructs(t *testing.T) {
 	create.SetRegistrant("reg-1")
 
 	contact := &frames.ContactCreateType{}
-	contact.SetContactId("c-1")
+	contact.SetContactID("c-1")
 	contact.SetEmail("a@b.id")
 
 	transfer := &frames.DomainTransferTypeCommand{}

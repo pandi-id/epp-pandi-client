@@ -12,7 +12,7 @@ import (
 // RFC 5733 Section 3.2.5: https://www.rfc-editor.org/rfc/rfc5733.html#section-3.2.5
 func UpdateContact(client *epp.Client) error {
 	cmd := &frames.ContactUpdateType{}
-	cmd.SetContactId("contact-001")
+	cmd.SetContactID("contact-001")
 	cmd.ChangeEmail("budi.new@example.id")
 	cmd.ChangeVoice(frames.E164Type{Value: "+62.2187654321"})
 	cmd.ChangePostalInfo(frames.PostalInfo{

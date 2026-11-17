@@ -15,7 +15,7 @@ import (
 // Optional: org, street, sp, pc, voice, fax, disclose.
 func CreateContact(client *epp.Client) error {
 	cmd := &frames.ContactCreateType{}
-	cmd.SetContactId("contact-001")
+	cmd.SetContactID("contact-001")
 	cmd.AddPostalInfo(frames.PostalInfo{
 		Type:         frames.PostalInfoInternational,
 		Name:         "Budi Santoso",
