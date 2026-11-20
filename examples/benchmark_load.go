@@ -8,8 +8,8 @@ import (
 	"sync/atomic"
 	"time"
 
-	"github.com/teknispandi/epp-pandi-client/v2/epp"
-	"github.com/teknispandi/epp-pandi-client/v2/frames"
+	"github.com/pandi-id/epp-pandi-client/v2/epp"
+	"github.com/pandi-id/epp-pandi-client/v2/frames"
 )
 
 type BenchmarkResult struct {

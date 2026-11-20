@@ -3,7 +3,7 @@ package epp
 import (
 	"context"
 
-	"github.com/teknispandi/epp-pandi-client/v2/frames"
+	"github.com/pandi-id/epp-pandi-client/v2/frames"
 )
 
 // CheckHost implements the EPP <check> command for host objects.

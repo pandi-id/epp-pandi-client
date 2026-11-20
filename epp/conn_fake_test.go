@@ -13,7 +13,7 @@ import (
 	"go.uber.org/zap"
 	"go.uber.org/zap/zaptest/observer"
 
-	"github.com/teknispandi/epp-pandi-client/v2/frames"
+	"github.com/pandi-id/epp-pandi-client/v2/frames"
 )
 
 const fakeInfoWithAuthInfo = `<?xml version="1.0" encoding="UTF-8"?>

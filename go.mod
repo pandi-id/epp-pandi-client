@@ -1,4 +1,4 @@
-module github.com/teknispandi/epp-pandi-client/v2
+module github.com/pandi-id/epp-pandi-client/v2
 
 go 1.23.0
 
@@ -15,6 +15,10 @@ require (
 	go.uber.org/multierr v1.10.0 // indirect
 	gopkg.in/yaml.v3 v3.0.1 // indirect
 )
+
+// v2.0.3 declares the github.com/teknispandi module path and cannot be
+// fetched from github.com/pandi-id; use v2.0.4 or newer.
+retract v2.0.3
 
 // v2.0.0 and v2.0.1 emitted schema-invalid XML for contact transfer, RGP
 // restore reports and <login> without extensions; use v2.0.2 or newer.

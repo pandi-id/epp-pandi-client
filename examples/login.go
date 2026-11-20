@@ -4,7 +4,7 @@ import (
 	"context"
 	"fmt"
 
-	"github.com/teknispandi/epp-pandi-client/v2/epp"
+	"github.com/pandi-id/epp-pandi-client/v2/epp"
 )
 
 // ExampleLogin demonstrates the full connect → login → logout cycle using

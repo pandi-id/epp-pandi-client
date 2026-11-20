@@ -15,10 +15,10 @@ import (
 	"strings"
 	"testing"
 
+	"github.com/pandi-id/epp-pandi-client/v2/epp"
+	"github.com/pandi-id/epp-pandi-client/v2/frames"
 	"github.com/stretchr/testify/assert"
 	"github.com/stretchr/testify/require"
-	"github.com/teknispandi/epp-pandi-client/v2/epp"
-	"github.com/teknispandi/epp-pandi-client/v2/frames"
 )
 
 // =============================================================================

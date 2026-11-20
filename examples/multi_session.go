@@ -8,8 +8,8 @@ import (
 	"sync"
 	"time"
 
-	"github.com/teknispandi/epp-pandi-client/v2/epp"
-	"github.com/teknispandi/epp-pandi-client/v2/frames"
+	"github.com/pandi-id/epp-pandi-client/v2/epp"
+	"github.com/pandi-id/epp-pandi-client/v2/frames"
 )
 
 // MultiSessionResult is one domain check outcome produced by a pool worker.

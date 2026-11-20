@@ -5,8 +5,8 @@ import (
 	"encoding/xml"
 	"fmt"
 
-	"github.com/teknispandi/epp-pandi-client/v2/epp"
-	"github.com/teknispandi/epp-pandi-client/v2/frames"
+	"github.com/pandi-id/epp-pandi-client/v2/epp"
+	"github.com/pandi-id/epp-pandi-client/v2/frames"
 )
 
 // InfoDomainDNSSEC retrieves domain info along with its DNSSEC extension data.

@@ -24,7 +24,7 @@ server or HTTP layer.
 ## Installation
 
 ```bash
-go get github.com/teknispandi/epp-pandi-client/v2
+go get github.com/pandi-id/epp-pandi-client/v2
 ```
 
 Requires Go 1.23 or newer. The module path carries `/v2` because the 2.0.0
@@ -40,8 +40,8 @@ import (
     "context"
     "log"
 
-    "github.com/teknispandi/epp-pandi-client/v2/epp"
-    "github.com/teknispandi/epp-pandi-client/v2/frames"
+    "github.com/pandi-id/epp-pandi-client/v2/epp"
+    "github.com/pandi-id/epp-pandi-client/v2/frames"
 )
 
 func main() {

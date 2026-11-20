@@ -5,7 +5,7 @@ import (
 	"os"
 	"time"
 
-	"github.com/teknispandi/epp-pandi-client/v2/frames"
+	"github.com/pandi-id/epp-pandi-client/v2/frames"
 )
 
 // InspectSMD parses a TMCH Signed Mark Data file and prints what it proves.

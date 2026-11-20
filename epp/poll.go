@@ -4,7 +4,7 @@ import (
 	"context"
 	"fmt"
 
-	"github.com/teknispandi/epp-pandi-client/v2/frames"
+	"github.com/pandi-id/epp-pandi-client/v2/frames"
 )
 
 // Poll implements the EPP <poll> command for the service message queue.

@@ -3,7 +3,17 @@
 All notable changes to this library are documented here. The format follows
 [Keep a Changelog](https://keepachangelog.com/) and versions follow semver.
 
-## [2.0.3] — unreleased
+## [2.0.4] — 2026-11-20
+
+### Changed
+- Repository moved to https://github.com/pandi-id/epp-pandi-client; the module
+  path is now `github.com/pandi-id/epp-pandi-client/v2`. Update imports from
+  `github.com/teknispandi/...` (or `github.com/al0fayz/...`) to the new path.
+  No API changes.
+- `go.mod` retracts v2.0.3: that tag declares the `teknispandi` module path,
+  so `go get` from `pandi-id` rejects it.
+
+## [2.0.3] — 2026-11-17
 
 ### Added
 - MIT `LICENSE` file.

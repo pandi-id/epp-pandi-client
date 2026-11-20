@@ -4,7 +4,7 @@ This file provides guidance to Claude Code (claude.ai/code) when working with co
 
 ## Project Overview
 
-Go library (`github.com/teknispandi/epp-pandi-client/v2`, Go 1.26) implementing EPP (Extensible Provisioning Protocol). Built for PANDI, the Indonesian registry, but registry-neutral: login services are negotiated from the greeting and every extension is optional. Implements RFC 5730–5734, plus RFC 5910 (DNSSEC), RFC 3915 (RGP), RFC 8334 (launch phases), RFC 7848 (TMCH signed marks), RFC 8748 (fees), IDN (`idn-1.0`, Verisign `idnLang-1.0`) and IIS 1.2. This is a **client library only** — no server or HTTP layer. `README.md` is the only user documentation; keep it current when public API changes.
+Go library (`github.com/pandi-id/epp-pandi-client/v2`, Go 1.23+) implementing EPP (Extensible Provisioning Protocol). Built for PANDI, the Indonesian registry, but registry-neutral: login services are negotiated from the greeting and every extension is optional. Implements RFC 5730–5734, plus RFC 5910 (DNSSEC), RFC 3915 (RGP), RFC 8334 (launch phases), RFC 7848 (TMCH signed marks), RFC 8748 (fees), IDN (`idn-1.0`, Verisign `idnLang-1.0`) and IIS 1.2. This is a **client library only** — no server or HTTP layer. `README.md` is the only user documentation; keep it current when public API changes.
 
 ## Commands
 

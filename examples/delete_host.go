@@ -4,8 +4,8 @@ import (
 	"context"
 	"fmt"
 
-	"github.com/teknispandi/epp-pandi-client/v2/epp"
-	"github.com/teknispandi/epp-pandi-client/v2/frames"
+	"github.com/pandi-id/epp-pandi-client/v2/epp"
+	"github.com/pandi-id/epp-pandi-client/v2/frames"
 )
 
 // DeleteHost removes a host object. Fails with 2305 while any domain delegates to it.

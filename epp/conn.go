@@ -15,7 +15,7 @@ import (
 	"syscall"
 	"time"
 
-	"github.com/teknispandi/epp-pandi-client/v2/frames"
+	"github.com/pandi-id/epp-pandi-client/v2/frames"
 	"go.uber.org/zap"
 	"golang.org/x/time/rate"
 )

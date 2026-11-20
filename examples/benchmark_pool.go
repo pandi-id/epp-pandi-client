@@ -8,7 +8,7 @@ import (
 	"sync/atomic"
 	"time"
 
-	"github.com/teknispandi/epp-pandi-client/v2/epp"
+	"github.com/pandi-id/epp-pandi-client/v2/epp"
 )
 
 type PoolBenchmarkResult struct {
