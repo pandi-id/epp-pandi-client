@@ -3,6 +3,17 @@
 All notable changes to this library are documented here. The format follows
 [Keep a Changelog](https://keepachangelog.com/) and versions follow semver.
 
+## [Unreleased]
+
+### Fixed
+- `HostAddress` with no `IP` was sent as `<host:addr ip="">` /
+  `<domain:hostAddr ip="">`, which host-1.0.xsd and domain-1.0.xsd reject
+  (servers that validate requests answer 2001). The version is now inferred
+  from the address: `v6` for an IPv6 address, otherwise `v4` (the schema
+  default). Applies to host create/update and domain `hostAttr`.
+- `ContactTransferType.Validate` no longer requires authInfo for `op=query`;
+  RFC 5733 Section 3.1.3 makes it optional. A transfer request still needs it.
+
 ## [2.0.4] — 2026-11-20
 
 ### Changed

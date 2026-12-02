@@ -287,6 +287,9 @@ func TestFramesValidateAgainstXSD(t *testing.T) {
 		"contact-transfer": func() interface{} {
 			return frames.NewContactTransfer(frames.TransferOpRequest, "contact-001", "c0ntactP@ss")
 		},
+		"contact-transfer-query-no-auth": func() interface{} {
+			return frames.NewContactTransfer(frames.TransferOpQuery, "contact-001", "")
+		},
 		"host-check": func() interface{} {
 			c := &frames.HostCheckType{}
 			c.SetMultiHost([]string{"ns1.example.id"})
@@ -302,6 +305,13 @@ func TestFramesValidateAgainstXSD(t *testing.T) {
 			c.SetHost("ns1.example.id")
 			c.AddAddr(frames.HostAddress{Address: "192.0.2.10", IP: frames.HostIPv4})
 			c.AddAddr(frames.HostAddress{Address: "2001:db8::10", IP: frames.HostIPv6})
+			return c
+		},
+		"host-create-ip-unset": func() interface{} {
+			c := &frames.HostCreateType{}
+			c.SetHost("ns1.example.id")
+			c.AddAddr(frames.HostAddress{Address: "192.0.2.10"})
+			c.AddAddr(frames.HostAddress{Address: "2001:db8::10"})
 			return c
 		},
 		"host-update": func() interface{} {

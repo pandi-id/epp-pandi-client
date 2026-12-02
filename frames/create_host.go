@@ -1,6 +1,10 @@
 package frames
 
-import "fmt"
+import (
+	"encoding/xml"
+	"fmt"
+	"net"
+)
 
 // Reference: https://datatracker.ietf.org/doc/html/rfc5732#section-3.2.1
 // HostCreateType represents a host create command.
@@ -18,6 +22,24 @@ type HostCreate struct {
 type HostAddress struct {
 	Address string `xml:",chardata"`
 	IP      IPType `xml:"ip,attr"`
+}
+
+// MarshalXML writes <addr ip="v4|v6">. An empty IP is inferred from the
+// address so the request never carries ip="", which host-1.0.xsd ipType
+// rejects (RFC 5732 Section 2.5: the attribute is v4 or v6, default v4).
+// Used for host create/update and domain hostAttr.
+func (a HostAddress) MarshalXML(e *xml.Encoder, start xml.StartElement) error {
+	ip := a.IP
+	if ip == "" {
+		ip = HostIPv4
+		if p := net.ParseIP(a.Address); p != nil && p.To4() == nil {
+			ip = HostIPv6
+		}
+	}
+	start.Attr = append(start.Attr, xml.Attr{Name: xml.Name{Local: "ip"}, Value: string(ip)})
+	return e.EncodeElement(struct {
+		Address string `xml:",chardata"`
+	}{a.Address}, start)
 }
 
 // IPType represents IP type, that is the IP version

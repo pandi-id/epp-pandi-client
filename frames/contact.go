@@ -118,18 +118,18 @@ func (c *ContactTransferType) SetAuthInfo(password string) {
 	c.Command.Transfer.AuthInfo = &AuthInfo{Password: password}
 }
 
-// Validate requires id and op; request and query also require authInfo
-// (RFC 5733 Section 3.2.4).
+// Validate requires id and op; request also requires authInfo (RFC 5733
+// Section 3.2.4). For query authInfo is optional (RFC 5733 Section 3.1.3).
 func (c *ContactTransferType) Validate() error {
 	if c.Command.Transfer.Name == "" {
 		return fmt.Errorf("contact transfer: id is required")
 	}
 	switch c.Command.Operation {
-	case TransferOpRequest, TransferOpQuery:
+	case TransferOpRequest:
 		if c.Command.Transfer.AuthInfo == nil || c.Command.Transfer.AuthInfo.Password == "" {
 			return fmt.Errorf("contact transfer: authInfo is required for op=%s (RFC 5733 Section 3.2.4)", c.Command.Operation)
 		}
-	case TransferOpApprove, TransferOpReject, TransferOpCancel:
+	case TransferOpQuery, TransferOpApprove, TransferOpReject, TransferOpCancel:
 	default:
 		return fmt.Errorf("contact transfer: op must be request, query, approve, reject or cancel")
 	}
